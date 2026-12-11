@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.1.1';
+const APP_VERSION='0.1.2';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'',                       /* set at launch (Sprint 3), e.g. 'cerebraldojo.example' */
@@ -114,7 +114,7 @@ function playGame(o,G){
   const gs=st.games[G.id]=st.games[G.id]||{lvl:1,best:0,hist:[]};
   o.el.innerHTML=`<div class="arena" style="--gc:${AREAC[G.area]}"><div class="intro"><div class="gicon" aria-hidden="true">${G.icon}</div><h2>${G.t}</h2><p>${G.how}</p><p class="gmeta">${AREAN[G.area]} · Level ${gs.lvl}${gs.best?' · Best '+gs.best:''} · ${G.secs} seconds</p><button class="gbtn" id="pl">Play</button></div></div>`;
   $('#pl').onclick=async()=>{const ar=o.el.querySelector('.arena');
-    ar.scrollIntoView({block:'start'});for(const c of[3,2,1]){if(!alive(o))return;ar.innerHTML=`<div class="intro"><div class="count">${c}</div></div>`;await sleep(650)}
+    ar.classList.add('playing');document.body.classList.add('playing');ar.scrollIntoView({block:'start'});for(const c of[3,2,1]){if(!alive(o))return;ar.innerHTML=`<div class="intro"><div class="count">${c}</div></div>`;await sleep(650)}
     if(!alive(o))return;
     ar.innerHTML=`<div class="hud"><span>Score <b id="gsc">0</b></span><span class="mult" id="gm" aria-label="Bonus">Bonus ×1</span><span><span class="sr">Seconds left </span><span id="gt">${G.secs}</span></span></div><div class="tbar"><i id="gtb"></i></div><div class="gfb" id="gfb" aria-live="polite"></div><div class="play" id="pa"></div>`;ar.scrollIntoView({block:'start'});
     let score=0,streak=0,mult=1,n=0,right=0,over=false;const S={},t0=performance.now(),T=G.secs*1000,pa=$('#pa');
@@ -122,7 +122,7 @@ function playGame(o,G){
     const next=()=>{if(over||!alive(o))return;G.trial(pa,gs.lvl,S,(ok,pts)=>{if(over)return;if(ok==null){next();return}
       n++;if(ok){right++;streak++;mult=Math.min(5,1+Math.floor(streak/3));score+=Math.round((pts||10)*mult*(1+(gs.lvl-1)*.1))}else{streak=0;mult=1}
       $('#gsc').textContent=score;$('#gm').textContent='Bonus ×'+mult;pa.classList.remove('fok','fbad');void pa.offsetWidth;pa.classList.add(ok?'fok':'fbad');$('#gfb').textContent=ok?'✓ Right':'✗ Not quite';setTimeout(next,ok?120:450)})};
-    const end=()=>{if(over)return;over=true;if(!alive(o))return;const acc=n?right/n:0,nb=score>gs.best,old=gs.lvl;if(nb)gs.best=score;
+    const end=()=>{if(over)return;over=true;if(!alive(o))return;document.body.classList.remove('playing');const acc=n?right/n:0,nb=score>gs.best,old=gs.lvl;if(nb)gs.best=score;
       if(n>=5&&acc>=.85)gs.lvl=Math.min(10,gs.lvl+1);else if(n>=5&&acc<.6)gs.lvl=Math.max(1,gs.lvl-1);
       gs.hist.push({d:dayKey(),score,acc:+acc.toFixed(2),lvl:old});gs.hist=gs.hist.slice(-20);const stars=acc>=.9?3:acc>=.75?2:acc>=.5?1:0;
       ar.innerHTML=`<div class="intro"><div class="stars" aria-label="${stars} of 3 stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><div class="count">${score}</div><p>${nb?'New personal best. ':''}${right} of ${n} right.</p><p class="gmeta">${gs.lvl>old?'Level up: now level '+gs.lvl+'.':gs.lvl<old?'Moved to level '+gs.lvl+' so it feels about right. It will rise again as you go.':'Staying at level '+gs.lvl+'. Get about 9 in 10 right to move up.'}</p></div>`;
@@ -191,7 +191,7 @@ const TABS=[['today','Today'],['brain','Brain'],['learn','Learn'],['me','Me']];
 const TAB_OF={today:'today',check:'brain',mind:'brain',brain:'brain',learn:'learn',es:'learn',en:'learn',coach:'learn',me:'me',settings:'me',install:'me'};
 const TITLES={today:'Today',check:'Daily check',mind:'Brain games',brain:'Brain games',learn:'Learn',es:'Languages',en:'Advanced English',coach:'Speaking practice',me:'Me',settings:'Settings',install:'Install on your phone',welcome:'Welcome'};
 function nav(tab){$('#tabs').innerHTML=TABS.map(([k,t])=>`<li><a href="#${k}"${tab===k?' aria-current="page"':''}>${ICONS[k]}<span>${t}</span></a></li>`).join('')}
-function route(){run++;$('#toast').classList.remove('show');const v=(location.hash||'#today').slice(1);
+function route(){run++;$('#toast').classList.remove('show');document.body.classList.remove('playing');const v=(location.hash||'#today').slice(1);
   if(!me.onboarded&&v!=='install'){document.body.classList.add('no-tabs');onboarding();return}
   document.body.classList.remove('no-tabs');
   const tab=TAB_OF[v]||'today';nav(tab);
@@ -273,7 +273,7 @@ const alive=o=>o.tok===run&&document.body.contains(o.el);
 function finish(o,score,xp,msg){if(!alive(o))return;record(o.m,o.id,score,xp);
   if(o.onDone){o.el.insertAdjacentHTML('beforeend',`<div class="acts"><button class="gbtn solid cont">Continue workout</button></div>`);o.el.querySelector('.cont').onclick=o.onDone;return}
   const nextP=o.m==='es'&&o.id==='words';
-  o.el.insertAdjacentHTML('beforeend',`<div class="tip" role="status"><b>${esc(msg)}</b> <span class="note">Saved on this phone.</span></div><div class="acts">${nextP?'<button class="cta nextp">Next: Phrase builder</button>':''}<button class="${nextP?'':'pri '}again">Go again</button><a class="btn" href="#today">Back to today</a></div>`);
+  o.el.insertAdjacentHTML('beforeend',`<div class="tip" role="status"><b${o.msgLang?` lang="${o.msgLang}"`:''}>${esc(msg)}</b> <span class="note">Saved on this phone.</span></div><div class="acts">${nextP?'<button class="cta nextp">Next: Phrase builder</button>':''}<button class="${nextP?'':'pri '}again">Go again</button><a class="btn" href="#today">Back to today</a></div>`);
   o.el.querySelector('.again').onclick=()=>openAct(o.m,o.id);if(nextP)o.el.querySelector('.nextp').onclick=()=>openAct('es','phrases');
   o.el.scrollIntoView({block:'start'})}
 
@@ -302,8 +302,8 @@ function checkView(){
       (W>420?`<text x="${P}" y="${H-6}" font-size="12" fill="currentColor" opacity=".6">${v[0].slice(5)}</text><text x="${W-P}" y="${H-6}" font-size="12" text-anchor="end" fill="currentColor" opacity=".6">${v.at(-1).slice(5)}</text>`:'')});ro.observe(s)}
 }
 async function runCheck(){
-  const tok=++run;$('#cv').style.display='none';const s=$('#stage');s.className='stage';s.scrollIntoView({block:'start'});
-  s.innerHTML='<button class="back">← Cancel</button><div id="body"></div>';s.querySelector('.back').onclick=()=>{run++;checkView()};
+  const tok=++run;$('#cv').style.display='none';const s=$('#stage');s.className='stage playing';document.body.classList.add('playing');s.scrollIntoView({block:'start'});
+  s.innerHTML='<button class="back">← Cancel</button><div id="body"></div>';s.querySelector('.back').onclick=()=>{run++;document.body.classList.remove('playing');checkView()};
   const el=$('#body'),ok=()=>tok===run,R={};
   const head=(n,t)=>`<div class="prog"><span>Test ${n} of 6</span><span>${t}</span></div>`;
   const pick=(q,opts)=>new Promise(r=>{el.innerHTML=q+`<div class="opts">${opts.map((o,k)=>`<button data-k="${k}">${o}</button>`).join('')}</div>`;el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>r(+b.dataset.k))});
@@ -356,7 +356,7 @@ async function runCheck(){
   R.lang=cl(hit/4*100);
   if(!ok())return;
   R.total=cl(avg(DOM.map(([k])=>R[k])));
-  const first=!st.tests[dayKey()];st.tests[dayKey()]=R;
+  document.body.classList.remove('playing');const first=!st.tests[dayKey()];st.tests[dayKey()]=R;
   const ks=Object.keys(st.tests).sort();if(ks.length>365)delete st.tests[ks[0]];
   if(first)record('mind','check',R.total,25);else save();
   checkView();window.scrollTo(0,0);
@@ -398,7 +398,7 @@ function phraseBuilder(o){unitPicker(o,k=>{const lg=st.lang,U=UNITS[lg][k];let i
   const toks=s=>s.split(/\s+/).map(t=>t.replace(/[¿?¡!,.]/g,'')).filter(Boolean);
   const next=()=>{if(!alive(o))return;
     if(i>=items.length){const pass=ok>=3;if(pass&&k===st.units[lg]&&k<UNITS[lg].length-1)st.units[lg]=k+1;
-      o.el.innerHTML=`<div class="big">${ok}/${items.length}</div><p style="text-align:center">${pass?(k<UNITS[lg].length-1?'Unit passed. Unit '+(k+2)+' is unlocked.':'All six units done. Well done. Try Understand sentences and More vocabulary next.'):'Get 3 of 4 to pass. Review the words and try again.'}</p>`;finish(o,ok,10+ok*3,pass?L().bravo:'Nearly there.');return}
+      o.el.innerHTML=`<div class="big">${ok}/${items.length}</div><p style="text-align:center">${pass?(k<UNITS[lg].length-1?'Unit passed. Unit '+(k+2)+' is unlocked.':'All six units done. Well done. Try Understand sentences and More vocabulary next.'):'Get 3 of 4 to pass. Review the words and try again.'}</p>`;o.msgLang=pass?lg:'';finish(o,ok,10+ok*3,pass?L().bravo:'Nearly there.');return}
     const [en,tg]=items[i],want=toks(tg),pool=shuffle([...want,...shuffle(U.p.filter(p=>p[1]!==tg).flatMap(p=>toks(p[1])).filter(w=>!want.includes(w))).slice(0,3)]);let built=[];
     const draw=()=>{o.el.innerHTML=`<div class="prog"><span>Unit ${k+1} · ${i+1} / ${items.length}</span><span>Correct ${ok}</span></div><p class="note" style="margin:10px 0 0">Say in ${L().name}:</p><p style="font-size:1.2rem;font-weight:700;margin:.2rem 0 .7rem">${esc(en)}</p>
       <div class="ans" lang="${lg}">${built.map((b,j)=>`<button class="tile on" data-r="${j}">${esc(pool[b])}</button>`).join('')||'<span class="note">Tap words below</span>'}</div>
@@ -638,5 +638,5 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||['localhost','12
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 applySettings();
 $('#updnow').onclick=()=>{if(waitingSW){updateRequested=true;waitingSW.postMessage('skipWaiting')}};
-window.addEventListener('hashchange',route);showStreak();route();booted=true;
+window.addEventListener('hashchange',route);$('#tabs').addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.getAttribute('href')===location.hash){e.preventDefault();route()}});showStreak();route();booted=true;
 if(!storageOK)toast('Your progress isn’t being saved in this browser. If you’re using a private window, open Cerebral Dojo in a normal one.');
