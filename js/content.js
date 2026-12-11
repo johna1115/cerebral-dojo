@@ -16,12 +16,12 @@ la empresa|the company
 el sueldo|the salary
 ahorrar|to save (money)
 el préstamo|the loan
-la sucursal|the branch (bank)
-retirar dinero|to withdraw money
-el casco|the helmet
-la cuesta|the hill / slope
-pinchar una rueda|to get a flat tire
-entrenar|to train
+la farmacia|the pharmacy
+ir de compras|to go shopping
+el paraguas|the umbrella
+la playa|the beach
+perder el autobús|to miss the bus
+caminar|to walk
 a la parrilla|grilled
 pasear al perro|to walk the dog
 jubilarse|to retire
@@ -36,9 +36,9 @@ ojalá|hopefully / I wish
 hace falta|it's necessary
 tener ganas de|to feel like (doing)
 llevar a cabo|to carry out
-la propuesta|the proposal
-el informe|the report
-la plantilla|the staff / the template`.split('\n').map(l=>{const[w,m]=l.split('|');return{w,m}});
+la receta|the recipe / the prescription
+el periódico|the newspaper
+los nietos|the grandchildren`.split('\n').map(l=>{const[w,m]=l.split('|');return{w,m}});
 const ESS=[
 ['A1','Me llamo Juan y vivo en Valencia.','My name is Juan and I live in Valencia.','I called Juan, who lives in Valencia.','Juan calls me from Valencia.'],
 ['A1','¿Dónde está el baño?','Where is the bathroom?','Is the bathroom here?','When is the bath?'],
@@ -47,7 +47,7 @@ const ESS=[
 ['A2','Hace mucho frío hoy, ¿verdad?','It’s very cold today, isn’t it?','It was very cold yesterday, right?','I made it very cold today.'],
 ['B1','Si tuviera más tiempo, aprendería a tocar la guitarra.','If I had more time, I would learn to play the guitar.','If I have more time, I will learn the guitar.','I had more time, so I learned the guitar.'],
 ['B1','Cuando llegues, llámame.','When you arrive, call me.','When I arrived, you called me.','If you arrived, you would call me.'],
-['B1','Llevo tres años trabajando en este banco.','I’ve been working at this bank for three years.','I worked at this bank three years ago.','I will work at this bank for three years.'],
+['B1','Llevo tres años viviendo en este barrio.','I’ve been living in this neighbourhood for three years.','I lived in this neighbourhood three years ago.','I will live in this neighbourhood for three years.'],
 ['B1','Es importante que entregues el informe mañana.','It’s important that you hand in the report tomorrow.','It was important that I handed in the report.','The report is important for tomorrow’s delivery.'],
 ['B2','Me extraña que no te lo hayan dicho.','I’m surprised they haven’t told you.','I miss them telling you.','They told me it was strange.'],
 ['B2','Por mucho que insista, no va a cambiar de opinión.','No matter how much he insists, he won’t change his mind.','Because he insists so much, he will change his mind.','He insisted so much that he changed his mind.'],
@@ -60,7 +60,7 @@ const FRS=[
 ['A2','Il fait très froid aujourd’hui.','It’s very cold today.','It was very cold yesterday.','He is making it cold today.'],
 ['B1','Si j’avais plus de temps, j’apprendrais la guitare.','If I had more time, I would learn the guitar.','If I have more time, I will learn the guitar.','I had more time, so I learned the guitar.'],
 ['B1','Quand tu arriveras, appelle-moi.','When you arrive, call me.','When I arrived, you called me.','If you arrived, you would call me.'],
-['B1','Je travaille dans cette banque depuis trois ans.','I’ve been working at this bank for three years.','I worked at this bank three years ago.','I will work at this bank for three years.'],
+['B1','J’habite dans ce quartier depuis trois ans.','I’ve been living in this neighbourhood for three years.','I lived in this neighbourhood three years ago.','I will live in this neighbourhood for three years.'],
 ['B1','Il est important que tu rendes le rapport demain.','It’s important that you hand in the report tomorrow.','It was important that I handed in the report.','The report is important for tomorrow.'],
 ['B2','Ça m’étonne qu’on ne te l’ait pas dit.','I’m surprised nobody told you.','I’m amazed you told them.','They told me it was surprising.'],
 ['B2','Si j’avais su, je serais venu plus tôt.','Had I known, I would have come earlier.','Knowing it, I came earlier.','I knew it, so I will come earlier.'],
@@ -73,11 +73,11 @@ l’entreprise|the company
 le salaire|the salary
 économiser|to save (money)
 le prêt|the loan
-la succursale|the branch (bank)
-le vélo|the bike
-le casque|the helmet
-la côte|the hill / slope
-s’entraîner|to train
+la pharmacie|the pharmacy
+le parapluie|the umbrella
+la plage|the beach
+le marché|the market
+marcher|to walk
 grillé|grilled
 promener le chien|to walk the dog
 prendre sa retraite|to retire
@@ -103,25 +103,25 @@ UNIT('Greetings','bonjour|hello / good morning;au revoir|goodbye;s’il vous pla
 UNIT('People and me','je|I;vous / tu|you (formal / informal);il / elle|he / she;nous|we;je m’appelle|my name is;je suis|I am;ami / amie|friend;la famille|the family','My name is Ana|Je m’appelle Ana;I am from here|Je suis d’ici;She is my friend|Elle est mon amie;We are a family|Nous sommes une famille'),
 UNIT('Key verbs','être|to be;avoir|to have;vouloir (je veux)|to want (I want);aller (je vais)|to go (I go);aimer|to like / to love;avoir besoin de|to need;parler|to speak;manger|to eat','I want to eat|Je veux manger;I like to speak French|J’aime parler français;I have a friend|J’ai un ami;I am going to Paris|Je vais à Paris'),
 UNIT('At the café','le café|the coffee;l’eau|the water;le pain|the bread;l’addition|the bill;une table|a table;je voudrais|I would like;la carte|the menu;très bon|very good','I would like a coffee, please|Je voudrais un café, s’il vous plaît;The bill, please|L’addition, s’il vous plaît;A table for two|Une table pour deux;The bread is very good|Le pain est très bon'),
-UNIT('Getting around','où est ?|where is?;la gare|the train station;l’hôtel|the hotel;les toilettes|the washroom;à gauche|to the left;à droite|to the right;ici|here;près|near','Where is the station?|Où est la gare ?;The hotel is near here|L’hôtel est près d’ici;To the left|À gauche;The hotel is here|L’hôtel est ici'),
+UNIT('Getting around','où est ?|where is?;la gare|the train station;l’hôtel|the hotel;les toilettes|the toilets / restroom;à gauche|to the left;à droite|to the right;ici|here;près|near','Where is the station?|Où est la gare ?;The hotel is near here|L’hôtel est près d’ici;To the left|À gauche;The hotel is here|L’hôtel est ici'),
 UNIT('Time and numbers','aujourd’hui|today;demain|tomorrow;maintenant|now;un|one;deux|two;trois|three;à quelle heure ?|at what time?;plus tard|later','Not today, tomorrow|Pas aujourd’hui, demain;At what time?|À quelle heure ?;Two coffees, please|Deux cafés, s’il vous plaît;Not now, later|Pas maintenant, plus tard')]};
-const ENV=`cogent|clear, logical and convincing|She made a cogent case for phasing the rollout.
+const ENV=`cogent|clear, logical and convincing|She made a cogent case for selling the house in spring.
 salient|most noticeable or important|Mention only the salient points.
 obfuscate|to make unclear, often deliberately|The fine print obfuscates the real cost.
 pragmatic|dealing with things sensibly and realistically|A pragmatic fix now beats a perfect one next year.
 ubiquitous|present everywhere|Smartphones are now ubiquitous.
 exacerbate|to make a problem worse|Skipping sleep exacerbates stress.
-nuance|a subtle difference in meaning|The nuance between owner and steward matters.
+nuance|a subtle difference in meaning|There’s a nuance between being alone and being lonely.
 corroborate|to confirm with evidence|The photos corroborate her account.
 candid|truthful and straightforward|Thanks for a candid assessment.
-succinct|briefly and clearly expressed|Keep the executive summary succinct.
-equivocal|open to more than one reading; noncommittal|The vendor’s answer was equivocal.
+succinct|briefly and clearly expressed|Keep your speech succinct.
+equivocal|open to more than one reading; noncommittal|The mechanic’s answer was equivocal.
 tenuous|very weak or slight|The link between the two incidents is tenuous.
 delineate|to describe precisely; to mark the boundary of|The contract delineates who pays for repairs.
-ameliorate|to make something bad better|New tooling ameliorated the backlog.
+ameliorate|to make something bad better|The new crossing ameliorated traffic near the school.
 conflate|to treat two distinct things as one|Don’t conflate being busy with being productive.
 juxtapose|to place side by side for contrast|The exhibit juxtaposes old and new photos of the city.
-prudent|acting with care for the future|Two weeks of contingency is prudent.
+prudent|acting with care for the future|Keeping some savings for emergencies is prudent.
 expedite|to make happen faster|Can we expedite the passport renewal?
 ostensibly|apparently, but perhaps not actually|The change was ostensibly minor.
 reticent|not revealing thoughts readily|He was reticent about his past.
@@ -130,18 +130,18 @@ perfunctory|done with minimal effort or care|The review was perfunctory.
 galvanize|to shock or excite someone into action|The flood galvanized the neighbourhood.
 intractable|hard to solve or manage|An intractable dispute between neighbours.`.split('\n').map(l=>{const[w,m,x]=l.split('|');return{w,m,x}});
 const PRECISE=[
-['The new control will ___ the risk of duplicate payments.',['alleviate','mitigate','lessen'],1,'Risks are mitigated; pain or symptoms are alleviated.'],
+['Wearing a helmet will ___ the risk of a serious injury.',['alleviate','mitigate','ease'],1,'Risks are mitigated; pain or symptoms are alleviated.'],
 ['The two reports are ___: they cannot both be true.',['different','contradictory','divergent'],1,'Contradictory means one excludes the other; divergent only means they differ.'],
 ['Existing delays were ___ by a snowstorm.',['caused','exacerbated','precipitated'],1,'The delays already existed, so the storm made them worse: exacerbated.'],
 ['Her explanation was ___: short, with nothing missing.',['brief','concise','curt'],1,'Concise means short and complete; curt adds rudeness; brief may leave things out.'],
-['The vendor’s claims were ___ by the audit.',['agreed','corroborated','proved'],1,'Corroborated means independent evidence confirmed them.'],
+['The seller’s claims were ___ by the inspection.',['agreed','corroborated','proved'],1,'Corroborated means independent evidence confirmed them.'],
 ['The regulation is ___: it supports two distinct readings.',['vague','ambiguous','unclear'],1,'Ambiguous means several specific meanings; vague means imprecise.'],
-['The board was ___ to approve the budget without more detail.',['reticent','reluctant','resistant'],1,'Reluctant means unwilling to act; reticent means unwilling to speak.'],
-['We will ___ the old platform in phases.',['delete','decommission','remove'],1,'Systems are decommissioned: formally taken out of service.'],
+['The committee was ___ to approve the plan without more detail.',['reticent','reluctant','resistant'],1,'Reluctant means unwilling to act; reticent means unwilling to speak.'],
+['The city will ___ the old power station in stages.',['delete','decommission','remove'],1,'Power stations and ships are decommissioned: formally taken out of service.'],
 ['His comments ___ that the deadline would slip.',['inferred','implied','insinuated'],1,'Speakers imply; listeners infer. Insinuate suggests something unpleasant.'],
 ['The team’s morale was ___ by the reorganization.',['effected','affected','infected'],1,'Affect is the verb for influence; effect as a verb means to bring about.'],
-['This sign-off is ___; nothing proceeds without it.',['relevant','indispensable','important'],1,'Indispensable says it literally cannot be done without.'],
-['Please ___ the cause of the leak before fixing it.',['notice','pinpoint','find'],1,'Pinpoint conveys precise identification.']];
+['This signature is ___; nothing goes ahead without it.',['relevant','indispensable','important'],1,'Indispensable says it literally cannot be done without.'],
+['Please ___ the cause of the leak before fixing it.',['notice','pinpoint','see'],1,'Pinpoint conveys precise identification.']];
 const SHARPEN=[
 ['We should maybe look into potentially improving some of the processes going forward.','Let’s cut the three manual steps in the monthly report by the end of June.'],
 ['There were some issues with the thing last week that impacted stuff.','Last Tuesday’s power cut delayed the order by one day.'],
@@ -156,8 +156,8 @@ qs:[['What did Ebbinghaus find about forgetting?',['It happens fast at first, th
 /* Communication drills: [category, title, task, framework, seconds, work type].
    Work type "all" shows for everyone; the others follow the work type chosen in setup. */
 const LISTEN=[
-['A friend, over coffee','Honestly, I’m a bit worn out. I offered to organise my mother’s move into her new apartment, but my brother keeps changing the plan and nobody tells me anything until the last minute. I spent all weekend packing boxes that might not even be going. I don’t mind helping. I just don’t want to waste the effort.'],
-['A neighbour, at the door','Look, I know the renovation has to happen, but the noise starts at seven every morning, and last week the dust got into my car. I nearly missed a doctor’s appointment because the driveway was blocked. I just need to know when it will be done and what I can expect.']];
+['A friend, over coffee','Honestly, I’m a bit worn out. I offered to organise my mother’s move into her new apartment, but my brother keeps changing the plan and nobody tells me anything until the last minute. I spent all weekend packing boxes that might not even be going. I don’t mind helping. I just don’t want to waste the effort.','a friend over coffee','a friend'],
+['A neighbour, at the door','Look, I know the renovation has to happen, but the noise starts at seven every morning, and last week the dust got into my car. I nearly missed a doctor’s appointment because the driveway was blocked. I just need to know when it will be done and what I can expect.','a neighbour at the door','a neighbour']];
 const COACH=[
 ['Small talk','Waiting-room opener','You sit down next to someone you’ve never met while you both wait for an appointment. Open a friendly conversation in about 30 seconds.','Observe → ask → share: comment on something you both notice, ask an open question, offer a small detail about yourself.',30,'all'],
 ['Small talk','Keep it going','At a party, someone says: “I’ve just come back from Portugal.” Keep the conversation going for a minute without it turning into an interview.','Follow the energy: ask “what” and “how” questions, link to your own experience, then hand the turn back.',60,'all'],
@@ -177,4 +177,4 @@ const COACH=[
 ['Everyday','Say no kindly','A friend asks you for a big favour you can’t manage right now. Say no while keeping the friendship.','Thank → be honest about why → offer something smaller → leave the door open.',60,'all']];
 const WORK_TYPES=[['office','Office or business'],['care','Health care or caring'],['trades','Trades or hands-on work'],['education','Teaching or training'],['home','Retired or at home'],['other','Something else']];
 
-const HAB=[['aer','Aerobic 30+ min',4],['str','Strength or mobility',2],['food','MIND-style meals',7],['soc','Real conversation',5],['sleep','7+ hours sleep',7]];
+const HAB=[['aer','Brisk walk or exercise, 30 minutes',4],['str','Strength or mobility',2],['food','Brain-friendly meals (vegetables, beans, fish, nuts)',7],['soc','Real conversation',5],['sleep','Slept 7 hours or more',7]];

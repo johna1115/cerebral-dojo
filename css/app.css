@@ -209,3 +209,25 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:37rem){.row{grid-template-columns:2.4rem minmax(0,1fr)}.row>button,.row>.done,.row>a{grid-column:2;justify-self:start}.steps li{grid-template-columns:1fr}.steps svg{max-width:12rem}}
 @media(forced-colors:active){.tabbar a[aria-current="page"]{border-top-color:Highlight}.opts button.right,.opts button.wrong{border-width:4px}}
+
+/* Sprint 1 QA / usability fixes */
+main.wrap{padding:1.75rem max(4vw,1rem) calc(var(--tabbar) + 3rem + env(safe-area-inset-bottom))}
+body.no-tabs main.wrap{padding-bottom:calc(3rem + env(safe-area-inset-bottom))}
+button.warn,button.warn:hover{background:#a8201a;color:#fff;border-color:#a8201a}
+a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:var(--tap);min-width:var(--tap);border-radius:.6rem;border:2px solid var(--edge);background:var(--bg);color:var(--ink);padding:.4rem 1rem;font-weight:700;text-decoration:none;touch-action:manipulation}
+a.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+a.btn.cta{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.opts button:disabled{opacity:1}
+.tgrid button.hit{background:var(--ok);color:var(--bg);border-color:var(--ok)}.tgrid button.hit::after{content:"✓"}
+.sg{max-width:min(19rem,42vh)}
+.tgrid{width:min(100%,19rem,46vh)}
+.play{min-height:min(20rem,52vh)}
+@media(max-width:26rem){.arena{padding:.5rem}.play{padding:.6rem}.stage{padding:.8rem}}
+#toast{top:calc(3.6rem + env(safe-area-inset-top));bottom:auto}
+details.why{margin:.2rem 0 1rem;max-width:62ch}
+details.why summary{cursor:pointer;color:var(--accent);font-weight:700;min-height:var(--tap);display:flex;align-items:center}
+details.why p{margin:.3rem 0 0;padding:.6rem .9rem;border-left:4px solid var(--accent);background:var(--panel);border-radius:0 .6rem .6rem 0}
+.ico svg{width:1.4rem;height:1.4rem;fill:none;stroke:currentColor;color:#fff}
+.back.crumb{text-decoration:none;padding:0;min-height:var(--tap)}
+.tgrid button.miss{color:var(--bg)}
+h1[tabindex="-1"]:focus{outline:none}
