@@ -1,2 +1,29 @@
-# cerebral-dojo
-games to help with cognitive functions
+# Cerebral Dojo
+
+Short daily training for your mind: brain games, a daily check, Spanish and French beginner lessons, advanced English and speaking practice.
+
+A free, installable web app (PWA). No account, no server, no ads: progress is saved only on the device and the app works offline after the first visit.
+
+## Run it locally
+
+Any static file server works, for example:
+
+```
+python3 -m http.server 8080
+```
+
+Then open http://localhost:8080. (The offline service worker only runs on `https://` or `localhost`.)
+
+## Layout
+
+- `index.html`: the page shell (strict Content Security Policy, no third-party requests)
+- `css/app.css`: styles. Sizes are in `rem`, so the Text size setting scales everything
+- `js/content.js`: word lists, sentences, drills
+- `js/app.js`: the app: setup, Today / Brain / Learn / Me tabs, games, settings, install guide
+- `sw.js`: service worker that keeps the app available offline. Bump `VERSION` on every release
+- `manifest.webmanifest`, `icons/`: home-screen install
+- `fonts/`: Atkinson Hyperlegible (SIL Open Font License, see `fonts/OFL.txt`), bundled so it works offline
+
+## Accessibility
+
+Target: WCAG 2.2 AA. Colours are colour-blind safe, and right or wrong is always shown with a mark and words, never colour alone.

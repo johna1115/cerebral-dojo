@@ -1,0 +1,180 @@
+/* ---------- content banks ---------- */
+const ESV=`la cuenta|the bill (restaurant)
+el desayuno|breakfast
+aprovechar|to make the most of
+la vivienda|housing
+el alquiler|the rent
+quedar con alguien|to meet up with someone
+echar de menos|to miss (someone)
+darse cuenta|to realize
+el plazo|the deadline / term
+la reunión|the meeting
+el presupuesto|the budget
+el riesgo|the risk
+cumplir|to comply / to fulfil
+la empresa|the company
+el sueldo|the salary
+ahorrar|to save (money)
+el préstamo|the loan
+la sucursal|the branch (bank)
+retirar dinero|to withdraw money
+el casco|the helmet
+la cuesta|the hill / slope
+pinchar una rueda|to get a flat tire
+entrenar|to train
+a la parrilla|grilled
+pasear al perro|to walk the dog
+jubilarse|to retire
+mudarse|to move (house)
+el barrio|the neighbourhood
+de hecho|in fact
+sin embargo|however
+por lo tanto|therefore
+a pesar de|despite
+en cuanto a|regarding
+ojalá|hopefully / I wish
+hace falta|it's necessary
+tener ganas de|to feel like (doing)
+llevar a cabo|to carry out
+la propuesta|the proposal
+el informe|the report
+la plantilla|the staff / the template`.split('\n').map(l=>{const[w,m]=l.split('|');return{w,m}});
+const ESS=[
+['A1','Me llamo Juan y vivo en Valencia.','My name is Juan and I live in Valencia.','I called Juan, who lives in Valencia.','Juan calls me from Valencia.'],
+['A1','¿Dónde está el baño?','Where is the bathroom?','Is the bathroom here?','When is the bath?'],
+['A2','Ayer fuimos al cine con unos amigos.','Yesterday we went to the cinema with some friends.','Tomorrow we are going to the cinema with friends.','Yesterday they went to the cinema with some friends.'],
+['A2','Tengo que llegar antes de las nueve.','I have to arrive before nine.','I arrived at nine.','I want to leave before nine.'],
+['A2','Hace mucho frío hoy, ¿verdad?','It’s very cold today, isn’t it?','It was very cold yesterday, right?','I made it very cold today.'],
+['B1','Si tuviera más tiempo, aprendería a tocar la guitarra.','If I had more time, I would learn to play the guitar.','If I have more time, I will learn the guitar.','I had more time, so I learned the guitar.'],
+['B1','Cuando llegues, llámame.','When you arrive, call me.','When I arrived, you called me.','If you arrived, you would call me.'],
+['B1','Llevo tres años trabajando en este banco.','I’ve been working at this bank for three years.','I worked at this bank three years ago.','I will work at this bank for three years.'],
+['B1','Es importante que entregues el informe mañana.','It’s important that you hand in the report tomorrow.','It was important that I handed in the report.','The report is important for tomorrow’s delivery.'],
+['B2','Me extraña que no te lo hayan dicho.','I’m surprised they haven’t told you.','I miss them telling you.','They told me it was strange.'],
+['B2','Por mucho que insista, no va a cambiar de opinión.','No matter how much he insists, he won’t change his mind.','Because he insists so much, he will change his mind.','He insisted so much that he changed his mind.'],
+['B2','De haberlo sabido, habría venido antes.','Had I known, I would have come earlier.','Knowing it, I came earlier.','I knew it, so I will come earlier.']];
+const FRS=[
+['A1','Je m’appelle Marie et j’habite à Montréal.','My name is Marie and I live in Montreal.','I call Marie, who lives in Montreal.','Marie calls me from Montreal.'],
+['A1','Où est la gare ?','Where is the train station?','Is the station far?','When is the train?'],
+['A2','Hier, nous sommes allés au cinéma.','Yesterday we went to the cinema.','Tomorrow we are going to the cinema.','Yesterday they went to the cinema.'],
+['A2','Je dois partir avant neuf heures.','I have to leave before nine.','I left at nine.','I want to arrive before nine.'],
+['A2','Il fait très froid aujourd’hui.','It’s very cold today.','It was very cold yesterday.','He is making it cold today.'],
+['B1','Si j’avais plus de temps, j’apprendrais la guitare.','If I had more time, I would learn the guitar.','If I have more time, I will learn the guitar.','I had more time, so I learned the guitar.'],
+['B1','Quand tu arriveras, appelle-moi.','When you arrive, call me.','When I arrived, you called me.','If you arrived, you would call me.'],
+['B1','Je travaille dans cette banque depuis trois ans.','I’ve been working at this bank for three years.','I worked at this bank three years ago.','I will work at this bank for three years.'],
+['B1','Il est important que tu rendes le rapport demain.','It’s important that you hand in the report tomorrow.','It was important that I handed in the report.','The report is important for tomorrow.'],
+['B2','Ça m’étonne qu’on ne te l’ait pas dit.','I’m surprised nobody told you.','I’m amazed you told them.','They told me it was surprising.'],
+['B2','Si j’avais su, je serais venu plus tôt.','Had I known, I would have come earlier.','Knowing it, I came earlier.','I knew it, so I will come earlier.'],
+['B2','Bien qu’il soit fatigué, il continue à travailler.','Although he is tired, he keeps working.','Because he is tired, he stops working.','He was tired, so he worked less.']];
+const FRV=`la réunion|the meeting
+le budget|the budget
+le délai|the deadline
+le risque|the risk
+l’entreprise|the company
+le salaire|the salary
+économiser|to save (money)
+le prêt|the loan
+la succursale|the branch (bank)
+le vélo|the bike
+le casque|the helmet
+la côte|the hill / slope
+s’entraîner|to train
+grillé|grilled
+promener le chien|to walk the dog
+prendre sa retraite|to retire
+déménager|to move (house)
+le quartier|the neighbourhood
+en fait|in fact
+cependant|however
+donc|therefore
+malgré|despite
+avoir envie de|to feel like (doing)
+se rendre compte|to realize
+le rapport|the report`.split('\n').map(l=>{const[w,m]=l.split('|');return{w,m}});
+const UNIT=(n,w,p)=>({n,w:w.split(';').map(x=>{const[a,b]=x.split('|');return{w:a.trim(),m:b.trim()}}),p:p.split(';').map(x=>x.split('|').map(s=>s.trim()))});
+const UNITS={es:[
+UNIT('Greetings','hola|hello;adiós|goodbye;por favor|please;gracias|thank you;sí|yes;no|no;buenos días|good morning;perdón|excuse me / sorry','Hello, good morning|Hola, buenos días;Thank you, goodbye|Gracias, adiós;Yes, please|Sí, por favor;Sorry, no thank you|Perdón, no gracias'),
+UNIT('People and me','yo|I;tú|you (informal);él / ella|he / she;nosotros|we;me llamo|my name is;soy|I am;amigo / amiga|friend;la familia|the family','My name is Ana|Me llamo Ana;I am from here|Soy de aquí;She is my friend|Ella es mi amiga;We are a family|Somos una familia'),
+UNIT('Key verbs','ser / estar|to be;tener|to have;querer (quiero)|to want (I want);ir (voy)|to go (I go);me gusta|I like;necesitar|to need;hablar|to speak;comer|to eat','I want to eat|Quiero comer;I like to speak Spanish|Me gusta hablar español;I have a friend|Tengo un amigo;I am going to Madrid|Voy a Madrid'),
+UNIT('At the café','el café|the coffee;el agua|the water;el pan|the bread;la cuenta|the bill;una mesa|a table;quisiera|I would like;la carta|the menu;muy bueno|very good','I would like a coffee, please|Quisiera un café, por favor;The bill, please|La cuenta, por favor;A table for two|Una mesa para dos;The bread is very good|El pan está muy bueno'),
+UNIT('Getting around','¿dónde está?|where is?;la estación|the station;el hotel|the hotel;el baño|the bathroom;a la izquierda|to the left;a la derecha|to the right;aquí|here;cerca|near','Where is the bathroom?|¿Dónde está el baño?;The hotel is near|El hotel está cerca;To the right|A la derecha;The station is here|La estación está aquí'),
+UNIT('Time and numbers','hoy|today;mañana|tomorrow;ahora|now;uno|one;dos|two;tres|three;¿a qué hora?|at what time?;más tarde|later','Not today, tomorrow|Hoy no, mañana;At what time?|¿A qué hora?;Two coffees, please|Dos cafés, por favor;Not now, later|Ahora no, más tarde')],
+fr:[
+UNIT('Greetings','bonjour|hello / good morning;au revoir|goodbye;s’il vous plaît|please;merci|thank you;oui|yes;non|no;bonsoir|good evening;excusez-moi|excuse me','Hello, thank you|Bonjour, merci;Thank you, goodbye|Merci, au revoir;Yes, please|Oui, s’il vous plaît;Excuse me, good evening|Excusez-moi, bonsoir'),
+UNIT('People and me','je|I;vous / tu|you (formal / informal);il / elle|he / she;nous|we;je m’appelle|my name is;je suis|I am;ami / amie|friend;la famille|the family','My name is Ana|Je m’appelle Ana;I am from here|Je suis d’ici;She is my friend|Elle est mon amie;We are a family|Nous sommes une famille'),
+UNIT('Key verbs','être|to be;avoir|to have;vouloir (je veux)|to want (I want);aller (je vais)|to go (I go);aimer|to like / to love;avoir besoin de|to need;parler|to speak;manger|to eat','I want to eat|Je veux manger;I like to speak French|J’aime parler français;I have a friend|J’ai un ami;I am going to Paris|Je vais à Paris'),
+UNIT('At the café','le café|the coffee;l’eau|the water;le pain|the bread;l’addition|the bill;une table|a table;je voudrais|I would like;la carte|the menu;très bon|very good','I would like a coffee, please|Je voudrais un café, s’il vous plaît;The bill, please|L’addition, s’il vous plaît;A table for two|Une table pour deux;The bread is very good|Le pain est très bon'),
+UNIT('Getting around','où est ?|where is?;la gare|the train station;l’hôtel|the hotel;les toilettes|the washroom;à gauche|to the left;à droite|to the right;ici|here;près|near','Where is the station?|Où est la gare ?;The hotel is near here|L’hôtel est près d’ici;To the left|À gauche;The hotel is here|L’hôtel est ici'),
+UNIT('Time and numbers','aujourd’hui|today;demain|tomorrow;maintenant|now;un|one;deux|two;trois|three;à quelle heure ?|at what time?;plus tard|later','Not today, tomorrow|Pas aujourd’hui, demain;At what time?|À quelle heure ?;Two coffees, please|Deux cafés, s’il vous plaît;Not now, later|Pas maintenant, plus tard')]};
+const ENV=`cogent|clear, logical and convincing|She made a cogent case for phasing the rollout.
+salient|most noticeable or important|Mention only the salient points.
+obfuscate|to make unclear, often deliberately|The fine print obfuscates the real cost.
+pragmatic|dealing with things sensibly and realistically|A pragmatic fix now beats a perfect one next year.
+ubiquitous|present everywhere|Smartphones are now ubiquitous.
+exacerbate|to make a problem worse|Skipping sleep exacerbates stress.
+nuance|a subtle difference in meaning|The nuance between owner and steward matters.
+corroborate|to confirm with evidence|The photos corroborate her account.
+candid|truthful and straightforward|Thanks for a candid assessment.
+succinct|briefly and clearly expressed|Keep the executive summary succinct.
+equivocal|open to more than one reading; noncommittal|The vendor’s answer was equivocal.
+tenuous|very weak or slight|The link between the two incidents is tenuous.
+delineate|to describe precisely; to mark the boundary of|The contract delineates who pays for repairs.
+ameliorate|to make something bad better|New tooling ameliorated the backlog.
+conflate|to treat two distinct things as one|Don’t conflate being busy with being productive.
+juxtapose|to place side by side for contrast|The exhibit juxtaposes old and new photos of the city.
+prudent|acting with care for the future|Two weeks of contingency is prudent.
+expedite|to make happen faster|Can we expedite the passport renewal?
+ostensibly|apparently, but perhaps not actually|The change was ostensibly minor.
+reticent|not revealing thoughts readily|He was reticent about his past.
+impetus|a force that drives something forward|The doctor’s advice gave her the impetus to walk daily.
+perfunctory|done with minimal effort or care|The review was perfunctory.
+galvanize|to shock or excite someone into action|The flood galvanized the neighbourhood.
+intractable|hard to solve or manage|An intractable dispute between neighbours.`.split('\n').map(l=>{const[w,m,x]=l.split('|');return{w,m,x}});
+const PRECISE=[
+['The new control will ___ the risk of duplicate payments.',['alleviate','mitigate','lessen'],1,'Risks are mitigated; pain or symptoms are alleviated.'],
+['The two reports are ___: they cannot both be true.',['different','contradictory','divergent'],1,'Contradictory means one excludes the other; divergent only means they differ.'],
+['Existing delays were ___ by a snowstorm.',['caused','exacerbated','precipitated'],1,'The delays already existed, so the storm made them worse: exacerbated.'],
+['Her explanation was ___: short, with nothing missing.',['brief','concise','curt'],1,'Concise means short and complete; curt adds rudeness; brief may leave things out.'],
+['The vendor’s claims were ___ by the audit.',['agreed','corroborated','proved'],1,'Corroborated means independent evidence confirmed them.'],
+['The regulation is ___: it supports two distinct readings.',['vague','ambiguous','unclear'],1,'Ambiguous means several specific meanings; vague means imprecise.'],
+['The board was ___ to approve the budget without more detail.',['reticent','reluctant','resistant'],1,'Reluctant means unwilling to act; reticent means unwilling to speak.'],
+['We will ___ the old platform in phases.',['delete','decommission','remove'],1,'Systems are decommissioned: formally taken out of service.'],
+['His comments ___ that the deadline would slip.',['inferred','implied','insinuated'],1,'Speakers imply; listeners infer. Insinuate suggests something unpleasant.'],
+['The team’s morale was ___ by the reorganization.',['effected','affected','infected'],1,'Affect is the verb for influence; effect as a verb means to bring about.'],
+['This sign-off is ___; nothing proceeds without it.',['relevant','indispensable','important'],1,'Indispensable says it literally cannot be done without.'],
+['Please ___ the cause of the leak before fixing it.',['notice','pinpoint','find'],1,'Pinpoint conveys precise identification.']];
+const SHARPEN=[
+['We should maybe look into potentially improving some of the processes going forward.','Let’s cut the three manual steps in the monthly report by the end of June.'],
+['There were some issues with the thing last week that impacted stuff.','Last Tuesday’s power cut delayed the order by one day.'],
+['Per my last email, as previously discussed, I just wanted to circle back and touch base regarding the status.','Quick check: is the plumber still coming on Friday?'],
+['It is important to note that a decision needs to be made by someone fairly soon.','We need to choose a date for the family reunion by Thursday.'],
+['Due to the fact that resources are constrained, timelines may potentially shift.','With two people away, the project will start one week later, on the 14th.'],
+['I was just kind of wondering if you might possibly have a moment at some point?','Do you have ten minutes this afternoon to look at the budget?']];
+const READ={title:'Why spacing beats cramming',text:'In the 1880s, the German psychologist Hermann Ebbinghaus memorized lists of nonsense syllables and tested himself at intervals. He found that memory fades quickly at first and then more slowly, a pattern now called the forgetting curve. He also noticed something more useful: when he reviewed material just as it was starting to fade, he needed fewer repetitions the next time. Modern studies confirm this spacing effect across languages, mathematics and professional skills. Spreading practice over days feels harder than cramming because recall takes effort, yet that effort is exactly what strengthens memory. The practical lesson is counterintuitive: a short, slightly difficult review each day is worth more than a long, comfortable session once a week.',
+qs:[['What did Ebbinghaus find about forgetting?',['It happens fast at first, then slows','It happens at a constant rate','It only affects nonsense syllables'],0],
+['Why does spaced practice feel harder?',['The sessions are longer','Recall requires effort','The material is more difficult'],1],
+['What does the passage recommend?',['One long weekly session','Short, effortful daily reviews','Avoiding difficult material'],1]]};
+/* Communication drills: [category, title, task, framework, seconds, work type].
+   Work type "all" shows for everyone; the others follow the work type chosen in setup. */
+const LISTEN=[
+['A friend, over coffee','Honestly, I’m a bit worn out. I offered to organise my mother’s move into her new apartment, but my brother keeps changing the plan and nobody tells me anything until the last minute. I spent all weekend packing boxes that might not even be going. I don’t mind helping. I just don’t want to waste the effort.'],
+['A neighbour, at the door','Look, I know the renovation has to happen, but the noise starts at seven every morning, and last week the dust got into my car. I nearly missed a doctor’s appointment because the driveway was blocked. I just need to know when it will be done and what I can expect.']];
+const COACH=[
+['Small talk','Waiting-room opener','You sit down next to someone you’ve never met while you both wait for an appointment. Open a friendly conversation in about 30 seconds.','Observe → ask → share: comment on something you both notice, ask an open question, offer a small detail about yourself.',30,'all'],
+['Small talk','Keep it going','At a party, someone says: “I’ve just come back from Portugal.” Keep the conversation going for a minute without it turning into an interview.','Follow the energy: ask “what” and “how” questions, link to your own experience, then hand the turn back.',60,'all'],
+['Storytelling','Recovery story','Tell the story of a time something went wrong and how you put it right.','STAR: Situation, Task, Action, Result. Spend most of your time on Action, and end with what changed.',120,'all'],
+['Storytelling','60-second intro','Introduce yourself to a new group: a club, a class or a team.','Present → past → future: what you do now, one experience that shaped you, what you hope to get or give here.',60,'all'],
+['Structured speaking','Explain it simply','Explain something you know well (a hobby, a recipe, a tool) to a complete beginner in 60 seconds.','Pyramid: the main point first, then three supporting points, then one tip to get started.',60,'all'],
+['Work','Update on a late piece of work','Give a 90-second update on a piece of work that will miss its date.','SCQA: Situation, Complication, Question, Answer. Lead with the new date and what you need.',90,'office'],
+['Work','Push back on extra work','Someone asks you to take on a new task two weeks before a big deadline. Say no (or not now) while keeping the relationship.','Acknowledge → explain the trade-off → offer an option → confirm the next step.',90,'office'],
+['Work','Feedback to a colleague','Give helpful feedback to a colleague whose work missed some important details.','SBI: Situation, Behaviour, Impact, then ask for their view and agree one change.',90,'office'],
+['Work','Calm a worried family','A patient’s family member is anxious and frustrated about waiting for news. Respond in about a minute.','Acknowledge the feeling → say what you know → say what happens next and when.',60,'care'],
+['Work','Clear handover','Hand over one person in your care to a colleague at the end of a shift, in 60 seconds.','SBAR: Situation, Background, Assessment, Recommendation.',60,'care'],
+['Work','Explain the problem to a customer','Explain to a customer what went wrong with their repair and what it will cost to fix.','Plain words: the problem, why it matters, the options with prices, your recommendation.',90,'trades'],
+['Work','Price change, politely','Tell a client the job will cost more than quoted because of something you found.','Acknowledge → explain what you found → give the new price and options → confirm the next step.',90,'trades'],
+['Work','Talk to a parent','A parent is upset about their child’s grade. Open the conversation in about a minute.','Acknowledge → share one specific observation → invite their view → agree a next step.',60,'education'],
+['Work','Explain it to the class','Explain a new topic to a group in 90 seconds so everyone can follow.','Hook → main idea → one example → quick check for understanding.',90,'education'],
+['Everyday','Raise a concern','Tell your doctor, bank or landlord about a problem you want fixed, in about a minute.','Lead with the request, give two key facts, then ask what happens next.',60,'all'],
+['Everyday','Say no kindly','A friend asks you for a big favour you can’t manage right now. Say no while keeping the friendship.','Thank → be honest about why → offer something smaller → leave the door open.',60,'all']];
+const WORK_TYPES=[['office','Office or business'],['care','Health care or caring'],['trades','Trades or hands-on work'],['education','Teaching or training'],['home','Retired or at home'],['other','Something else']];
+
+const HAB=[['aer','Aerobic 30+ min',4],['str','Strength or mobility',2],['food','MIND-style meals',7],['soc','Real conversation',5],['sleep','7+ hours sleep',7]];
