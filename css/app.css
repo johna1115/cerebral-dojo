@@ -8,10 +8,10 @@
 @font-face{font-family:"Atkinson Hyperlegible";src:url(../fonts/atkinson-700.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap}
 
 :root{color-scheme:light dark;font-size:112.5%;
---bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#eef2f4);--mute:light-dark(#4f5963,#b4c2cb);
---panel:light-dark(#eaf0f3,#1b2830);--line:light-dark(#c9d3d9,#3a4b55);--edge:light-dark(#6b7780,#8596a0);
---accent:light-dark(#0a5ea8,#7cc0f5);--on-accent:light-dark(#ffffff,#0b1a24);
---brand:#1f3a5f;--gold:#f2b544;
+--bg:light-dark(#fbfaf5,#0e1b18);--ink:light-dark(#17201d,#eef2f0);--mute:light-dark(#4f5963,#b4c2cb);
+--panel:light-dark(#e6f1ea,#17302a);--line:light-dark(#c5d8cc,#30564c);--edge:light-dark(#6b7780,#8596a0);
+--accent:light-dark(#00695c,#6fd9c4);--on-accent:light-dark(#ffffff,#0b1a24);
+--brand:#0f4d44;--gold:#f2b544;
 --ok:light-dark(#11663d,#6fdca6);--bad:light-dark(#a8201a,#ff9b8f);
 --c1:light-dark(#0a5ea8,#7cc0f5);--c2:light-dark(#a83f00,#ffab73);--c3:light-dark(#6d5a00,#e8cf5a);--c4:light-dark(#7a3d8f,#d9a7ec);
 /* brain-skill colours (white text on them passes 4.5:1) */
