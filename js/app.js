@@ -594,11 +594,12 @@ function esLevel(o){const G=L(),pick=['A1','A2','B1','B2'].flatMap(l=>shuffle(G.
     o.el.innerHTML=`<div class="big" style="font-size:clamp(1.8rem,8vw,3rem)">${LEVEL_NAMES[lv]}</div><p style="text-align:center">${ok} of 8 correct. Your ${G.name} level is saved.</p>`;finish(o,ok,15,'Level saved.')})}
 function esSent(o){mc(o,shuffle(L().S).slice(0,8).map(s=>mkq(s[1],s[2],[s[3],s[4]],'Level: '+LEVEL_NAMES[s[0]],'',st.lang)),ok=>{o.el.innerHTML=`<div class="big">${ok}/8</div>`;finish(o,ok,10+ok,'Read them aloud once more. Saying words out loud can help them stick.')})}
 function precise(o){mc(o,shuffle(PRECISE).slice(0,8).map(p=>mkq(p[0],p[1][p[2]],p[1].filter((_,k)=>k!==p[2]),p[3])),ok=>{o.el.innerHTML=`<div class="big">${ok}/8</div>`;finish(o,ok,10+ok,'Precision is a habit: notice one vague word in your next message.')})}
-function reading(o){const R=READ;
+function reading(o){const k=((st.readIdx==null?-1:st.readIdx)+1)%READS.length;st.readIdx=k;save();const R=READS[k];
   o.el.innerHTML=`<h3 id="rt"></h3><p id="rx" style="max-width:65ch"></p><div class="acts"><button class="pri" id="go">I’ve read it</button></div>`;
   $('#rt').textContent=R.title;$('#rx').textContent=R.text;
   $('#go').onclick=()=>{const keep=`<details style="margin-bottom:.7rem"><summary>Passage</summary><p>${esc(R.text)}</p></details>`;
-    mc(o,R.qs.map(q=>({q:q[0],o:q[1],a:q[2],extra:keep})),ok=>{o.el.innerHTML=`<div class="big">${ok}/${R.qs.length}</div>`;finish(o,ok,10+ok*3,'Reading complete.')})}}
+    const qs=R.qs.map(q=>{const ix=shuffle(q[1].map((_,i)=>i));return[q[0],ix.map(i=>q[1][i]),ix.indexOf(q[2])]});
+    mc(o,qs.map(q=>({q:q[0],o:q[1],a:q[2],extra:keep})),ok=>{o.el.innerHTML=`<div class="big">${ok}/${qs.length}</div>`;finish(o,ok,10+ok*3,'Reading complete.')})}}
 function sharpen(o){const p=SHARPEN[rnd(0,SHARPEN.length-1)];
   o.el.innerHTML=`<p>Rewrite this so it’s short, clear and specific. Make up any details you need.</p><blockquote class="tip" id="orig"></blockquote><label for="ta">Your version</label><textarea id="ta"></textarea><div class="acts"><button class="pri" id="ck">Compare</button></div><div class="fb" id="fb" role="status"></div>`;
   $('#orig').textContent=p[0];
