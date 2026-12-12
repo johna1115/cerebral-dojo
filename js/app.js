@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.1.2';
+const APP_VERSION='0.2.0-dev';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'',                       /* set at launch (Sprint 3), e.g. 'cerebraldojo.example' */
@@ -20,7 +20,8 @@ let run=0;
 const KEY_ME='cerebral-dojo:me',KEY_PROGRESS='cerebral-dojo:progress';
 const GOALS=[['brain','Keep my mind active','Brain games and a daily check'],['lang','Learn Spanish or French','Beginner lessons, step by step'],['en','Polish my English','Advanced words, reading and clear writing'],['talk','Speak with more confidence','Small talk, telling stories and listening well']];
 const LEVEL_NAMES={A1:'Beginner',A2:'Elementary',B1:'Intermediate',B2:'Upper-intermediate'};
-const blankMe=()=>({onboarded:false,firstDone:false,installDismissed:false,
+const SCHEMA=1;
+const blankMe=()=>({onboarded:false,firstDone:false,installDismissed:false,lastBackup:'',firstUse:'',
   profile:{name:'',goals:[],langs:[],work:'other',remind:'09:00',minutes:20},
   settings:{text:'m',theme:'auto'}});
 const blank=()=>({xp:0,streak:0,last:'',days:{},log:[],box:{es:{},en:{},fr:{}},esLevel:'',frLevel:'',lang:'es',units:{es:0,fr:0},best:{},adj:{span:4,speed:500},habits:{},review:null,tests:{},games:{},wk:null});
@@ -42,7 +43,7 @@ function record(mod,act,score,xp){
   st.xp+=xp;st.log.unshift({d,mod,act,score});st.log=st.log.slice(0,150);
   if(typeof score==='number')st.best[act]=act==='speed'?Math.min(st.best[act]||9999,score):Math.max(st.best[act]||0,score);
   save();showStreak();
-  if(!me.firstDone){me.firstDone=true;saveMe()}
+  if(!me.firstDone){me.firstDone=true;me.firstUse=dayKey();saveMe()}
 }
 function showStreak(){const n=streakNow();$('#sStreak').textContent=n}
 let toastT=0;
@@ -188,15 +189,15 @@ const ICONS={
  me:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'};
 const MOD_ICON={mind:ICONS.brain,es:ICONS.learn,en:ICONS.learn,coach:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>'};
 const TABS=[['today','Today'],['brain','Brain'],['learn','Learn'],['me','Me']];
-const TAB_OF={today:'today',check:'brain',mind:'brain',brain:'brain',learn:'learn',es:'learn',en:'learn',coach:'learn',me:'me',settings:'me',install:'me'};
-const TITLES={today:'Today',check:'Daily check',mind:'Brain games',brain:'Brain games',learn:'Learn',es:'Languages',en:'Advanced English',coach:'Speaking practice',me:'Me',settings:'Settings',install:'Install on your phone',welcome:'Welcome'};
+const TAB_OF={today:'today',check:'brain',mind:'brain',brain:'brain',learn:'learn',es:'learn',en:'learn',coach:'learn',me:'me',settings:'me',install:'me',backup:'me'};
+const TITLES={today:'Today',check:'Daily check',mind:'Brain games',brain:'Brain games',learn:'Learn',es:'Languages',en:'Advanced English',coach:'Speaking practice',me:'Me',settings:'Settings',backup:'Keep my progress safe',install:'Install on your phone',welcome:'Welcome'};
 function nav(tab){$('#tabs').innerHTML=TABS.map(([k,t])=>`<li><a href="#${k}"${tab===k?' aria-current="page"':''}>${ICONS[k]}<span>${t}</span></a></li>`).join('')}
 function route(){run++;$('#toast').classList.remove('show');document.body.classList.remove('playing');const v=(location.hash||'#today').slice(1);
   if(!me.onboarded&&v!=='install'){document.body.classList.add('no-tabs');onboarding();return}
   document.body.classList.remove('no-tabs');
   const tab=TAB_OF[v]||'today';nav(tab);
   if(v==='mind'||v==='brain')modView('mind');else if(MODS[v])modView(v);else if(v==='check')checkView();
-  else if(v==='learn')learnView();else if(v==='me')meView();else if(v==='settings')settingsView();else if(v==='install')installView();else home();
+  else if(v==='learn')learnView();else if(v==='me')meView();else if(v==='settings')settingsView();else if(v==='backup')backupView();else if(v==='install')installView();else home();
   document.title=(TITLES[v]||'Today')+' · Cerebral Dojo';
   window.scrollTo(0,0);focusHeading()}
 function focusHeading(){if(!booted)return;const h=$('#app h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
@@ -222,6 +223,7 @@ function home(){
   const active=Array.from({length:28},(_,k)=>{const x=st.days[dayKey(27-k)];return x?Object.values(x).reduce((a,b)=>a+b,0):0});
   $('#app').innerHTML=`<h1>${nm?'Hello, '+esc(nm):'Today'}</h1>
   <p class="sub">${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})} · ${done} of ${total} done today. One activity from each area takes about ${P().minutes} minutes.</p>
+  ${needBackup()?`<div class="banner"><h2>Back up your progress</h2><p>${me.lastBackup?'It has been '+daysAgo(me.lastBackup)+' since your last backup.':'You have not made a backup yet.'} It takes a few seconds and keeps your progress safe if you change phone.</p><div class="acts"><a class="btn cta" href="#backup">Back up now</a></div></div>`:''}
   ${showInstall?`<div class="banner" id="instb"><h2>Put Cerebral Dojo on your home screen</h2><p>Open it with one tap, like any app. On iPhones it also helps keep your progress safe. About 30 seconds.</p><div class="acts"><a class="btn cta" href="#install">Show me how</a><button id="instx">Not now</button></div></div>`:''}
   <h2 style="margin:1.2rem 0 .5rem">Today’s plan</h2>
   <div class="plan">${withCheck?`<div class="row"><span class="ico c0" aria-hidden="true">${ICONS.today}</span><div><div class="k">Daily check · 5 minutes</div><div class="t">${st.tests[d]?'Done for today. See how you’re getting on':'Six quick tests, the same every day'}</div></div>
@@ -482,7 +484,7 @@ function meView(){
   $('#app').innerHTML=`<h1>${nm?esc(nm):'Me'}</h1>
   <div class="kpis"><div class="kpi"><b>${streakNow()}</b>Days in a row</div><div class="kpi"><b>${sessions}</b>Activities done</div><div class="kpi"><b>${checks}</b>Daily checks</div></div>
   <ul class="list" style="margin-top:1.5rem"><li><a href="#settings">Settings: text size, reminders, goals</a></li><li><a href="#install">${isStandalone()?'Installed on this phone ✓':'Install on your phone'}</a></li><li><a href="#check">Daily check and trend</a></li></ul>
-  <section><h2>Your progress stays on this phone</h2><p>Cerebral Dojo has no account and no server. Your scores are kept in this browser on this device only. Nobody else can see them, including us.</p><p class="note">A way to back up your progress and move it to a new phone is coming. Until then, putting the app on your home screen helps keep it safe.</p></section>
+  <section><h2>Your progress stays on this phone</h2><p>Cerebral Dojo has no account and no server. Your scores are kept in this browser on this device only. Nobody else can see them, including us.</p><p><a class="btn" href="#backup">Keep my progress safe</a></p><p class="note">${me.lastBackup?'Last backup: '+daysAgo(me.lastBackup):'You have not made a backup yet.'}</p></section>
   <section><h2>Recent</h2>${st.log.length?`<ul class="log">${st.log.slice(0,8).map(l=>`<li><span>${esc(actName(l.mod,l.act))}</span><span>${l.score==null?'':esc(l.score)}</span><span>${niceDate(l.d)}</span></li>`).join('')}</ul>`:'<p class="note">Nothing yet. Start any activity and your progress saves by itself.</p>'}</section>
   <p class="note" style="margin-top:2rem">Cerebral Dojo version ${APP_VERSION}. Free, no ads, works offline.</p>`}
 
@@ -505,6 +507,51 @@ function readForm(f,p){const fd=new FormData(f);
   if(f.querySelector('[name=name]'))p.name=(fd.get('name')||'').trim().slice(0,40)}
 
 /* Daily calendar event (.ics), floating local time, repeats daily. */
+
+/* ---------- backup and restore (MG-08) ---------- */
+const UNDO_KEY='cerebral-dojo:undo';
+function daysAgo(k){const n=Math.round((new Date(dayKey()+'T00:00')-new Date(k+'T00:00'))/864e5);return n<=0?'today':n===1?'yesterday':n+' days ago'}
+function needBackup(){if(!me.firstDone||!st.log.length)return false;const ref=me.lastBackup||me.firstUse;if(!ref)return false;return Math.round((new Date(dayKey()+'T00:00')-new Date(ref+'T00:00'))/864e5)>=14}
+function makeBackup(){return{app:'cerebral-dojo',schema:SCHEMA,appVersion:APP_VERSION,exportedAt:new Date().toISOString(),me,progress:st}}
+function checkBackup(o){
+  if(!o||typeof o!=='object'||o.app!=='cerebral-dojo')return'That file doesn’t look like a Cerebral Dojo backup. Nothing was changed.';
+  if(typeof o.schema!=='number'||o.schema>SCHEMA)return'This backup is from a newer version of Cerebral Dojo. Update the app and try again. Nothing was changed.';
+  const m=o.me,q=o.progress;
+  if(!m||typeof m!=='object'||!m.profile||typeof m.profile!=='object'||!q||typeof q!=='object'||typeof q.days!=='object'||!Array.isArray(q.log)||(q.games&&typeof q.games!=='object'))return'That backup file is damaged or incomplete. Nothing was changed.';
+  return''}
+function migrate(o){return o}
+function backupSummary(o){const q=o.progress,days=Object.keys(q.days||{}).length,g=Object.values(q.games||{});const top=g.reduce((a,x)=>Math.max(a,x&&x.lvl||0),0);
+  return`${days} day${days===1?'':'s'} of practice, ${q.log.length} ${q.log.length===1?'activity':'activities'}${top?', highest game level '+top:''}. Saved ${o.exportedAt?niceDate(o.exportedAt.slice(0,10)):''}.`}
+async function doBackup(){
+  const name=`cerebral-dojo-backup-${dayKey()}.json`,text=JSON.stringify(makeBackup(),null,1);
+  const file=new File([text],name,{type:'application/json'});let shared=false;
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Cerebral Dojo backup'});shared=true}catch(e){if(e&&e.name==='AbortError')return}}
+  if(!shared){const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+  me.lastBackup=dayKey();saveMe();backupView();toast('Backup saved. Keep the file somewhere safe.')}
+function applyRestore(o){
+  try{localStorage.setItem(UNDO_KEY,JSON.stringify({at:new Date().toISOString(),me,progress:st}))}catch(e){}
+  o=migrate(o);const b=blankMe();
+  me=Object.assign(b,o.me,{profile:Object.assign(b.profile,o.me.profile),settings:Object.assign(b.settings,o.me.settings)});me.onboarded=true;
+  st=Object.assign(blank(),o.progress);norm();saveMe();save();applySettings();showStreak()}
+function backupView(){
+  const undo=load(UNDO_KEY);
+  $('#app').innerHTML=`<a class="crumb" href="#me">‹ Me</a><h1>Keep my progress safe</h1>
+  <p class="sub">Your progress lives on this phone only. A backup is a small file you can keep, or send to yourself, so you can get everything back if you change phone or clear your browser.</p>
+  <p class="note" id="lastb">${me.lastBackup?'Last backup: '+daysAgo(me.lastBackup)+'.':'You have not made a backup yet.'}</p>
+  <div class="acts"><button class="pri" id="bk">Back up now</button><button id="rs">Restore from a backup</button></div>
+  <input type="file" id="rf" accept="application/json,.json" hidden>
+  <div id="rmsg" role="status" aria-live="polite"></div>
+  ${undo?`<section><h2>Changed your mind?</h2><p>You restored a backup earlier. Your earlier progress is still kept.</p><button id="undo">Go back to my earlier progress</button></section>`:''}
+  <p class="note" style="margin-top:2rem">Backups hold your name, settings and scores. They are not locked, so keep the file private.</p>`;
+  $('#bk').onclick=doBackup;$('#rs').onclick=()=>$('#rf').click();
+  const u=$('#undo');if(u)u.onclick=()=>{const x=load(UNDO_KEY);if(!x)return;try{localStorage.removeItem(UNDO_KEY)}catch(e){}me=Object.assign(blankMe(),x.me);st=Object.assign(blank(),x.progress);norm();saveMe();save();applySettings();showStreak();backupView();toast('Your earlier progress is back.')};
+  $('#rf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const box=$('#rmsg');
+    if(f.size>1e6){box.innerHTML='<p class="tip"><b>That file is too large to be a Cerebral Dojo backup.</b> Nothing was changed.</p>';return}
+    let o;try{o=JSON.parse(await f.text())}catch(err){o=null}
+    const bad=checkBackup(o);if(bad){box.innerHTML=`<p class="tip" role="alert"><b>${esc(bad)}</b></p>`;return}
+    box.innerHTML=`<div class="banner"><h2>Replace what is on this phone?</h2><p>This backup has ${esc(backupSummary(o))}</p><p>Your current progress will be replaced. You can go back afterwards.</p><div class="acts"><button class="pri" id="yes">Replace</button><button id="no">Cancel</button></div></div>`;
+    box.scrollIntoView({block:'center'});$('#yes').focus({preventScroll:true});$('#yes').onclick=()=>{applyRestore(o);backupView();toast('Backup restored.')};$('#no').onclick=()=>{box.innerHTML=''}}}
+
 function downloadIcs(p){
   const [h,m]=(p.remind||'09:00').split(':').map(Number),d=new Date();d.setHours(h,m,0,0);if(d<new Date())d.setDate(d.getDate()+1);
   const z=n=>String(n).padStart(2,'0'),loc=x=>`${x.getFullYear()}${z(x.getMonth()+1)}${z(x.getDate())}T${z(x.getHours())}${z(x.getMinutes())}00`;
