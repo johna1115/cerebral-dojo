@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.3.2';
+const APP_VERSION='0.3.3';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'',                       /* set at launch (Sprint 3), e.g. 'cerebraldojo.example' */
@@ -270,10 +270,10 @@ function workoutIds(){const d=dayKey();if(st.wk&&st.wk.d===d)return st.wk.ids;
   for(const a of order){if(ids.length>=3)break;const g=MODS.mind.acts.filter(x=>x.area===a&&!ids.includes(x.id)).sort((x,y)=>lastPlayed(x.id).localeCompare(lastPlayed(y.id)))[0];if(g)ids.push(g.id)}
   st.wk={d,ids,done:[]};save();return ids}
 function workout(o){const ids=workoutIds(),wk=st.wk,nx=ids.find(id=>!wk.done.includes(id));
-  o.el.innerHTML=`<p>Chosen to give the areas you’ve practised least a turn. Quick look joins every few days. About two minutes each.</p><ol class="wl">${ids.map(id=>{const a=MODS.mind.acts.find(x=>x.id===id);return`<li><span class="dot" style="background:${AREAC[a.area]}"></span>${esc(a.t)} <span class="note">${AREAN[a.area]}</span>${wk.done.includes(id)?' <b class="done">✓</b>':''}</li>`}).join('')}</ol>`;
+  const list=`<ol class="wl">${ids.map(id=>{const a=MODS.mind.acts.find(x=>x.id===id);return`<li><span class="dot" style="background:${AREAC[a.area]}"></span>${esc(a.t)}${wk.done.includes(id)?' <b class="done">✓ Done</b>':''}</li>`}).join('')}</ol>`;
   if(!nx){if(!wk.rec){wk.rec=1;record('mind','workout',null,20)}
-    o.el.insertAdjacentHTML('beforeend',`<div class="tip"><b>Workout complete. See you tomorrow.</b></div><div class="acts"><a class="btn pri" href="#me">See my progress</a><a class="btn" href="#today">Back to today</a></div>`);return}
-  o.el.insertAdjacentHTML('beforeend',`<button class="gbtn solid" id="wn">${wk.done.length?'Next':'Start'}: ${esc(actName('mind',nx))}</button>`);
+    o.el.innerHTML=`<div class="tip"><b>Workout complete. See you tomorrow.</b></div><div class="acts"><a class="btn pri" href="#me">See my progress</a><a class="btn" href="#today">Back to today</a></div>${list}`;return}
+  o.el.innerHTML=`<button class="gbtn solid" id="wn">${wk.done.length?'Next':'Start'}: ${esc(actName('mind',nx))}</button>${list}`;
   $('#wn').onclick=()=>{const a=MODS.mind.acts.find(x=>x.id===nx);a.run({el:o.el,m:'mind',id:nx,tok:o.tok,onDone:()=>{if(!wk.done.includes(nx))wk.done.push(nx);save();workout(o)}})}}
 function arcadeHTML(){const ids=workoutIds(),wk=st.wk,dn=wk.done.length;
   return`<div id="list"><div class="wkc"><div class="k">Daily workout · about 6 minutes</div><h2>${dn>=3?'Done for today':dn?dn+' of 3 games played':'Today’s 3 games'}</h2>
@@ -287,7 +287,7 @@ function arcadeHTML(){const ids=workoutIds(),wk=st.wk,dn=wk.done.length;
 const coachVisible=c=>c[5]==='all'||c[5]===P().work;
 const MODS={
 mind:{n:'Brain games',s:'Quick games that adapt to you: speed, memory, attention, flexibility, problem solving and language.',c:'c1',i:'Bg',acts:[
- {id:'workout',t:'Daily workout',d:'Three games for you today.',run:workout},
+ {id:'workout',t:'Daily workout',d:'Three games, about 2 minutes each.',run:workout},
  {id:'trail',t:'Word Trail',area:'wordfind',icon:'W',d:'A daily word to find: a clue and six guesses. Each guess tells you which letters are right.',run:o=>wordTrail(o,false)},
  {id:'speed',t:'Quick look',area:'speed',icon:'✦',d:'See a shape in the middle and a star at the edge, in a flash. Practises seeing speed.',run:speedDrill},
  ...GAMES.map(G=>({id:G.id,t:G.t,area:G.area,icon:G.icon,d:G.d,run:o=>playGame(o,G)}))]},
