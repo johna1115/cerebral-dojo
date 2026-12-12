@@ -215,6 +215,7 @@ const coachVisible=c=>c[5]==='all'||c[5]===P().work;
 const MODS={
 mind:{n:'Brain games',s:'Quick games that adapt to you: speed, memory, attention, flexibility, problem solving and language.',c:'c1',i:'Bg',acts:[
  {id:'workout',t:'Daily workout',d:'Three games for you today.',run:workout},
+ {id:'trail',t:'Word Trail',area:'wordfind',icon:'W',d:'A daily word to find: a clue and six guesses. Each guess tells you which letters are right.',run:o=>wordTrail(o,false)},
  {id:'speed',t:'Quick look',area:'speed',icon:'✦',d:'See a shape in the middle and a star at the edge, in a flash. Builds seeing speed.',run:speedDrill},
  ...GAMES.map(G=>({id:G.id,t:G.t,area:G.area,icon:G.icon,d:G.d,run:o=>playGame(o,G)}))]},
 es:{n:'Spanish & French',s:'Learn a few words at a time, put them into short phrases, then read real sentences.',c:'c2',i:'Lg',acts:[
@@ -460,8 +461,47 @@ async function runCheckup(kind){
   if(kind==='base')st.base={d:dayKey(),skills};else{st.checks.push({d:dayKey(),skills});st.checks=st.checks.slice(-24)}
   record('mind','checkup',null,30);save();checkupView();window.scrollTo(0,0);toast(kind==='base'?'Your starting point is saved.':'Check-in saved.')}
 
+/* ---------- Word Trail (MG-22): an original daily word game ---------- */
+const TRAIL=[
+[['bake','to cook bread or cakes in an oven'],['bell','it rings to get your attention'],['bird','it has feathers and wings'],['boat','you sail on water in it'],['book','you read it'],['cake','a sweet treat for a birthday'],['coat','you wear it when it is cold'],['door','you open it to enter a room'],['farm','where crops grow and animals live'],['fish','it swims in the sea'],['gate','it opens into a garden'],['hill','a small mountain'],['lamp','it gives light on a table'],['moon','it shines in the night sky'],['nest','where a bird lays eggs'],['rain','water falling from clouds'],['road','cars drive along it'],['ship','a large boat'],['soup','a warm meal in a bowl'],['tree','it has a trunk and leaves']],
+[['apple','a round fruit, red or green'],['bread','you slice it for toast'],['brush','you use it to tidy your hair'],['chair','you sit on it'],['clock','it tells you the time'],['cloud','it floats in the sky and brings rain'],['dance','move to music'],['dream','what you see while asleep'],['earth','the planet we live on'],['field','a large open area of grass'],['fruit','an orange is one'],['glass','you drink from it'],['grape','small, round and grows in bunches'],['heart','it pumps blood'],['house','a place to live'],['lemon','a sour yellow fruit'],['mouse','a small animal that likes cheese'],['music','you hear it from a radio'],['plate','you eat dinner from it'],['river','water flowing to the sea'],['smile','it shows you are happy'],['table','you eat dinner at it'],['uncle','your parent’s brother'],['water','you drink it every day']],
+[['bridge','you cross a river on it'],['butter','you spread it on bread'],['candle','it gives light and melts as it burns'],['carpet','it covers a floor'],['garden','where flowers and vegetables grow'],['ginger','a spicy root used in cooking'],['island','land with water all around it'],['jacket','a short coat'],['kitten','a baby cat'],['ladder','you climb it to reach high places'],['market','where people buy fruit and vegetables'],['orange','a fruit with the same name as a colour'],['pencil','you write with it, and can rub it out'],['pillow','you rest your head on it in bed'],['pocket','a small bag sewn into clothes'],['rabbit','it has long ears and hops'],['spring','the season after winter'],['summer','the warmest season'],['teapot','you pour tea from it'],['window','you look through it and it lets in light']]];
+function trailWord(lvl,practice){
+  const T=TRAIL[lvl<=3?0:lvl<=7?1:2];
+  if(!practice){const n=Math.floor(new Date(dayKey()+'T12:00').getTime()/864e5);return T[n%T.length]}
+  return T[rnd(0,T.length-1)]}
+function trailFeedback(word,g){
+  const res=Array(g.length).fill('x'),left={};
+  for(let i=0;i<g.length;i++){if(g[i]===word[i])res[i]='r';else left[word[i]]=(left[word[i]]||0)+1}
+  for(let i=0;i<g.length;i++){if(res[i]==='x'&&left[g[i]]>0){res[i]='e';left[g[i]]--}}
+  return res}
+function wordTrail(o,practice){
+  const gs=st.games.trail=st.games.trail||{lvl:1,best:0,hist:[]};const away=awayAdjust(gs,dayKey());if(away)save();
+  const today=dayKey(),playedToday=gs.hist.some(h=>h.d===today);
+  const [word,clue]=trailWord(gs.lvl,practice||playedToday),W=word.length,MAX=6;
+  let guesses=[],hinted=false,over=false;
+  const draw=()=>{
+    const rows=guesses.map(g=>{const r=trailFeedback(word,g),a=r.filter(x=>x==='r').length,e=r.filter(x=>x==='e').length;
+      return`<div class="trow"><div class="tl">${[...g].map((c,i)=>`<span class="tc t${r[i]}"><b>${c.toUpperCase()}</b><i aria-hidden="true">${r[i]==='r'?'✓':r[i]==='e'?'○':'✗'}</i><span class="sr">${r[i]==='r'?'right place':r[i]==='e'?'in the word, wrong place':'not in the word'}</span></span>`).join('')}</div><p class="note">${a} letter${a===1?'':'s'} in the right place${e?', '+e+' in the word but in the wrong place':''}.</p></div>`}).join('');
+    o.el.innerHTML=`${away?'<p class="note">Welcome back. We started a bit easier.</p>':''}<p class="note">Level ${gs.lvl} · ${practice||playedToday?'Practice word':'Today’s word'} · ${W} letters · guess ${Math.min(guesses.length+1,MAX)} of ${MAX}</p><p class="gq" style="text-align:left"><b>Clue:</b> ${esc(clue)}</p>${hinted?`<p class="note">Hint: it starts with <b>${word[0].toUpperCase()}</b>.</p>`:''}<div class="trail">${rows}</div>
+    <form id="tf" autocomplete="off"><label for="tg">Type a ${W}-letter word</label><input id="tg" maxlength="${W}" autocapitalize="none" spellcheck="false" inputmode="text" style="text-transform:uppercase"><div class="acts"><button class="pri">Guess</button>${hinted?'':'<button type="button" id="th">Show the first letter</button>'}</div><p class="note" id="tm" role="status"></p></form>
+    <p class="note">✓ right letter in the right place · ○ right letter, wrong place · ✗ not in the word</p>`;
+    const f=$('#tf');$('#tg').focus({preventScroll:true});
+    const th=$('#th');if(th)th.onclick=()=>{hinted=true;draw()};
+    f.onsubmit=e=>{e.preventDefault();const g=$('#tg').value.trim().toLowerCase();
+      if(g.length!==W||!/^[a-z]+$/.test(g)){$('#tm').textContent=`Please type ${W} letters, a to z.`;return}
+      guesses.push(g);const win=g===word;
+      if(win||guesses.length>=MAX)return fin(win);draw()}};
+  const fin=win=>{if(over)return;over=true;draw();$('#tf').remove();
+    const n=guesses.length,acc=win?Math.max(.65,1-(n-1)*.07):.4,dl=applyLevel(gs,acc,10,dayKey());
+    gs.hist.push({d:dayKey(),score:win?(MAX+1-n)*10:0,acc:+acc.toFixed(2),lvl:gs.lvl-dl});gs.hist=gs.hist.slice(-20);gs.best=Math.max(gs.best||0,win?(MAX+1-n)*10:0);
+    o.el.insertAdjacentHTML('beforeend',`<div class="tip" role="status"><b>${win?'You found it in '+n+' '+(n===1?'guess':'guesses')+'. Well done.':'The word was '+word.toUpperCase()+'. Nicely tried.'}</b><br>${levelNote(gs,dl)}</div>`);
+    finish(o,win?(MAX+1-n)*10:0,10+Math.round(acc*15),win?'Word found.':'Good effort.');
+    o.el.querySelector('.again').textContent='One more word';o.el.querySelector('.again').onclick=()=>{wordTrail(o,true)}};
+  draw()}
+
 /* ---------- skills profile (MG-20) ---------- */
-function skillHist(k){return GAMES.filter(g=>g.area===k).flatMap(g=>((st.games[g.id]||{}).hist||[])).sort((a,b)=>a.d.localeCompare(b.d))}
+function skillHist(k){return MODS.mind.acts.filter(g=>g.area===k).flatMap(g=>((st.games[g.id]||{}).hist||[])).sort((a,b)=>a.d.localeCompare(b.d))}
 function skillStatus(k){
   const h=skillHist(k);
   if(st.checks.length&&st.base){const c=st.checks[st.checks.length-1],l=skillLabel(c.skills[k],st.base.skills[k]);return l==='A little higher'?'Improving':'Holding steady'}

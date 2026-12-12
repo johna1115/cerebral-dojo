@@ -246,3 +246,8 @@ body.playing main.wrap{padding-bottom:calc(2rem + env(safe-area-inset-bottom))}
 button.hear{min-height:3rem;font-weight:400}button.hear[hidden]{display:none}
 .shop{list-style:none;padding:0;margin:.5rem 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem .9rem;font-size:1.3rem;font-weight:700;text-align:center}.shop li{background:var(--panel);border-radius:.5rem;padding:.4rem}
 .skill{margin:.9rem 0;padding-bottom:.6rem;border-bottom:1px solid var(--line)}.spark{width:100%;max-width:20rem;height:3.5rem;color:var(--ink);display:block}
+.trail{margin:.6rem 0}.trow{margin:.5rem 0}.tl{display:flex;gap:.35rem}
+.tc{width:3rem;height:3.4rem;border:2px solid var(--edge);border-radius:.5rem;display:grid;place-items:center;position:relative;background:var(--bg)}
+.tc b{font-size:1.4rem}.tc i{position:absolute;right:.2rem;bottom:.05rem;font-size:.8rem;font-style:normal;font-weight:700}
+.tc.tr{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}.tc.te{border-style:dashed;border-color:var(--ink)}.tc.tx{opacity:.8}
+#tg{font-size:1.4rem;letter-spacing:.2em;width:100%;max-width:16rem;min-height:3rem;padding:.3rem .6rem;border:2px solid var(--edge);border-radius:.5rem;background:var(--bg);color:var(--ink)}
