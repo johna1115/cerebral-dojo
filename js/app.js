@@ -18,18 +18,18 @@ let run=0;
 /* ---------- state ----------
    Two records: "me" (profile and settings, kept on reset) and "st" (progress). */
 const KEY_ME='cerebral-dojo:me',KEY_PROGRESS='cerebral-dojo:progress';
-const GOALS=[['brain','Keep my mind active','Brain games and a daily check'],['lang','Learn Spanish or French','Beginner lessons, step by step'],['en','Polish my English','Advanced words, reading and clear writing'],['talk','Speak with more confidence','Small talk, telling stories and listening well']];
+const GOALS=[['brain','Keep my mind active','Brain games and a daily warm-up'],['lang','Learn Spanish or French','Beginner lessons, step by step'],['en','Polish my English','Advanced words, reading and clear writing'],['talk','Speak with more confidence','Small talk, telling stories and listening well']];
 const LEVEL_NAMES={A1:'Beginner',A2:'Elementary',B1:'Intermediate',B2:'Upper-intermediate'};
 const SCHEMA=1;
 const blankMe=()=>({onboarded:false,firstDone:false,installDismissed:false,lastBackup:'',firstUse:'',nudgeHide:'',
   profile:{name:'',goals:[],langs:[],work:'other',remind:'09:00',minutes:20},
   settings:{text:'m',theme:'auto'}});
-const blank=()=>({xp:0,streak:0,last:'',days:{},log:[],box:{es:{},en:{},fr:{}},esLevel:'',frLevel:'',lang:'es',units:{es:0,fr:0},best:{},adj:{span:4,speed:500},habits:{},review:null,tests:{},games:{},wk:null});
+const blank=()=>({xp:0,streak:0,last:'',days:{},log:[],box:{es:{},en:{},fr:{}},esLevel:'',frLevel:'',lang:'es',units:{es:0,fr:0},best:{},adj:{span:4,speed:500},habits:{},review:null,tests:{},games:{},wk:null,base:null,checks:[]});
 function load(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
 let me=blankMe(),st=blank(),storageOK=true;
 {const m=load(KEY_ME);if(m){const b=blankMe();me=Object.assign(b,m,{profile:Object.assign(b.profile,m.profile),settings:Object.assign(b.settings,m.settings)})}
  const v=load(KEY_PROGRESS);if(v)st=Object.assign(blank(),v)}
-const norm=()=>{st.games=st.games||{};st.box.fr=st.box.fr||{};st.units=Object.assign({es:0,fr:0},st.units);st.tests=st.tests||{}};norm();
+const norm=()=>{st.games=st.games||{};st.box.fr=st.box.fr||{};st.units=Object.assign({es:0,fr:0},st.units);st.tests=st.tests||{};st.checks=st.checks||[]};norm();
 function save(){try{localStorage.setItem(KEY_PROGRESS,JSON.stringify(st))}catch(e){storageOK=false}}
 function saveMe(){try{localStorage.setItem(KEY_ME,JSON.stringify(me))}catch(e){storageOK=false}}
 const P=()=>me.profile;
@@ -203,7 +203,8 @@ function arcadeHTML(){const ids=workoutIds(),wk=st.wk,dn=wk.done.length,ai=AREAS
   return`<div id="list"><div class="wkc"><div class="k">Daily workout · about 6 minutes</div><h2>${dn>=3?'Done for today':dn?dn+' of 3 games played':'Today’s 3 games'}</h2>
    <div class="chips">${ids.map(id=>{const a=MODS.mind.acts.find(x=>x.id===id);return`<span class="chip" style="background:${AREAC[a.area]}">${wk.done.includes(id)?'✓ ':''}${esc(a.t)}</span>`}).join('')}</div>
    <button class="gbtn" data-a="workout">${dn>=3?'Review workout':dn?'Continue workout':'Start workout'}</button></div>
-  <div class="acts" style="margin-top:1rem"><a class="btn" href="#check">Daily check</a><span class="note">Six short tests, the same each day, to follow your own progress</span></div>
+  <div class="banner" style="margin-top:1rem"><h2>${!st.base?'Take your starting point':checkupState().kind==='month'?'Your monthly check-in is ready':'Your starting point and check-ins'}</h2><p>${!st.base?'About 10 minutes. It shows where you begin, so you can follow your own progress.':checkupState().kind==='month'?'About 5 minutes.':'See how you are doing compared with your own starting point.'}</p><div class="acts"><a class="btn cta" href="#checkup">${!st.base?'Start':checkupState().kind==='month'?'Start the check-in':'See my results'}</a></div></div>
+  <div class="acts" style="margin-top:1rem"><a class="btn" href="#check">Daily warm-up</a><span class="note">Six short tests to get your mind going. Not scored against anything.</span></div>
   <section><div class="hd"><h2>Skills profile</h2><span class="note">Overall ${ov??'–'} (compared with you, not others)</span></div>
    ${AREAS.map(([k,n,c],i)=>`<div style="margin:.7rem 0"><div class="prog"><span style="color:var(--ink);font-weight:700">${n}</span><span>${ai[i]??'Not played yet'}</span></div><div class="meter" role="img" aria-label="${n}: ${ai[i]??'not played yet'}"><i style="width:${ai[i]||0}%;background:${c}"></i></div></div>`).join('')}
    <p class="note">Each bar shows how you’re doing in that area, from your game level and recent answers. It only ever compares you with yourself.</p></section>
@@ -244,14 +245,14 @@ const ICONS={
  me:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'};
 const MOD_ICON={mind:ICONS.brain,es:ICONS.learn,en:ICONS.learn,coach:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>'};
 const TABS=[['today','Today'],['brain','Brain'],['learn','Learn'],['me','Me']];
-const TAB_OF={today:'today',check:'brain',mind:'brain',brain:'brain',learn:'learn',es:'learn',en:'learn',coach:'learn',me:'me',settings:'me',install:'me',backup:'me'};
-const TITLES={today:'Today',check:'Daily check',mind:'Brain games',brain:'Brain games',learn:'Learn',es:'Languages',en:'Advanced English',coach:'Speaking practice',me:'Me',settings:'Settings',backup:'Keep my progress safe',install:'Install on your phone',welcome:'Welcome'};
+const TAB_OF={today:'today',check:'brain',checkup:'brain',mind:'brain',brain:'brain',learn:'learn',es:'learn',en:'learn',coach:'learn',me:'me',settings:'me',install:'me',backup:'me'};
+const TITLES={today:'Today',check:'Daily warm-up',checkup:'Starting point and check-ins',mind:'Brain games',brain:'Brain games',learn:'Learn',es:'Languages',en:'Advanced English',coach:'Speaking practice',me:'Me',settings:'Settings',backup:'Keep my progress safe',install:'Install on your phone',welcome:'Welcome'};
 function nav(tab){$('#tabs').innerHTML=TABS.map(([k,t])=>`<li><a href="#${k}"${tab===k?' aria-current="page"':''}>${ICONS[k]}<span>${t}</span></a></li>`).join('')}
 function route(){run++;$('#toast').classList.remove('show');if(booted)endPlay();const v=(location.hash||'#today').slice(1);
   if(!me.onboarded&&v!=='install'){document.body.classList.add('no-tabs');onboarding();return}
   document.body.classList.remove('no-tabs');
   const tab=TAB_OF[v]||'today';nav(tab);
-  if(v==='mind'||v==='brain')modView('mind');else if(MODS[v])modView(v);else if(v==='check')checkView();
+  if(v==='mind'||v==='brain')modView('mind');else if(MODS[v])modView(v);else if(v==='check')checkView();else if(v==='checkup')checkupView();
   else if(v==='learn')learnView();else if(v==='me')meView();else if(v==='settings')settingsView();else if(v==='backup')backupView();else if(v==='install')installView();else home();
   document.title=(TITLES[v]||'Today')+' · Cerebral Dojo';
   window.scrollTo(0,0);focusHeading()}
@@ -283,8 +284,8 @@ function home(){
   ${needBackup()?`<div class="banner"><h2>Back up your progress</h2><p>${me.lastBackup?'It has been '+daysAgo(me.lastBackup)+' since your last backup.':'You have not made a backup yet.'} It takes a few seconds and keeps your progress safe if you change phone.</p><div class="acts"><a class="btn cta" href="#backup">Back up now</a></div></div>`:''}
   ${showInstall?`<div class="banner" id="instb"><h2>Put Cerebral Dojo on your home screen</h2><p>Open it with one tap, like any app. On iPhones it also helps keep your progress safe. About 30 seconds.</p><div class="acts"><a class="btn cta" href="#install">Show me how</a><button id="instx">Not now</button></div></div>`:''}
   <h2 style="margin:1.2rem 0 .5rem">Today’s plan</h2>
-  <div class="plan">${withCheck?`<div class="row"><span class="ico c0" aria-hidden="true">${ICONS.today}</span><div><div class="k">Daily check · 5 minutes</div><div class="t">${st.tests[d]?'Done for today. See how you’re getting on':'Six quick tests, the same every day'}</div></div>
-   ${st.tests[d]?`<a class="btn" href="#check">See my progress</a>`:`<a class="btn cta" href="#check">Take it</a>`}</div>`:''}${desks.map(m=>{const a=suggest(m);return`<div class="row"><span class="ico ${MODS[m].c}" aria-hidden="true">${MOD_ICON[m]}</span>
+  <div class="plan">${withCheck?`<div class="row"><span class="ico c0" aria-hidden="true">${ICONS.today}</span><div><div class="k">Daily warm-up · 5 minutes</div><div class="t">${st.tests[d]?'Done for today. Nice work':'Six quick tests to get going'}</div></div>
+   ${st.tests[d]?`<span class="done">✓ Done</span>`:`<a class="btn cta" href="#check">Start</a>`}</div>`:''}${desks.map(m=>{const a=suggest(m);return`<div class="row"><span class="ico ${MODS[m].c}" aria-hidden="true">${MOD_ICON[m]}</span>
    <div><div class="k">${m2n(m)}</div><div class="t">${a.t}</div></div>
    ${td[m]?`<span class="done">✓ Done</span>`:`<button class="pri" data-go="${m}|${a.id}" aria-label="Start ${esc(a.t)}">Start</button>`}</div>`}).join('')}</div>
   <section class="stage"><div class="hd"><h2>This week’s plan</h2><span class="note">${st.review?'Made '+esc(st.review.at):'Not made yet'}</span></div>
@@ -306,7 +307,7 @@ function home(){
     b.setAttribute('aria-pressed',String(i<0));b.querySelector('.note').textContent=weekCount(k)+' of '+HAB.find(x=>x[0]===k)[2]+' this week'});
 }
 const LEGACY={span:'Digit span',stroop:'Colour clash',seq:'Number patterns',switch:'Rule switch'};
-function actName(m,id){if(id==='check')return'Daily check';if(LEGACY[id])return LEGACY[id];const a=MODS[m]&&MODS[m].acts.find(x=>x.id===id);return a?a.t:id}
+function actName(m,id){if(id==='check')return'Daily warm-up';if(LEGACY[id])return LEGACY[id];const a=MODS[m]&&MODS[m].acts.find(x=>x.id===id);return a?a.t:id}
 function modView(m){
   const M=MODS[m],title=m==='es'?esTitle():M.n;
   if(m==='es'&&!myLangs().includes(st.lang))st.lang=myLangs()[0]||'es';
@@ -343,24 +344,13 @@ const DOM=[['rt','Reaction'],['speed','Speed of seeing'],['mem','Short-term memo
 const cl=x=>Math.max(0,Math.min(100,Math.round(x)));
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 function checkView(){
-  const d=dayKey(),t=st.tests,ks=Object.keys(t).sort(),today=t[d];
-  const prev=ks.filter(k=>k<d).slice(-7).map(k=>t[k].total),pa=avg(prev);
-  const rec=ks.slice(-14).map(k=>t[k]);
-  $('#app').innerHTML=`<a class="crumb" href="#brain">‹ Brain</a><h1>Daily check</h1>${why('check')}<p class="sub">Six short tests, the same every day, so you can follow your own progress: reaction, speed of seeing, memory, focus, switching and words. About 5 minutes. Try to take it at the same time each day.</p>
+  const d=dayKey(),ks=Object.keys(st.tests).sort(),today=st.tests[d];
+  $('#app').innerHTML=`<a class="crumb" href="#brain">‹ Brain</a><h1>Daily warm-up</h1>${why('check')}<p class="sub">Six short tests to get your mind going: reaction, speed of seeing, memory, focus, switching and words. About 5 minutes. There is no score to beat, and it is not compared with other days. Your starting point and monthly check-ins are the way to follow your progress.</p>
   <div id="stage"></div>
-  <div id="cv"><div class="stage" style="margin-top:0">${today?`<div class="hd"><h2>Today: ${today.total}</h2><span class="note">${pa!=null?Math.abs(Math.round(today.total-pa))+' points '+(today.total-pa>=0?'above':'below')+' your recent average':'This is your starting point'}</span></div>${pa==null?'<p class="note">Scores usually rise as the tests become familiar. This is a practice score, not a medical test.</p>':''}
-   <div class="acts"><button id="go">Retake today</button></div>`:`<h2>Today’s check is ready</h2><p class="note">${ks.length?ks.length+' check'+(ks.length>1?'s':'')+' so far.':'Your first one is your starting point.'}</p><div class="acts"><button class="cta" id="go">Start the check</button></div>`}</div>
-  ${ks.length>1?`<section><h2>Trend</h2><p class="note">Dots are single days; the line is your recent average. The line matters more than any one day.</p><div class="trend" id="tr"><svg role="img" aria-label="Your daily scores with your recent average"></svg></div></section>`:''}
-  ${ks.length?`<section><h2>By area</h2><p class="note">Bars show your latest check. The small mark shows your usual level.</p>${DOM.map(([k,n])=>{const l=t[ks.at(-1)][k],a=avg(rec.map(r=>r[k]).filter(x=>x!=null));return`<div style="margin:12px 0"><div class="prog"><span style="color:var(--ink);font-weight:600">${n}</span><span>${l}</span></div><div class="meter" style="position:relative;height:.7rem;overflow:visible"><i style="width:${l}%;background:var(--c1)"></i>${a!=null?`<b style="position:absolute;top:-3px;left:calc(${a}% - 1px);width:3px;height:18px;background:var(--ink)"></b>`:''}</div></div>`}).join('')}</section>
-  <section><h2>History</h2><table class="stack" style="width:100%;border-collapse:collapse"><thead><tr><th align="left">Date</th><th align="right">Score</th><th align="right">Sleep</th><th align="right">Alertness</th></tr></thead><tbody>${ks.slice(-10).reverse().map(k=>`<tr style="border-bottom:1px solid var(--line)"><td>${niceDate(k)}</td><td align="right">${t[k].total}</td><td align="right">${t[k].sleep||'–'}/5</td><td align="right">${t[k].energy||'–'}/5</td></tr>`).join('')}</tbody></table></section>`:''}
-  <p class="note" style="margin-top:28px">Scores often rise in the first couple of weeks as the tests become familiar. Sleep, coffee, stress and time of day can move a single score a lot. This is a practice score, not a medical test. If you notice a lasting change in your memory or thinking, talk to your doctor.</p></div>`;
+  <div id="cv"><div class="stage" style="margin-top:0">${today?`<h2>Warm-up done for today</h2><p class="note">Nice work. You can do it again for practice; only the first one each day is kept.</p><div class="acts"><button id="go">Practise again</button></div>`:`<h2>Today’s warm-up is ready</h2><p class="note">${ks.length?ks.length+' warm-up'+(ks.length>1?'s':'')+' so far.':'Take your time. Nothing here is a test you can fail.'}</p><div class="acts"><button class="cta" id="go">Start the warm-up</button></div>`}</div>
+  <p class="note" style="margin-top:1.2rem">Sleep, coffee, stress and time of day change how you feel on any one day. This is a practice activity, not a medical test.</p>
+  <p><a class="btn" href="#checkup">Starting point and monthly check-ins</a></p></div>`;
   $('#go').onclick=runCheck;
-  const s=$('#tr svg');if(s){const ro=new ResizeObserver(()=>{const W=s.parentElement.clientWidth,H=s.parentElement.clientHeight,P=28,v=ks.slice(-30),n=v.length;
-    const x=i=>P+(n<2?0:i*(W-P*2)/(n-1)),y=s0=>H-P-(s0/100)*(H-P*2);
-    const pts=v.map((k,i)=>[x(i),y(t[k].total)]),ra=v.map((k,i)=>{const w=v.slice(Math.max(0,i-6),i+1).map(z=>t[z].total);return[x(i),y(avg(w))]});
-    s.innerHTML=[0,50,100].map(g=>`<line x1="${P}" x2="${W-P}" y1="${y(g)}" y2="${y(g)}" stroke="currentColor" opacity=".15"/><text x="${P-6}" y="${y(g)+4}" font-size="12" text-anchor="end" fill="currentColor" opacity=".6">${g}</text>`).join('')+
-      `<polyline points="${ra.map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="3"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="var(--c2)"/>`).join('')+
-      (W>420?`<text x="${P}" y="${H-6}" font-size="12" fill="currentColor" opacity=".6">${v[0].slice(5)}</text><text x="${W-P}" y="${H-6}" font-size="12" text-anchor="end" fill="currentColor" opacity=".6">${v.at(-1).slice(5)}</text>`:'')});ro.observe(s)}
 }
 async function runCheck(){
   const tok=++run;$('#cv').style.display='none';const s=$('#stage');s.className='stage playing';startPlay({check:true});s.scrollIntoView({block:'start'});
@@ -417,11 +407,58 @@ async function runCheck(){
   R.lang=cl(hit/4*100);
   if(!ok())return;
   R.total=cl(avg(DOM.map(([k])=>R[k])));
-  endPlay();const first=!st.tests[dayKey()];st.tests[dayKey()]=R;
+  endPlay();const first=!st.tests[dayKey()];if(first)st.tests[dayKey()]=R;
   const ks=Object.keys(st.tests).sort();if(ks.length>365)delete st.tests[ks[0]];
   if(first)record('mind','check',R.total,25);else save();
   checkView();window.scrollTo(0,0);
 }
+
+/* ---------- starting point and monthly check-in (MG-19) ---------- */
+const CHECK_GAME={memory:'shop',shortmem:'snap',reasoning:'next',spatial:'turn',attention:'crowd',wordfind:'find',maths:'sums'};
+const SPEED_TRIAL={trial(el,lvl,S,done){const sh=['●','▲','■','◆'],t=rnd(0,3);el.innerHTML='<div class="sym">+</div>';
+  setTimeout(()=>{el.innerHTML=`<div class="sym">${sh[t]}</div>`;setTimeout(()=>{el.innerHTML='<div class="sym">…</div>';setTimeout(()=>{
+    el.innerHTML=`<p class="gq">Which shape did you see?</p><div class="opts" style="width:100%;max-width:24rem">${sh.map((x,i)=>`<button data-i="${i}" aria-label="${['circle','triangle','square','diamond'][i]}">${x}</button>`).join('')}</div>`;
+    el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const ok=+b.dataset.i===t;el.querySelectorAll('[data-i]').forEach(x=>{x.disabled=true;if(+x.dataset.i===t)x.classList.add('right')});if(!ok)b.classList.add('wrong');done(ok)})},250)},130)},700)}};
+const CHECK_LVL=3,BAND=20;
+const sameDays=()=>{const l=st.checks.length?st.checks[st.checks.length-1].d:st.base?st.base.d:'';return l};
+function checkupState(){
+  if(!st.base)return{kind:'base'};
+  const last=sameDays(),since=dayDiff(last,dayKey());
+  return since>=28?{kind:'month'}:{kind:'wait',days:28-since,last}}
+function skillLabel(now,base){const dlt=now-base;return dlt>=BAND?'A little higher':dlt<=-BAND?'A little lower':'Steady'}
+function lowerCheck(c,base){const ks=Object.keys(base.skills);return avg(ks.map(k=>c.skills[k]-base.skills[k]))<=-10}
+function checkupView(){
+  const S=checkupState(),done=st.base;
+  let h=`<a class="crumb" href="#brain">‹ Brain</a><h1>Starting point and check-ins</h1><p class="sub">A starting point is how you do today, across all 8 thinking skills. Once a month, a short check-in shows how you are doing compared with your own starting point. It is never compared with anyone else, and it is not a medical test.</p><div id="stage"></div><div id="cv">`;
+  if(S.kind==='base')h+=`<div class="stage" style="margin-top:0"><h2>Your starting point</h2><p>About 10 minutes. First a short practice that doesn’t count, then 8 short sections, one for each skill. There is no pass or fail. You can stop at any time and start again later.</p><div class="acts"><button class="cta" id="cu">Start</button></div></div>`;
+  else if(S.kind==='month')h+=`<div class="stage" style="margin-top:0"><h2>Your monthly check-in is ready</h2><p>About 5 minutes, with fresh questions each time.</p><div class="acts"><button class="cta" id="cu">Start the check-in</button></div></div>`;
+  else h+=`<div class="stage" style="margin-top:0"><h2>All up to date</h2><p>Your next check-in opens in ${S.days} day${S.days===1?'':'s'}. There is no need to do more.</p></div>`;
+  if(done){const all=[{d:done.d,skills:done.skills,b:1},...st.checks];
+    h+=`<section><h2>Your results so far</h2>${all.slice().reverse().map((c,i)=>{const isB=!!c.b,cmp=!isB;return`<div class="stage" style="margin-top:.6rem"><b>${isB?'Starting point':'Check-in'} · ${niceDate(c.d)}</b><ul class="log">${AREAS.map(([k,n])=>`<li><span>${n}</span><span>${cmp?skillLabel(c.skills[k],done.skills[k]):Math.round(c.skills[k]/12.5)+' of 8 right'}</span></li>`).join('')}</ul></div>`}).join('')}
+    <p class="note">“Steady” means within the normal ups and downs of any day. Scores change with sleep, mood and health.</p></section>`;
+    const n=st.checks.length;if(n>=2&&lowerCheck(st.checks[n-1],done)&&lowerCheck(st.checks[n-2],done))h+=`<div class="banner"><h2>A gentle note</h2><p>Scores go up and down with sleep, mood and health. If you are ever worried about your memory, it is a good idea to talk to your doctor.</p></div>`}
+  h+='</div>';$('#app').innerHTML=h;const b=$('#cu');if(b)b.onclick=()=>runCheckup(S.kind)}
+async function runCheckup(kind){
+  const tok=++run;$('#cv').style.display='none';const s=$('#stage');s.className='stage playing';startPlay({checkup:true});s.scrollIntoView({block:'start'});
+  s.innerHTML='<button class="back">← Stop for now</button><div id="body"></div>';s.querySelector('.back').onclick=()=>guardLeave(()=>{run++;endPlay();checkupView()});
+  const el=$('#body'),ok=()=>tok===run,N=kind==='base'?8:5,skills={};
+  const cont=(h)=>new Promise(r=>{el.innerHTML=h+'<div class="acts"><button class="cta" id="cc">Continue</button></div>';$('#cc').onclick=r;$('#cc').focus({preventScroll:true})});
+  if(kind==='base'){
+    await cont('<h2>First, a short practice</h2><p>These next few questions don’t count. They just show you how it works.</p>');if(!ok())return;
+    const play=document.createElement('div');el.innerHTML='';el.appendChild(play);
+    for(let i=0;i<3;i++){const G=GAMES.find(g=>g.id==='sums');await new Promise(res=>G.trial(play,1,{},()=>setTimeout(res,500)));if(!ok())return}
+  }
+  let idx=0;
+  for(const [k,name] of AREAS){idx++;
+    await cont(`<div class="prog"><span>Part ${idx} of 8</span><span>${name}</span></div><h2>${name}</h2><p>${N} short questions. Take your time and do your best.</p>`);if(!ok())return;
+    const G=k==='speed'?SPEED_TRIAL:GAMES.find(g=>g.id===CHECK_GAME[k]),S={};let right=0,n=0;
+    while(n<N){if(!ok())return;const holder=document.createElement('div');el.innerHTML=`<div class="prog"><span>${name}</span><span>${n+1} of ${N}</span></div>`;el.appendChild(holder);
+      const r=await new Promise(res=>G.trial(holder,CHECK_LVL,S,v=>setTimeout(()=>res(v),350)));if(!ok())return;
+      if(r==null)continue;n++;if(r)right++}
+    skills[k]=Math.round(right/N*100)}
+  endPlay();
+  if(kind==='base')st.base={d:dayKey(),skills};else{st.checks.push({d:dayKey(),skills});st.checks=st.checks.slice(-24)}
+  record('mind','checkup',null,30);save();checkupView();window.scrollTo(0,0);toast(kind==='base'?'Your starting point is saved.':'Check-in saved.')}
 
 /* ---------- speed booster ---------- */
 function speedDrill(o){
