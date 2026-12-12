@@ -24,6 +24,10 @@ Then open http://localhost:8080. (The offline service worker only runs on `https
 - `manifest.webmanifest`, `icons/`: home-screen install
 - `fonts/`: Atkinson Hyperlegible (SIL Open Font License, see `fonts/OFL.txt`), bundled so it works offline
 
+## Game feel (optional)
+
+Soft game sounds (made in the app with Web Audio, no sound files) and a short buzz on answers (Android phones only) are both off by default. Turn them on or off on the Me tab; a speaker button on game screens mutes in one tap. They only add to the mark and words, never replace them.
+
 ## Accessibility
 
 Target: WCAG 2.2 AA. Colours are colour-blind safe, and right or wrong is always shown with a mark and words, never colour alone.
