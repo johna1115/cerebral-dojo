@@ -74,7 +74,7 @@ const WHY={
 const why=k=>`<details class="why"><summary>Why this helps</summary><p>${WHY[k]}</p></details>`;
 
 /* ---------- brain games ---------- */
-const AREAS=[['speed','Speed','var(--g-speed)'],['memory','Memory','var(--g-memory)'],['attention','Attention','var(--g-attention)'],['flex','Flexibility','var(--g-flex)'],['problem','Problem solving','var(--g-problem)'],['language','Language','var(--g-language)']];
+const AREAS=[['speed','Speed of seeing','var(--g-speed)'],['memory','Everyday memory','var(--g-memory)'],['shortmem','Short-term memory','var(--g-memory)'],['reasoning','Reasoning','var(--g-problem)'],['spatial','Spatial thinking','var(--g-flex)'],['attention','Attention and focus','var(--g-attention)'],['wordfind','Word finding','var(--g-language)'],['maths','Mental maths','var(--g-problem)']];
 const AREAC=Object.fromEntries(AREAS.map(a=>[a[0],a[2]])),AREAN=Object.fromEntries(AREAS.map(a=>[a[0],a[1]]));
 function yn(el,html,truth,done,q){el.innerHTML=`${html}<p class="gq">${q}</p><div class="yn"><button data-y="0">No</button><button data-y="1">Yes</button></div>`;
   el.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{el.querySelectorAll('[data-y]').forEach(x=>x.disabled=true);done((b.dataset.y==='1')===truth)})}
@@ -89,13 +89,17 @@ function mkSum(l){let a,b,x,t,c;
   return{t,c}}
 function wordBank(){const b=ENV.map(x=>[x.w,x.m,'English']);
   for(const lg of myLangs())UNITS[lg].slice(0,st.units[lg]+1).forEach(u=>u.w.forEach(w=>b.push([w.w,w.m,LG[lg].name,lg])));return b}
+const FIND=[[
+['a place where books are kept','library'],['you use it to cut paper','scissors'],['it tells you the time','clock'],['you sleep in it','bed'],['it keeps food cold','fridge'],['you wear it on your head','hat'],['it falls from the sky when it is wet','rain'],['you cross a river on it','bridge'],['a person who treats sick animals','vet'],['the meal you eat in the morning','breakfast']],[
+['a person who fixes water pipes','plumber'],['a book of maps','atlas'],['a shop that sells medicine','pharmacy'],['a long seat for several people','bench'],['a cloth you dry dishes with','towel'],['a person who cuts hair','barber'],['a room under a house','cellar'],['a thin slice of cooked potato eaten as a snack','crisp'],['it measures how heavy you are','scales'],['a small boat with oars','rowboat']],[
+['a person who writes a book','author'],['a feeling of great happiness','delight'],['to move slowly and quietly','creep'],['a large, unfriendly crowd','mob'],['a short, funny story','anecdote'],['someone who gives money to a good cause','donor'],['a quarrel that goes on for years','feud'],['tidy and well organised','orderly'],['a promise to do something','pledge'],['to make something clear','clarify']]];
 const GAMES=[
-{id:'snap',t:'Snap Match',area:'speed',icon:'◆',secs:45,d:'Does this shape match the one before? Answer as fast as you can.',how:'A shape appears. For each new shape, answer: is it the same as the previous one? From level 6 it’s the shape two back. On a keyboard use ← No and → Yes.',
+{id:'snap',t:'Snap Match',area:'shortmem',icon:'◆',secs:45,d:'Does this shape match the one before? Answer as fast as you can.',how:'A shape appears. For each new shape, answer: is it the same as the previous one? From level 6 it’s the shape two back. On a keyboard use ← No and → Yes.',
  trial(el,lvl,S,done){const sh=['●','▲','■','◆','★','✚','♥','♣'].slice(0,Math.min(8,2+lvl)),back=lvl>=6?2:1;S.h=S.h||[];
   let x;if(S.h.length>=back&&Math.random()<.45)x=S.h[S.h.length-back];else{do{x=sh[rnd(0,sh.length-1)]}while(S.h.length>=back&&x===S.h[S.h.length-back])}
   if(S.h.length<back){S.h.push(x);el.innerHTML=`<div class="sym">${x}</div><p class="gq">Remember this one</p>`;setTimeout(()=>done(null),900);return}
   const truth=x===S.h[S.h.length-back];S.h.push(x);yn(el,`<div class="sym pop">${x}</div>`,truth,done,back===1?'Same as the previous shape?':'Same as the shape two back?')}},
-{id:'tiles',t:'Tile Recall',area:'memory',icon:'▦',secs:75,d:'Tiles light up for a moment. Tap them all back. The board grows as you succeed.',how:'Watch which tiles light up, then tap the same tiles. Get them all and the next board has one more tile; miss and it has one fewer.',
+{id:'tiles',t:'Tile Recall',area:'shortmem',icon:'▦',secs:75,d:'Tiles light up for a moment. Tap them all back. The board grows as you succeed.',how:'Watch which tiles light up, then tap the same tiles. Get them all and the next board has one more tile; miss and it has one fewer.',
  trial(el,lvl,S,done){S.k=S.k||Math.min(12,2+lvl);const k=S.k,g=k<=4?3:k<=7?4:k<=11?5:6,cells=shuffle([...Array(g*g).keys()]).slice(0,k);
   el.innerHTML=`<p class="gq">Remember ${k} tiles</p><div class="tgrid" style="grid-template-columns:repeat(${g},minmax(0,1fr))">${Array.from({length:g*g},(_,i)=>`<button data-i="${i}" class="${cells.includes(i)?'lit':''}" disabled aria-label="Tile ${i+1}"></button>`).join('')}</div>`;
   setTimeout(()=>{if(!el.isConnected)return;el.querySelector('.gq').textContent='Tap the tiles';const bs=el.querySelectorAll('[data-i]');bs.forEach(b=>{b.classList.remove('lit');b.disabled=false});let got=0;
@@ -106,18 +110,39 @@ const GAMES=[
  trial(el,lvl,S,done){const g=Math.min(6,3+Math.ceil(lvl/2)),p=shuffle(PAIRS[rnd(0,PAIRS.length-1)]),odd=rnd(0,g*g-1);
   el.innerHTML=`<p class="gq">Tap the odd one</p><div class="tgrid crowd" style="grid-template-columns:repeat(${g},minmax(0,1fr))">${Array.from({length:g*g},(_,i)=>`<button data-i="${i}">${i===odd?p[1]:p[0]}</button>`).join('')}</div>`;
   el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const r=+b.dataset.i===odd;if(!r){b.classList.add('miss');el.querySelector(`[data-i="${odd}"]`).classList.add('lit')}else b.classList.add('hit');el.querySelectorAll('[data-i]').forEach(x=>x.disabled=true);setTimeout(()=>done(r,10+g),r?0:500)})}},
-{id:'flip',t:'Rule Flip',area:'flex',icon:'⇅',secs:45,d:'Top half: is the number even? Bottom half: is the letter a vowel?',how:'A number-letter pair lands in the top or bottom half. Top: is the number even? Bottom: is the letter a vowel? The rule depends on where it lands.',
+{id:'flip',t:'Rule Flip',area:'attention',icon:'⇅',secs:45,d:'Top half: is the number even? Bottom half: is the letter a vowel?',how:'A number-letter pair lands in the top or bottom half. Top: is the number even? Bottom: is the letter a vowel? The rule depends on where it lands.',
  trial(el,lvl,S,done){const top=Math.random()<.5,n=rnd(1,9),v=Math.random()<.5,l=v?'AEIOU'[rnd(0,4)]:'BGKMPRST'[rnd(0,7)],card=lvl>=4&&Math.random()<.5?l+n:n+l;
   yn(el,`<div class="halves"><div class="${top?'on':''}"><small>Number even?</small><b>${top?card:''}</b></div><div class="${top?'':'on'}"><small>Letter a vowel?</small><b>${top?'':card}</b></div></div>`,top?n%2===0:v,done,top?'Is the number even?':'Is the letter a vowel?')}},
-{id:'sums',t:'Quick Sums',area:'problem',icon:'±',secs:45,d:'True or false: check each equation at speed. Harder maths as you level up.',how:'An equation appears. Is it correct? Levels move from addition to subtraction, times tables and order of operations.',
+{id:'sums',t:'Quick Sums',area:'maths',icon:'±',secs:45,d:'True or false: check each equation at speed. Harder maths as you level up.',how:'An equation appears. Is it correct? Levels move from addition to subtraction, times tables and order of operations.',
  trial(el,lvl,S,done){const q=mkSum(lvl),tr=Math.random()<.5;let sh=q.c;if(!tr){const d=[-10,-2,-1,1,2,10][rnd(0,5)];sh=q.c+d<0?q.c+Math.abs(d):q.c+d}
   yn(el,`<div class="sym" style="font-size:clamp(1.7rem,9vw,2.6rem)">${q.t} = ${sh}</div>`,sh===q.c,done,'Is it correct?')}},
-{id:'turn',t:'Turn Around',area:'problem',icon:'↻',secs:45,d:'Is the right letter the same one rotated, or a mirror image?',how:'Compare the two characters. If the right one is the left one just rotated, answer Yes. If it is flipped like a mirror image, answer No.',
+{id:'turn',t:'Turn Around',area:'spatial',icon:'↻',secs:45,d:'Is the right letter the same one rotated, or a mirror image?',how:'Compare the two characters. If the right one is the left one just rotated, answer Yes. If it is flipped like a mirror image, answer No.',
  trial(el,lvl,S,done){const gl='FRGJPL47Qe2'[rnd(0,10)],step=lvl<=2?90:lvl<=5?45:30,ang=rnd(1,360/step-1)*step,mir=Math.random()<.5;
   yn(el,`<div class="turn"><span>${gl}</span><span style="transform:rotate(${ang}deg) scaleX(${mir?-1:1})">${gl}</span></div>`,!mir,done,'Same character, just rotated?')}},
-{id:'words',t:'Word Pairs',area:'language',icon:'Aa',secs:45,d:'Does the word match the meaning? Mixes advanced English with words from your language lessons.',how:'A word and a meaning appear. Answer Yes if they match. English words are advanced vocabulary; language words come from the units you have unlocked.',
+{id:'words',t:'Word Pairs',area:'wordfind',icon:'Aa',secs:45,d:'Does the word match the meaning? Mixes advanced English with words from your language lessons.',how:'A word and a meaning appear. Answer Yes if they match. English words are advanced vocabulary; language words come from the units you have unlocked.',
  trial(el,lvl,S,done){const b=wordBank(),it=b[rnd(0,b.length-1)],tr=Math.random()<.5,same=b.filter(x=>x[2]===it[2]&&x[1]!==it[1]),m=tr||!same.length?it[1]:same[rnd(0,same.length-1)][1];
-  yn(el,`<div class="wpair"><small>${esc(it[2])}</small><b${it[3]?` lang="${it[3]}"`:''}>${esc(it[0])}</b><span>${esc(m)}</span></div>`,m===it[1],done,'Does it mean this?')}}];
+  yn(el,`<div class="wpair"><small>${esc(it[2])}</small><b${it[3]?` lang="${it[3]}"`:''}>${esc(it[0])}</b><span>${esc(m)}</span></div>`,m===it[1],done,'Does it mean this?')}},
+{id:'shop',t:'Shopping List',area:'memory',icon:'🛒',secs:75,d:'Remember a short list, then say whether an item was on it.',how:'A short shopping list appears for a few seconds, then disappears. After a short pause you are asked about one item: was it on the list? Lists get longer as you level up.',
+ trial(el,lvl,S,done){const pool=['bread','milk','eggs','apples','soap','tea','rice','butter','stamps','batteries','candles','soup','cheese','coffee','carrots','towels','honey','flour','onions','pasta','fish','jam','oranges','salt'];
+  const k=Math.min(8,2+Math.ceil(lvl*.7)),L=shuffle(pool).slice(0,k),rest=pool.filter(x=>!L.includes(x)),truth=Math.random()<.5,q=truth?L[rnd(0,k-1)]:rest[rnd(0,rest.length-1)];
+  el.innerHTML=`<p class="gq">Remember this list</p><ul class="shop">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+  setTimeout(()=>{el.innerHTML='<p class="gq">Wait a moment…</p>';setTimeout(()=>{yn(el,`<div class="sym" style="font-size:clamp(2rem,10vw,3rem)">${q}</div>`,truth,done,'Was it on the list?')},1500)},Math.max(2200,k*750))}},
+{id:'next',t:'What Comes Next',area:'reasoning',icon:'…?',secs:60,d:'Find the pattern and pick the number that comes next.',how:'A row of numbers follows a pattern. Pick the number that comes next. Patterns get trickier as you level up.',
+ trial(el,lvl,S,done){let a=rnd(1,9),seq=[],ans;const step=rnd(2,4+Math.floor(lvl/2));
+  if(lvl<=2){seq=[0,1,2,3].map(i=>a+i*step);ans=a+4*step}
+  else if(lvl<=4){const r=rnd(2,3);seq=[0,1,2,3].map(i=>a*Math.pow(r,i));ans=a*Math.pow(r,4)}
+  else if(lvl<=6){const s2=rnd(2,4);seq=[0,1,2,3,4].map(i=>a+i*s2+(i%2?3:0)*0).map((v,i)=>i%2?v-0:v);seq=[a,a+step,a+step*2+1,a+step*3+1,a+step*4+2];ans=a+step*5+2}
+  else if(lvl<=8){let x=a,d=step;for(let i=0;i<5;i++){seq.push(x);x+=d;d+=1}ans=x}
+  else{const b=rnd(2,5);seq=[a,b,a+step,b+step,a+step*2];ans=b+step*2}
+  const opts=new Set([ans]);while(opts.size<4){const d=[-3,-2,-1,1,2,3,4][rnd(0,6)]*Math.max(1,Math.floor(step/2));const v=ans+d;if(v>0&&v!==ans)opts.add(v)}
+  const o=shuffle([...opts]);
+  el.innerHTML=`<div class="sym" style="font-size:clamp(1.6rem,8vw,2.4rem)">${seq.join(', ')}, ?</div><p class="gq">What comes next?</p><div class="opts" style="width:100%;max-width:24rem">${o.map(v=>`<button data-v="${v}">${v}</button>`).join('')}</div>`;
+  el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const ok=+b.dataset.v===ans;el.querySelectorAll('[data-v]').forEach(x=>{x.disabled=true;if(+x.dataset.v===ans)x.classList.add('right')});if(!ok)b.classList.add('wrong');done(ok,12)})}},
+{id:'find',t:'Word Finding',area:'wordfind',icon:'W?',secs:60,d:'Read a description and pick the word it describes.',how:'A short description appears, such as “a place where books are kept”. Pick the word it describes. Later levels use less common words.',
+ trial(el,lvl,S,done){const T=lvl<=3?FIND[0]:lvl<=7?FIND[1]:FIND[2],it=T[rnd(0,T.length-1)],pool=[...FIND[0],...FIND[1],...FIND[2]].map(x=>x[1]).filter(w=>w!==it[1]);
+  const o=shuffle([it[1],...shuffle(pool).slice(0,3)]);
+  el.innerHTML=`<p class="gq" style="max-width:22rem">${esc(it[0])}</p><div class="opts" style="width:100%;max-width:24rem">${o.map(w=>`<button data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
+  el.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const ok=b.dataset.w===it[1];el.querySelectorAll('[data-w]').forEach(x=>{x.disabled=true;if(x.dataset.w===it[1])x.classList.add('right')});if(!ok)b.classList.add('wrong');done(ok,12)})}}];
 function playGame(o,G){
   const gs=st.games[G.id]=st.games[G.id]||{lvl:1,best:0,hist:[]};const wasAway=awayAdjust(gs,dayKey());if(wasAway)save();
   o.el.innerHTML=`<div class="arena" style="--gc:${AREAC[G.area]}"><div class="intro"><div class="gicon" aria-hidden="true">${G.icon}</div><h2>${G.t}</h2><p>${G.how}</p><p class="gmeta">${AREAN[G.area]} · Level ${gs.lvl}${gs.best?' · Best '+gs.best:''} · ${G.secs} seconds</p>${wasAway?'<p class="gmeta">Welcome back. We started a bit easier.</p>':''}<button class="gbtn" id="pl">Play</button></div></div>`;
