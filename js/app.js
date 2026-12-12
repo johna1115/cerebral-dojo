@@ -115,7 +115,7 @@ function playGame(o,G){
   const gs=st.games[G.id]=st.games[G.id]||{lvl:1,best:0,hist:[]};const wasAway=awayAdjust(gs,dayKey());if(wasAway)save();
   o.el.innerHTML=`<div class="arena" style="--gc:${AREAC[G.area]}"><div class="intro"><div class="gicon" aria-hidden="true">${G.icon}</div><h2>${G.t}</h2><p>${G.how}</p><p class="gmeta">${AREAN[G.area]} · Level ${gs.lvl}${gs.best?' · Best '+gs.best:''} · ${G.secs} seconds</p>${wasAway?'<p class="gmeta">Welcome back. We started a bit easier.</p>':''}<button class="gbtn" id="pl">Play</button></div></div>`;
   $('#pl').onclick=async()=>{const ar=o.el.querySelector('.arena');
-    ar.classList.add('playing');document.body.classList.add('playing');ar.scrollIntoView({block:'start'});for(const c of[3,2,1]){if(!alive(o))return;ar.innerHTML=`<div class="intro"><div class="count">${c}</div></div>`;await sleep(650)}
+    ar.classList.add('playing');startPlay({m:'mind',id:G.id});ar.scrollIntoView({block:'start'});for(const c of[3,2,1]){if(!alive(o))return;ar.innerHTML=`<div class="intro"><div class="count">${c}</div></div>`;await sleep(650)}
     if(!alive(o))return;
     ar.innerHTML=`<div class="hud"><span>Score <b id="gsc">0</b></span><span class="mult" id="gm" aria-label="Bonus">Bonus ×1</span><span><span class="sr">Seconds left </span><span id="gt">${G.secs}</span></span></div><div class="tbar"><i id="gtb"></i></div><div class="gfb" id="gfb" aria-live="polite"></div><div class="play" id="pa"></div>`;ar.scrollIntoView({block:'start'});
     let score=0,streak=0,mult=1,n=0,right=0,over=false;const S={},t0=performance.now(),T=G.secs*1000,pa=$('#pa');
@@ -123,7 +123,7 @@ function playGame(o,G){
     const next=()=>{if(over||!alive(o))return;G.trial(pa,gs.lvl,S,(ok,pts)=>{if(over)return;if(ok==null){next();return}
       n++;if(ok){right++;streak++;mult=Math.min(5,1+Math.floor(streak/3));score+=Math.round((pts||10)*mult*(1+(gs.lvl-1)*.1))}else{streak=0;mult=1}
       $('#gsc').textContent=score;$('#gm').textContent='Bonus ×'+mult;pa.classList.remove('fok','fbad');void pa.offsetWidth;pa.classList.add(ok?'fok':'fbad');$('#gfb').textContent=ok?'✓ Right':'✗ Not quite';setTimeout(next,ok?120:450)})};
-    const end=()=>{if(over)return;over=true;if(!alive(o))return;document.body.classList.remove('playing');const acc=n?right/n:0,nb=score>gs.best,old=gs.lvl;if(nb)gs.best=score;
+    const end=()=>{if(over)return;over=true;if(!alive(o))return;endPlay();const acc=n?right/n:0,nb=score>gs.best,old=gs.lvl;if(nb)gs.best=score;
       const dl=applyLevel(gs,acc,n,dayKey());
       gs.hist.push({d:dayKey(),score,acc:+acc.toFixed(2),lvl:old});gs.hist=gs.hist.slice(-20);const stars=acc>=.9?3:acc>=.75?2:acc>=.5?1:0;
       ar.innerHTML=`<div class="intro"><div class="stars" aria-label="${stars} of 3 stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><div class="count">${score}</div><p>${nb?'New personal best. ':''}${right} of ${n} right.</p><p class="gmeta">${levelNote(gs,dl)}</p></div>`;
@@ -215,7 +215,7 @@ const TABS=[['today','Today'],['brain','Brain'],['learn','Learn'],['me','Me']];
 const TAB_OF={today:'today',check:'brain',mind:'brain',brain:'brain',learn:'learn',es:'learn',en:'learn',coach:'learn',me:'me',settings:'me',install:'me',backup:'me'};
 const TITLES={today:'Today',check:'Daily check',mind:'Brain games',brain:'Brain games',learn:'Learn',es:'Languages',en:'Advanced English',coach:'Speaking practice',me:'Me',settings:'Settings',backup:'Keep my progress safe',install:'Install on your phone',welcome:'Welcome'};
 function nav(tab){$('#tabs').innerHTML=TABS.map(([k,t])=>`<li><a href="#${k}"${tab===k?' aria-current="page"':''}>${ICONS[k]}<span>${t}</span></a></li>`).join('')}
-function route(){run++;$('#toast').classList.remove('show');document.body.classList.remove('playing');const v=(location.hash||'#today').slice(1);
+function route(){run++;$('#toast').classList.remove('show');if(booted)endPlay();const v=(location.hash||'#today').slice(1);
   if(!me.onboarded&&v!=='install'){document.body.classList.add('no-tabs');onboarding();return}
   document.body.classList.remove('no-tabs');
   const tab=TAB_OF[v]||'today';nav(tab);
@@ -246,6 +246,7 @@ function home(){
   const active=Array.from({length:28},(_,k)=>{const x=st.days[dayKey(27-k)];return x?Object.values(x).reduce((a,b)=>a+b,0):0});
   $('#app').innerHTML=`<h1>${nm?'Hello, '+esc(nm):'Today'}</h1>
   <p class="sub">${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})} · ${done} of ${total} done today. One activity from each area takes about ${P().minutes} minutes.</p>
+  ${(()=>{const r=getResume();return r&&!isPlaying()?`<div class="banner" id="resume"><h2>Pick up where you left off?</h2><p>You were in the middle of ${r.check?'the daily check':esc((findAct(r.id)||{a:{t:'a game'}}).a.t)}. It will start again from the beginning.</p><div class="acts"><button class="pri" id="rsc">Continue</button><button id="rsf">Start fresh</button></div></div>`:''})()}
   ${(()=>{const n=nudgeFor();return n?`<div class="banner" id="nudge"><h2>This week, try something new: ${esc(n.it[0])}</h2><p>${esc(n.it[1])} Learning new things keeps your mind adapting at any age.</p><div class="acts"><a class="btn cta" href="${n.it[2]}">Try it</a><button id="nudgex">Not now</button></div></div>`:''})()}
   ${needBackup()?`<div class="banner"><h2>Back up your progress</h2><p>${me.lastBackup?'It has been '+daysAgo(me.lastBackup)+' since your last backup.':'You have not made a backup yet.'} It takes a few seconds and keeps your progress safe if you change phone.</p><div class="acts"><a class="btn cta" href="#backup">Back up now</a></div></div>`:''}
   ${showInstall?`<div class="banner" id="instb"><h2>Put Cerebral Dojo on your home screen</h2><p>Open it with one tap, like any app. On iPhones it also helps keep your progress safe. About 30 seconds.</p><div class="acts"><a class="btn cta" href="#install">Show me how</a><button id="instx">Not now</button></div></div>`:''}
@@ -265,6 +266,7 @@ function home(){
   $('#app').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const[m,id]=b.dataset.go.split('|');location.hash=m;setTimeout(()=>openAct(m,id),0)});
   if(st.review){const r=st.review;$('#rvS').textContent=r.summary||'';$('#rvF').textContent=r.focus||'';$('#rvH').textContent=r.habits||''}
   $('#rvB').onclick=()=>{st.review=ruleReview();save();home();toast('Plan updated');$('#rvB').focus()};
+  const rc=$('#rsc');if(rc){const r=getResume();rc.onclick=()=>{if(r.check)location.hash='#check';else{location.hash='#brain';setTimeout(()=>openAct('mind',r.id),60)}};$('#rsf').onclick=()=>{try{localStorage.removeItem(RESUME_KEY)}catch(e){}$('#resume').remove()}}
   const nx=$('#nudgex');if(nx)nx.onclick=()=>{const d=new Date();d.setDate(d.getDate()+7);me.nudgeHide=d.toLocaleDateString('en-CA');saveMe();$('#nudge').remove()};
   const ix=$('#instx');if(ix)ix.onclick=()=>{me.installDismissed=true;saveMe();$('#instb').remove()};
   $('#app').querySelectorAll('.hab').forEach(b=>b.onclick=()=>{const h=st.habits[d]=st.habits[d]||[],k=b.dataset.h;const i=h.indexOf(k);i<0?h.push(k):h.splice(i,1);
@@ -293,7 +295,7 @@ function openAct(m,id){
   const a=MODS[m].acts.find(x=>x.id===id);if(!a||!$('#stage'))return;run++;
   $('#list').style.display='none';
   const s=$('#stage');s.className='stage';s.innerHTML=`<button class="back">‹ Back to ${m==='mind'?'all games':(m==='es'?esTitle():MODS[m].n)}</button><h2 style="margin:.4rem 0 .2rem" tabindex="-1" id="acth">${a.t}</h2><p class="note" style="margin:0 0 .7rem">${a.d}</p><div id="body"></div>`;
-  s.querySelector('.back').onclick=()=>{run++;modView(m);focusHeading()};
+  s.querySelector('.back').onclick=()=>guardLeave(()=>{run++;modView(m);focusHeading()});
   a.run({el:$('#body'),m,id,tok:run});window.scrollTo(0,0);$('#acth').focus({preventScroll:true});
 }
 const alive=o=>o.tok===run&&document.body.contains(o.el);
@@ -329,8 +331,8 @@ function checkView(){
       (W>420?`<text x="${P}" y="${H-6}" font-size="12" fill="currentColor" opacity=".6">${v[0].slice(5)}</text><text x="${W-P}" y="${H-6}" font-size="12" text-anchor="end" fill="currentColor" opacity=".6">${v.at(-1).slice(5)}</text>`:'')});ro.observe(s)}
 }
 async function runCheck(){
-  const tok=++run;$('#cv').style.display='none';const s=$('#stage');s.className='stage playing';document.body.classList.add('playing');s.scrollIntoView({block:'start'});
-  s.innerHTML='<button class="back">← Cancel</button><div id="body"></div>';s.querySelector('.back').onclick=()=>{run++;document.body.classList.remove('playing');checkView()};
+  const tok=++run;$('#cv').style.display='none';const s=$('#stage');s.className='stage playing';startPlay({check:true});s.scrollIntoView({block:'start'});
+  s.innerHTML='<button class="back">← Cancel</button><div id="body"></div>';s.querySelector('.back').onclick=()=>guardLeave(()=>{run++;endPlay();checkView()});
   const el=$('#body'),ok=()=>tok===run,R={};
   const head=(n,t)=>`<div class="prog"><span>Test ${n} of 6</span><span>${t}</span></div>`;
   const pick=(q,opts)=>new Promise(r=>{el.innerHTML=q+`<div class="opts">${opts.map((o,k)=>`<button data-k="${k}">${o}</button>`).join('')}</div>`;el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>r(+b.dataset.k))});
@@ -383,7 +385,7 @@ async function runCheck(){
   R.lang=cl(hit/4*100);
   if(!ok())return;
   R.total=cl(avg(DOM.map(([k])=>R[k])));
-  document.body.classList.remove('playing');const first=!st.tests[dayKey()];st.tests[dayKey()]=R;
+  endPlay();const first=!st.tests[dayKey()];st.tests[dayKey()]=R;
   const ks=Object.keys(st.tests).sort();if(ks.length>365)delete st.tests[ks[0]];
   if(first)record('mind','check',R.total,25);else save();
   checkView();window.scrollTo(0,0);
@@ -544,6 +546,24 @@ function nudgeFor(){
     if(m==='es'){if(myLangs().length)return{key:'es',it:NUDGE_ITEMS[myLangs()[0]]};if(hasGoal('lang'))continue;return{key:'es',it:NUDGE_ITEMS.es}}
     return{key:m,it:NUDGE_ITEMS[m]}}
   return null}
+
+/* ---------- leaving mid-game: warn, never trap; resume after refresh ---------- */
+const RESUME_KEY='cerebral-dojo:resume';
+const isPlaying=()=>document.body.classList.contains('playing');
+function startPlay(info){document.body.classList.add('playing');try{localStorage.setItem(RESUME_KEY,JSON.stringify(Object.assign({at:Date.now()},info)))}catch(e){}}
+function endPlay(){document.body.classList.remove('playing');try{localStorage.removeItem(RESUME_KEY)}catch(e){}}
+function getResume(){const r=load(RESUME_KEY);if(!r||Date.now()-r.at>864e5){try{localStorage.removeItem(RESUME_KEY)}catch(e){}return null}return r}
+function confirmLeave(onLeave){
+  const old=document.getElementById('leaveDlg');if(old)old.remove();
+  const d=document.createElement('dialog');d.id='leaveDlg';d.setAttribute('aria-labelledby','leaveH');
+  d.innerHTML='<h2 id="leaveH" style="margin-top:0">Leave this one?</h2><p>Your score so far won’t count.</p><div class="acts"><button class="pri" id="keep">Keep playing</button><button id="lv">Leave</button></div>';
+  document.body.appendChild(d);d.showModal();
+  d.querySelector('#keep').onclick=()=>{d.close();d.remove()};
+  d.querySelector('#lv').onclick=()=>{d.close();d.remove();onLeave()};
+  d.addEventListener('cancel',()=>{d.remove()})}
+const guardLeave=fn=>{if(isPlaying())confirmLeave(fn);else fn()};
+window.addEventListener('beforeunload',e=>{if(isPlaying()){e.preventDefault();e.returnValue=''}});
+let curHash=location.hash||'#today',leaving=false;
 
 /* ---------- backup and restore (MG-08) ---------- */
 const UNDO_KEY='cerebral-dojo:undo';
@@ -722,5 +742,6 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||['localhost','12
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 applySettings();
 $('#updnow').onclick=()=>{if(waitingSW){updateRequested=true;waitingSW.postMessage('skipWaiting')}};
-window.addEventListener('hashchange',route);$('#tabs').addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.getAttribute('href')===location.hash){e.preventDefault();route()}});showStreak();route();booted=true;
+window.addEventListener('hashchange',()=>{if(isPlaying()&&!leaving){const t=location.hash;history.pushState(null,'',curHash);confirmLeave(()=>{leaving=true;location.hash=t});return}leaving=false;curHash=location.hash||'#today';route()});
+$('#tabs').addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.getAttribute('href')===location.hash){e.preventDefault();guardLeave(route)}});showStreak();route();booted=true;
 if(!storageOK)toast('Your progress isn’t being saved in this browser. If you’re using a private window, open Cerebral Dojo in a normal one.');
