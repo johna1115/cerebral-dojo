@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.3.1';
+const APP_VERSION='0.3.2';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'',                       /* set at launch (Sprint 3), e.g. 'cerebraldojo.example' */
@@ -474,8 +474,10 @@ async function runCheck(){
   const tok=++run;$('#cv').style.display='none';const s=$('#stage');s.className='stage playing';startPlay({check:true});$('#app').classList.add('acting');quietNow=true;s.scrollIntoView({block:'start'});
   s.innerHTML='<button class="back">← Cancel</button><div id="body"></div>';s.querySelector('.back').onclick=()=>guardLeave(()=>{run++;endPlay();checkView()});
   const el=$('#body'),ok=()=>tok===run,R={};
-  const head=(n,t)=>`<div class="prog"><span>Test ${n} of 6</span><span>${t}</span></div>`;
+  const head=(n,t)=>`<div class="prog"><span>Warm-up ${n} of 6</span><span>${t}</span></div>`;
+  const intro=(n,title,txt)=>new Promise(r=>{el.innerHTML=`<div class="prog"><span>Warm-up ${n} of 6</span></div><h2>${title}</h2><p>${txt}</p><div class="acts"><button class="cta" id="rdy">I’m ready</button></div>`;$('#rdy').onclick=()=>r();$('#rdy').focus()});
   const pick=(q,opts)=>new Promise(r=>{el.innerHTML=q+`<div class="opts">${opts.map((o,k)=>`<button data-k="${k}">${o}</button>`).join('')}</div>`;el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>r(+b.dataset.k))});
+  await intro(1,'Reaction','A box will say <b>Wait…</b>. When the word changes to <b>Tap!</b>, tap the box as fast as you can. You do this 5 times. If you tap too early, just try again.');if(!ok())return;
   // 1 reaction
   const rts=[];
   for(let i=0;i<5;i++){if(!ok())return;
@@ -484,6 +486,7 @@ async function runCheck(){
       b.onclick=()=>{if(!go){clearTimeout(tm);b.textContent='A little early. Wait for the word Tap.';b.onclick=null;setTimeout(()=>res(null),1000);return}b.onclick=null;res(performance.now()-t0)}});
     if(v==null)i--;else rts.push(v)}
   rts.sort((a,b)=>a-b);R.rtMs=Math.round(rts[2]);R.rt=cl((600-R.rtMs)/3.5);
+  await intro(2,'Quick look','A shape flashes in the middle, and a star flashes somewhere around it. Then both disappear. First choose the shape you saw. Then tap the square where the star was. You do this 8 times, and the flashes get quicker as you do well.');if(!ok())return;
   // 2 speed
   let ms=500;const POS=[0,1,2,3,5,6,7,8];
   for(let i=0;i<8;i++){if(!ok())return;const sh=Math.random()<.5?'●':'◆',star=POS[rnd(0,7)];
@@ -496,6 +499,7 @@ async function runCheck(){
     ms=(['●','◆'][c]===sh&&p===star)?Math.max(40,ms*.8):Math.min(1000,ms*1.2)}
   R.speedMs=Math.round(ms);R.speed=cl((600-ms)/5.4);
   quietNow=false;
+  await intro(3,'Number memory','Numbers will show one at a time in the middle of the screen. Watch them and remember the order. Then type them in the same order on the number pad. The lists get longer as you do well.');if(!ok())return;
   // 3 memory
   let len=3,best=2,miss=0;
   while(miss<2&&len<=10){if(!ok())return;const ds=Array.from({length:len},()=>rnd(0,9));
@@ -506,19 +510,22 @@ async function runCheck(){
     const a=await numPad($('#np'),{label:'Type the digits in order',max:12});if(!ok())return;
     if(a===ds.join('')){best=len;len++;miss=0}else miss++}
   R.span=best;R.mem=cl((best-3)/6*100);
+  await intro(4,'Arrow focus','You will see a row of five arrows. Look only at the <b>middle</b> arrow and tap which way it points, Left or Right. Ignore the others. You do this 12 times.');if(!ok())return;
   // 4 attention, 5 flexibility
   let hit=0,tm=[];
   const respond=async(k,right,msg,nextTxt)=>{el.querySelectorAll('[data-k]').forEach(b=>{b.disabled=true;if(+b.dataset.k===right)b.classList.add('right')});
     const good=k===right;if(!good)el.querySelector(`[data-k="${k}"]`).classList.add('wrong');showFb(el,good,msg,nextTxt);await sleep(good?FB_RIGHT:FB_WRONG);return good};
   for(let i=0;i<12;i++){if(!ok())return;const left=Math.random()<.5,dir=left?'←':'→',fl=Math.random()<.5?dir:(left?'→':'←');
     fadeIn(el);el.innerHTML=head(4,'Arrow focus '+(i+1)+' / 12')+`<p class="note" style="text-align:center">Which way does the <b>middle</b> arrow point?</p><div class="flank">${fl}${fl}${dir}${fl}${fl}</div><div class="opts"><button data-k="0">← Left</button><button data-k="1">Right →</button></div>`;
-    const t0=performance.now();const k=await new Promise(r=>el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>r(+b.dataset.k)));tm.push(performance.now()-t0);if(await respond(k,left?0:1,'it was '+(left?'Left ←':'Right →'),i<11?'Next: question '+(i+2)+' of 12':'Next: test 5 of 6'))hit++;if(!ok())return}
+    const t0=performance.now();const k=await new Promise(r=>el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>r(+b.dataset.k)));tm.push(performance.now()-t0);if(await respond(k,left?0:1,'it was '+(left?'Left ←':'Right →'),i<11?'Next: question '+(i+2)+' of 12':'Next: warm-up 5 of 6'))hit++;if(!ok())return}
   R.attMs=Math.round(avg(tm));R.att=cl(hit/12*100*Math.min(1,Math.max(0,(1600-R.attMs)/1000)));
+  await intro(5,'Rule switch','You will see a number. The words above it tell you the question: <b>Odd or even?</b> or <b>Low or high?</b> Low is 1 to 4 and high is 6 to 9. The question changes, so read it each time. You do this 12 times.');if(!ok())return;
   hit=0;tm=[];
   for(let i=0;i<12;i++){if(!ok())return;const par=Math.random()<.5,n=[1,2,3,4,6,7,8,9][rnd(0,7)],L=par?['Odd','Even']:['Low (1–4)','High (6–9)'],right=par?(n%2?0:1):(n<5?0:1);
     fadeIn(el);el.innerHTML=head(5,'Rule switch '+(i+1)+' / 12')+`<p style="text-align:center;font-weight:600;color:${par?'var(--c1)':'var(--c2)'};margin:8px 0 0">${par?'Odd or even?':'Low or high?'}</p><div class="big">${n}</div><div class="opts">${L.map((t,k)=>`<button data-k="${k}">${t}</button>`).join('')}</div>`;
-    const t0=performance.now();const k=await new Promise(r=>el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>r(+b.dataset.k)));tm.push(performance.now()-t0);if(await respond(k,right,'it was '+L[right],i<11?'Next: question '+(i+2)+' of 12':'Next: test 6 of 6'))hit++;if(!ok())return}
+    const t0=performance.now();const k=await new Promise(r=>el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>r(+b.dataset.k)));tm.push(performance.now()-t0);if(await respond(k,right,'it was '+L[right],i<11?'Next: question '+(i+2)+' of 12':'Next: warm-up 6 of 6'))hit++;if(!ok())return}
   R.flexMs=Math.round(avg(tm));R.flex=cl(hit/12*100*Math.min(1,Math.max(0,(2200-R.flexMs)/1300)));
+  await intro(6,'Words','You will answer 4 short questions about words. Choose the answer you think is right. If you are not sure, take your best guess.');if(!ok())return;
   // 6 language
   const lq=lg=>{const ps=UNITS[lg].slice(0,st.units[lg]+1).flatMap(u=>u.p),all=UNITS[lg].flatMap(u=>u.p),p=ps[rnd(0,ps.length-1)];const q=mkq(`${LG[lg].name}: what does “${p[1]}” mean?`,p[0],shuffle(all.filter(x=>x[0]!==p[0])).slice(0,2).map(x=>x[0]));q.html=`${LG[lg].name}: what does “<span lang="${lg}">${esc(p[1])}</span>” mean?`;return q};
   const qs=[...myLangs().map(lq),...shuffle(PRECISE).slice(0,4-myLangs().length).map(p=>mkq(p[0],p[1][p[2]],p[1].filter((_,k)=>k!==p[2])))];
