@@ -21,7 +21,7 @@ const KEY_ME='cerebral-dojo:me',KEY_PROGRESS='cerebral-dojo:progress';
 const GOALS=[['brain','Keep my mind active','Brain games and a daily check'],['lang','Learn Spanish or French','Beginner lessons, step by step'],['en','Polish my English','Advanced words, reading and clear writing'],['talk','Speak with more confidence','Small talk, telling stories and listening well']];
 const LEVEL_NAMES={A1:'Beginner',A2:'Elementary',B1:'Intermediate',B2:'Upper-intermediate'};
 const SCHEMA=1;
-const blankMe=()=>({onboarded:false,firstDone:false,installDismissed:false,lastBackup:'',firstUse:'',
+const blankMe=()=>({onboarded:false,firstDone:false,installDismissed:false,lastBackup:'',firstUse:'',nudgeHide:'',
   profile:{name:'',goals:[],langs:[],work:'other',remind:'09:00',minutes:20},
   settings:{text:'m',theme:'auto'}});
 const blank=()=>({xp:0,streak:0,last:'',days:{},log:[],box:{es:{},en:{},fr:{}},esLevel:'',frLevel:'',lang:'es',units:{es:0,fr:0},best:{},adj:{span:4,speed:500},habits:{},review:null,tests:{},games:{},wk:null});
@@ -223,6 +223,7 @@ function home(){
   const active=Array.from({length:28},(_,k)=>{const x=st.days[dayKey(27-k)];return x?Object.values(x).reduce((a,b)=>a+b,0):0});
   $('#app').innerHTML=`<h1>${nm?'Hello, '+esc(nm):'Today'}</h1>
   <p class="sub">${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})} · ${done} of ${total} done today. One activity from each area takes about ${P().minutes} minutes.</p>
+  ${(()=>{const n=nudgeFor();return n?`<div class="banner" id="nudge"><h2>This week, try something new: ${esc(n.it[0])}</h2><p>${esc(n.it[1])} Learning new things keeps your mind adapting at any age.</p><div class="acts"><a class="btn cta" href="${n.it[2]}">Try it</a><button id="nudgex">Not now</button></div></div>`:''})()}
   ${needBackup()?`<div class="banner"><h2>Back up your progress</h2><p>${me.lastBackup?'It has been '+daysAgo(me.lastBackup)+' since your last backup.':'You have not made a backup yet.'} It takes a few seconds and keeps your progress safe if you change phone.</p><div class="acts"><a class="btn cta" href="#backup">Back up now</a></div></div>`:''}
   ${showInstall?`<div class="banner" id="instb"><h2>Put Cerebral Dojo on your home screen</h2><p>Open it with one tap, like any app. On iPhones it also helps keep your progress safe. About 30 seconds.</p><div class="acts"><a class="btn cta" href="#install">Show me how</a><button id="instx">Not now</button></div></div>`:''}
   <h2 style="margin:1.2rem 0 .5rem">Today’s plan</h2>
@@ -241,6 +242,7 @@ function home(){
   $('#app').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const[m,id]=b.dataset.go.split('|');location.hash=m;setTimeout(()=>openAct(m,id),0)});
   if(st.review){const r=st.review;$('#rvS').textContent=r.summary||'';$('#rvF').textContent=r.focus||'';$('#rvH').textContent=r.habits||''}
   $('#rvB').onclick=()=>{st.review=ruleReview();save();home();toast('Plan updated');$('#rvB').focus()};
+  const nx=$('#nudgex');if(nx)nx.onclick=()=>{const d=new Date();d.setDate(d.getDate()+7);me.nudgeHide=d.toLocaleDateString('en-CA');saveMe();$('#nudge').remove()};
   const ix=$('#instx');if(ix)ix.onclick=()=>{me.installDismissed=true;saveMe();$('#instb').remove()};
   $('#app').querySelectorAll('.hab').forEach(b=>b.onclick=()=>{const h=st.habits[d]=st.habits[d]||[],k=b.dataset.h;const i=h.indexOf(k);i<0?h.push(k):h.splice(i,1);
     const ds=Object.keys(st.habits).sort();if(ds.length>60)delete st.habits[ds[0]];save();
@@ -491,7 +493,7 @@ function meView(){
 /* ---------- forms shared by setup and settings ---------- */
 function textSizeField(){const t=me.settings.text;return`<fieldset><legend>Text size</legend>${[['m','Standard'],['l','Large'],['xl','Extra large']].map(([k,x])=>choice('radio','text',k,x,t===k)).join('')}<div class="preview" aria-hidden="true">Sample text: this is how words will look in Cerebral Dojo.</div></fieldset>`}
 const choice=(type,name,val,label,checked,hint)=>`<label class="choice"><input type="${type}" name="${name}" value="${val}"${checked?' checked':''}><span>${label}${hint?`<small>${hint}</small>`:''}</span></label>`;
-function goalsField(p){return`<fieldset><legend>What would you like to work on?</legend><p class="note" style="margin-top:0">Pick any. We suggest trying them all: a mix of new things gives your mind the most variety. You can change this later.</p>${GOALS.map(g=>choice('checkbox','goals',g[0],g[1],p.goals.includes(g[0]),g[2])).join('')}</fieldset>`}
+function goalsField(p){return`<fieldset><legend>What would you like to practise?</legend><p class="note" style="margin-top:0">We suggest trying them all, because a mix of new things gives your mind the most variety. Untick anything you don’t want.</p>${GOALS.map(g=>g[0]==='brain'?`<label class="choice"><input type="checkbox" checked disabled><input type="hidden" name="goals" value="brain"><span>${g[1]}<small>Quick games for 8 thinking skills. This is the heart of the app, so it is always on.</small></span></label>`:choice('checkbox','goals',g[0],g[1],p.goals.includes(g[0]),g[2])).join('')}<p class="note">Trying something new is a good workout for your mind. You can change this any time in Settings.</p></fieldset>`}
 function langField(p){const v=p.langs.length===2?'both':p.langs[0]||'none';
   return`<fieldset><legend>Which language would you like to learn?</legend>${[['es','Spanish'],['fr','French'],['both','Both'],['none','Not now']].map(([k,t])=>choice('radio','langs',k,t,v===k)).join('')}</fieldset>`}
 function workField(p){return`<fieldset><legend>Which best describes your day?</legend><p class="note" style="margin-top:0">We’ll add a few speaking exercises that suit it. Everyone also gets the everyday ones.</p>${WORK_TYPES.map(([k,t])=>choice('radio','work',k,t,p.work===k)).join('')}</fieldset>`}
@@ -499,7 +501,7 @@ function timeFields(p){return`<fieldset><legend>About how long a day?</legend>${
   <div class="field"><label for="remind">Daily reminder time</label><span class="hint" id="remindh">Your calendar reminds you; the app itself can’t send alerts.</span><input type="time" id="remind" name="remind" value="${esc(p.remind)}" aria-describedby="remindh"></div>
   <div class="acts"><button type="button" class="ics">Add a daily reminder to my calendar</button></div>`}
 function readForm(f,p){const fd=new FormData(f);
-  if(f.querySelector('[name=goals]'))p.goals=fd.getAll('goals');
+  if(f.querySelector('[name=goals]')){p.goals=fd.getAll('goals');if(!p.goals.includes('brain'))p.goals.unshift('brain')}
   if(f.querySelector('[name=langs]')){const v=fd.get('langs');p.langs=v==='both'?['es','fr']:v==='none'||!v?[]:[v]}
   if(f.querySelector('[name=work]'))p.work=fd.get('work')||'other';
   if(f.querySelector('[name=minutes]'))p.minutes=+fd.get('minutes')||20;
@@ -507,6 +509,18 @@ function readForm(f,p){const fd=new FormData(f);
   if(f.querySelector('[name=name]'))p.name=(fd.get('name')||'').trim().slice(0,40)}
 
 /* Daily calendar event (.ics), floating local time, repeats daily. */
+
+/* ---------- weekly "try something new" nudge (MG-12) ---------- */
+const NUDGE_ITEMS={es:['Spanish words','A few Spanish words take about two minutes.','#es'],fr:['French words','A few French words take about two minutes.','#es'],en:['Advanced English','One short English exercise takes about two minutes.','#en'],coach:['Speaking practice','One short speaking drill takes about two minutes.','#coach']};
+function nudgeFor(){
+  const t=dayKey();if(me.nudgeHide&&me.nudgeHide>t)return null;
+  if(!me.firstUse||Math.round((new Date(t+'T00:00')-new Date(me.firstUse+'T00:00'))/864e5)<7)return null;
+  const used=m=>[0,1,2,3,4,5,6].some(i=>(st.days[dayKey(i)]||{})[m]);
+  const order=['es','en','coach'];
+  for(const m of order){if(used(m))continue;
+    if(m==='es'){if(myLangs().length)return{key:'es',it:NUDGE_ITEMS[myLangs()[0]]};if(hasGoal('lang'))continue;return{key:'es',it:NUDGE_ITEMS.es}}
+    return{key:m,it:NUDGE_ITEMS[m]}}
+  return null}
 
 /* ---------- backup and restore (MG-08) ---------- */
 const UNDO_KEY='cerebral-dojo:undo';
