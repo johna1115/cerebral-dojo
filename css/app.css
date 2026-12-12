@@ -149,7 +149,8 @@ th{font-size:var(--fs-small);color:var(--mute);padding:.35rem 0}td{padding:.45re
 .halves small{position:absolute;top:.3rem;left:.6rem;color:var(--mute)}.halves .on{background:var(--panel)}.halves b{font-weight:700;font-size:2.4rem}
 .turn{display:flex;gap:2.2rem;justify-content:center}.turn span{display:inline-block;font-weight:700;font-size:clamp(3.5rem,18vw,5.3rem);line-height:1;width:1.2em;text-align:center}
 .wpair{text-align:center;display:grid;gap:.35rem}.wpair small{color:var(--mute)}.wpair b{font-weight:700;font-size:1.9rem}.wpair span{font-size:1.1rem}
-.wl{padding-left:1.2rem}.wl li{padding:.35rem 0}.dot{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;margin-right:.45rem}
+.wl{padding-left:1.2rem}.wl li{padding:.35rem 0}.wprog{margin:.2rem 0 .4rem;font-size:var(--fs-lg,1.15rem)}.wbar{display:flex;gap:.25rem;margin:.2rem 0 .3rem}.wbar i{flex:1;height:.5rem;border-radius:99px;background:var(--line)}.wbar i.on{background:var(--accent)}.wafter{margin:.5rem 0 0}
+.dot{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;margin-right:.45rem}
 .flank{font-weight:700;font-size:clamp(2.2rem,11vw,3.4rem);letter-spacing:.15em;text-align:center;padding:1.2rem 0;font-family:system-ui,sans-serif}
 
 /* habits, details */
