@@ -149,7 +149,7 @@ th{font-size:var(--fs-small);color:var(--mute);padding:.35rem 0}td{padding:.45re
 .halves small{position:absolute;top:.3rem;left:.6rem;color:var(--mute)}.halves .on{background:var(--panel)}.halves b{font-weight:700;font-size:2.4rem}
 .turn{display:flex;gap:2.2rem;justify-content:center}.turn span{display:inline-block;font-weight:700;font-size:clamp(3.5rem,18vw,5.3rem);line-height:1;width:1.2em;text-align:center}
 .wpair{text-align:center;display:grid;gap:.35rem}.wpair small{color:var(--mute)}.wpair b{font-weight:700;font-size:1.9rem}.wpair span{font-size:1.1rem}
-.wl{padding-left:1.2rem}.wl li{padding:.35rem 0}.wprog{margin:.2rem 0 .4rem;font-size:var(--fs-lg,1.15rem)}.wbar{display:flex;gap:.25rem;margin:.2rem 0 .3rem}.wbar i{flex:1;height:.5rem;border-radius:99px;background:var(--line)}.wbar i.on{background:var(--accent)}.wafter{margin:.5rem 0 0}
+.wl{padding-left:1.2rem}.wl li{padding:.35rem 0}.wprog{margin:.2rem 0 .4rem;font-size:var(--fs-lg,1.15rem)}.wbar{display:flex;gap:.25rem;margin:.2rem 0 .3rem}.wbar i{flex:1;height:.7rem;border-radius:99px;background:transparent;border:2px solid var(--edge)}.wbar i.on{background:var(--accent);border-color:var(--accent)}.wafter{margin:.5rem 0 0}
 .dot{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;margin-right:.45rem}
 .flank{font-weight:700;font-size:clamp(2.2rem,11vw,3.4rem);letter-spacing:.15em;text-align:center;padding:1.2rem 0;font-family:system-ui,sans-serif}
 
@@ -172,6 +172,8 @@ legend{font-weight:700;font-size:1.05rem;margin-bottom:.5rem;padding:0}
 .choice:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--bg))}
 .choice:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:3px}
 .choice small{display:block;color:var(--mute)}
+.choice.tight{min-height:0;padding:.4rem .8rem;margin:.3rem 0}
+.ob.compact .nav{margin-top:.8rem;flex-wrap:nowrap}.ob.compact .nav .cta{flex:1 1 0;min-width:0}.ob.compact p:last-child{margin:.2rem 0 0}.ob.compact h1{margin:.2rem 0 .5rem}.choice .hintin{color:var(--mute);font-size:var(--fs-small)}
 .field{margin-top:1.1rem}
 .field .hint{display:block;font-weight:400;color:var(--mute);font-size:var(--fs-small)}
 .preview{border:2px dashed var(--edge);border-radius:.7rem;padding:.7rem;margin-top:.5rem}
@@ -213,7 +215,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 
 /* Sprint 1 QA / usability fixes */
 main.wrap{padding:1.75rem max(4vw,1rem) calc(var(--tabbar) + 3rem + env(safe-area-inset-bottom))}
-body.no-tabs main.wrap{padding-bottom:calc(3rem + env(safe-area-inset-bottom))}
+body.no-tabs main.wrap{padding-bottom:calc(1.5rem + env(safe-area-inset-bottom))}
 button.warn,button.warn:hover{background:#a8201a;color:#fff;border-color:#a8201a}
 a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:var(--tap);min-width:var(--tap);border-radius:.6rem;border:2px solid var(--edge);background:var(--bg);color:var(--ink);padding:.4rem 1rem;font-weight:700;text-decoration:none;touch-action:manipulation}
 a.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
