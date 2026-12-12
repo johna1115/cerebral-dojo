@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.2.1';
+const APP_VERSION='0.2.2';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'',                       /* set at launch (Sprint 3), e.g. 'cerebraldojo.example' */
@@ -27,8 +27,41 @@ const blankMe=()=>({onboarded:false,firstDone:false,installDismissed:false,lastB
 const blank=()=>({xp:0,streak:0,last:'',days:{},log:[],box:{es:{},en:{},fr:{}},esLevel:'',frLevel:'',lang:'es',units:{es:0,fr:0},best:{},adj:{span:4,speed:500},habits:{},review:null,tests:{},games:{},wk:null,base:null,checks:[]});
 function load(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
 let me=blankMe(),st=blank(),storageOK=true;
-{const m=load(KEY_ME);if(m){const b=blankMe();me=Object.assign(b,m,{profile:Object.assign(b.profile,m.profile),settings:Object.assign(b.settings,m.settings)})}
- const v=load(KEY_PROGRESS);if(v)st=Object.assign(blank(),v)}
+
+/* ---------- clean any saved or restored data before use ---------- */
+const DATE_RE=/^\d{4}-\d{2}-\d{2}$/;
+function cleanMe(m,b){
+  const out=Object.assign(b,{});m=m&&typeof m==='object'?m:{};
+  const p=m.profile&&typeof m.profile==='object'?m.profile:{},bp=b.profile;
+  const ids=GOALS.map(g=>g[0]);
+  out.profile={name:typeof p.name==='string'?p.name.slice(0,40):bp.name,
+    goals:Array.isArray(p.goals)?p.goals.filter(x=>ids.includes(x)):bp.goals,
+    langs:Array.isArray(p.langs)?p.langs.filter(x=>x==='es'||x==='fr'):bp.langs,
+    work:WORK_TYPES.some(w=>w[0]===p.work)?p.work:bp.work,
+    remind:/^\d{2}:\d{2}$/.test(p.remind)?p.remind:bp.remind,
+    minutes:[10,20,30].includes(+p.minutes)?+p.minutes:bp.minutes};
+  const se=m.settings&&typeof m.settings==='object'?m.settings:{};
+  out.settings={text:['m','l','xl'].includes(se.text)?se.text:'m',theme:['auto','light','dark'].includes(se.theme)?se.theme:'auto'};
+  ['onboarded','firstDone','installDismissed'].forEach(k=>out[k]=!!m[k]);
+  ['lastBackup','firstUse','nudgeHide'].forEach(k=>out[k]=typeof m[k]==='string'&&DATE_RE.test(m[k])?m[k]:'');
+  return out}
+function cleanProgress(q,b){
+  q=q&&typeof q==='object'?q:{};const out=Object.assign(b,{});
+  const num=(v,d)=>Number.isFinite(+v)?+v:d;
+  out.xp=num(q.xp,0);out.streak=num(q.streak,0);out.last=typeof q.last==='string'&&DATE_RE.test(q.last)?q.last:'';
+  out.days={};if(q.days&&typeof q.days==='object')Object.keys(q.days).filter(k=>DATE_RE.test(k)).forEach(k=>{const v=q.days[k];if(v&&typeof v==='object'){out.days[k]={};Object.keys(v).forEach(m=>{if(/^[a-z]{2,8}$/.test(m))out.days[k][m]=num(v[m],0)})}});
+  out.log=Array.isArray(q.log)?q.log.filter(l=>l&&typeof l.d==='string'&&typeof l.mod==='string'&&typeof l.act==='string').slice(0,500).map(l=>({d:l.d,mod:l.mod,act:l.act,score:l.score==null?null:num(l.score,null),xp:num(l.xp,0)})):[];
+  out.games={};if(q.games&&typeof q.games==='object')Object.keys(q.games).filter(k=>/^[a-z0-9]{2,12}$/.test(k)).forEach(k=>{const g=q.games[k];if(g&&typeof g==='object')out.games[k]=Object.assign({},g)});
+  out.tests={};if(q.tests&&typeof q.tests==='object')Object.keys(q.tests).filter(k=>DATE_RE.test(k)).forEach(k=>{out.tests[k]={done:1}});
+  const sk=v=>{const o={};if(v&&typeof v==='object')AREAS.forEach(a=>{const n=+v[a[0]];o[a[0]]=Number.isFinite(n)?Math.max(0,Math.min(100,n)):0});return o};
+  out.base=q.base&&typeof q.base==='object'&&typeof q.base.d==='string'&&DATE_RE.test(q.base.d)?{d:q.base.d,skills:sk(q.base.skills)}:null;
+  out.checks=Array.isArray(q.checks)?q.checks.filter(c=>c&&typeof c.d==='string'&&DATE_RE.test(c.d)).slice(-24).map(c=>({d:c.d,skills:sk(c.skills)})):[];
+  out.habits=q.habits&&typeof q.habits==='object'?q.habits:b.habits;
+  ['box','best','adj','units'].forEach(k=>{if(q[k]&&typeof q[k]==='object')out[k]=Object.assign({},b[k],q[k])});
+  out.lang=q.lang==='fr'?'fr':'es';out.esLevel=typeof q.esLevel==='string'?q.esLevel.slice(0,2):'';out.frLevel=typeof q.frLevel==='string'?q.frLevel.slice(0,2):'';
+  out.review=q.review&&typeof q.review==='object'?q.review:null;out.wk=q.wk&&typeof q.wk==='object'?q.wk:null;
+  out.readIdx=Number.isInteger(q.readIdx)?q.readIdx:undefined;
+  return out}
 const norm=()=>{st.games=st.games||{};Object.keys(st.games).forEach(k=>{const g=st.games[k];if(!g||typeof g!=='object'){delete st.games[k];return}g.hist=Array.isArray(g.hist)?g.hist.filter(h=>h&&typeof h.d==='string'&&typeof h.acc==='number'):[];g.lvl=Math.max(0,Math.min(10,+g.lvl||1));g.best=+g.best||0});st.box.fr=st.box.fr||{};st.units=Object.assign({es:0,fr:0},st.units);st.tests=st.tests||{};st.checks=st.checks||[]};norm();
 function save(){try{localStorage.setItem(KEY_PROGRESS,JSON.stringify(st))}catch(e){storageOK=false}}
 function saveMe(){try{localStorage.setItem(KEY_ME,JSON.stringify(me))}catch(e){storageOK=false}}
@@ -70,7 +103,7 @@ const WHY={
  es:'A new language asks you to listen, remember and switch between words all at once, a good all-round workout. Learning something new and challenging is good mental exercise at any age, even if you never become fluent. Research on later-life learners is still young, so think of it as one part of a varied mix.',
  en:'Finding the exact word and reading closely keep your vocabulary active and your thinking clear. The cards bring words back over several days, and spacing practice like this is one of the best-supported ways to remember.',
  coach:'Saying your thoughts out loud in a clear order uses memory, planning and language together. Practising in private can make real conversations, at work or at the doctor’s, feel easier. Listening closely and saying back what you heard also helps people feel heard.',
- habits:'Regular movement, good sleep, meals rich in vegetables, and time with other people are all linked to a healthier brain. Looking after hearing, eyesight and blood pressure matters too, because they affect how well we think.'};
+ habits:'Movement, good sleep, meals with plenty of vegetables, and time with other people are all linked with better thinking in later life. Looking after hearing, eyesight and blood pressure matters too, because they affect how well we think.'};
 const why=k=>`<details class="why"><summary>Why this helps</summary><p>${WHY[k]}</p></details>`;
 
 /* ---------- brain games ---------- */
@@ -119,7 +152,7 @@ const GAMES=[
 {id:'turn',t:'Turn Around',area:'spatial',icon:'↻',secs:45,d:'Is the right-hand letter or number the same one turned round, or a mirror image?',how:'Compare the two. If the right one is the left one just turned round, answer Yes. If it is flipped like a mirror image, answer No.',
  trial(el,lvl,S,done){const gl='FRGJPL47Qe2'[rnd(0,10)],step=lvl<=2?90:lvl<=5?45:30,ang=rnd(1,360/step-1)*step,mir=Math.random()<.5;
   yn(el,`<div class="turn"><span>${gl}</span><span style="transform:rotate(${ang}deg) scaleX(${mir?-1:1})">${gl}</span></div>`,!mir,done,'Same one, just turned round?')}},
-{id:'words',t:'Word Pairs',area:'wordfind',icon:'Aa',secs:45,d:'Does the word match the meaning? Mixes advanced English with words from your language lessons.',how:'A word and a meaning appear. Answer Yes if they match. English words are advanced vocabulary; language words come from the units you have unlocked.',
+{id:'words',t:'Word Match',area:'wordfind',icon:'Aa',secs:45,d:'Does the word match the meaning? Mixes advanced English with words from your language lessons.',how:'A word and a meaning appear. Answer Yes if they match. English words are advanced vocabulary; language words come from the units you have unlocked.',
  trial(el,lvl,S,done){const b=wordBank(),it=b[rnd(0,b.length-1)],tr=Math.random()<.5,same=b.filter(x=>x[2]===it[2]&&x[1]!==it[1]),m=tr||!same.length?it[1]:same[rnd(0,same.length-1)][1];
   yn(el,`<div class="wpair"><small>${esc(it[2])}</small><b${it[3]?` lang="${it[3]}"`:''}>${esc(it[0])}</b><span>${esc(m)}</span></div>`,m===it[1],done,'Does it mean this?')}},
 {id:'shop',t:'Shopping List',area:'memory',icon:'🛒',secs:75,d:'Remember a short list, then say whether an item was on it.',how:'A short shopping list appears for a few seconds, then disappears. After a short pause you are asked about one item: was it on the list? Lists get longer as you improve.',
@@ -163,6 +196,8 @@ function playGame(o,G){
     next()}}
 /* ---------- level rule (MG-09, approved Dec 11) ---------- */
 const dayDiff=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);
+{const m=load(KEY_ME);if(m){me=cleanMe(m,blankMe())}
+ const v=load(KEY_PROGRESS);if(v)st=cleanProgress(v,blank())}
 function awayAdjust(gs,today){
   gs.hi=gs.hi||0;gs.lo=gs.lo||0;
   let last=gs.hist.length?gs.hist[gs.hist.length-1].d:'';if(gs.adjD&&gs.adjD>last)last=gs.adjD;
@@ -216,7 +251,7 @@ const MODS={
 mind:{n:'Brain games',s:'Quick games that adapt to you: speed, memory, attention, flexibility, problem solving and language.',c:'c1',i:'Bg',acts:[
  {id:'workout',t:'Daily workout',d:'Three games for you today.',run:workout},
  {id:'trail',t:'Word Trail',area:'wordfind',icon:'W',d:'A daily word to find: a clue and six guesses. Each guess tells you which letters are right.',run:o=>wordTrail(o,false)},
- {id:'speed',t:'Quick look',area:'speed',icon:'✦',d:'See a shape in the middle and a star at the edge, in a flash. Builds seeing speed.',run:speedDrill},
+ {id:'speed',t:'Quick look',area:'speed',icon:'✦',d:'See a shape in the middle and a star at the edge, in a flash. Practises seeing speed.',run:speedDrill},
  ...GAMES.map(G=>({id:G.id,t:G.t,area:G.area,icon:G.icon,d:G.d,run:o=>playGame(o,G)}))]},
 es:{n:'Spanish & French',s:'Learn a few words at a time, put them into short phrases, then read real sentences.',c:'c2',i:'Lg',acts:[
  {id:'words',t:'Word builder',d:'Learn this unit’s eight core words, then practise them as cards.',run:o=>wordBuilder(o)},
@@ -350,7 +385,7 @@ function checkView(){
   $('#app').innerHTML=`<a class="crumb" href="#brain">‹ Brain</a><h1>Daily warm-up</h1>${why('check')}<p class="sub">Six short tests to get your mind going: reaction, speed of seeing, memory, focus, switching and words. About 5 minutes. There is no score to beat, and it is not compared with other days. Your starting point and monthly check-ins are the way to follow your progress.</p>
   <div id="stage"></div>
   <div id="cv"><div class="stage" style="margin-top:0">${today?`<h2>Warm-up done for today</h2><p class="note">Nice work. You can do it again for practice; only the first one each day is kept.</p><div class="acts"><button id="go">Practise again</button></div>`:`<h2>Today’s warm-up is ready</h2><p class="note">${ks.length?ks.length+' warm-up'+(ks.length>1?'s':'')+' so far.':'Take your time. Nothing here is a test you can fail.'}</p><div class="acts"><button class="cta" id="go">Start the warm-up</button></div>`}</div>
-  <p class="note" style="margin-top:1.2rem">Sleep, coffee, stress and time of day change how you feel on any one day. This is a practice activity, not a medical test.</p>
+  <p class="note" style="margin-top:1.2rem">Sleep, coffee, stress and time of day change how you feel on any one day. This is a practice activity, not a medical test. If you are ever worried about your memory, talk to your doctor.</p>
   <p><a class="btn" href="#checkup">Starting point and monthly check-ins</a></p></div>`;
   $('#go').onclick=runCheck;
 }
@@ -360,8 +395,6 @@ async function runCheck(){
   const el=$('#body'),ok=()=>tok===run,R={};
   const head=(n,t)=>`<div class="prog"><span>Test ${n} of 6</span><span>${t}</span></div>`;
   const pick=(q,opts)=>new Promise(r=>{el.innerHTML=q+`<div class="opts">${opts.map((o,k)=>`<button data-k="${k}">${o}</button>`).join('')}</div>`;el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>r(+b.dataset.k))});
-  R.sleep=1+await pick('<h3>Before you start</h3><p>How well did you sleep last night?</p>',['1 Poor','2','3','4','5 Great']);if(!ok())return;
-  R.energy=1+await pick('<p>How alert do you feel right now?</p>',['1 Low','2','3','4','5 Sharp']);if(!ok())return;
   // 1 reaction
   const rts=[];
   for(let i=0;i<5;i++){if(!ok())return;
@@ -409,7 +442,7 @@ async function runCheck(){
   R.lang=cl(hit/4*100);
   if(!ok())return;
   R.total=cl(avg(DOM.map(([k])=>R[k])));
-  endPlay();const first=!st.tests[dayKey()];if(first)st.tests[dayKey()]=R;
+  endPlay();const first=!st.tests[dayKey()];if(first)st.tests[dayKey()]={done:1};
   const ks=Object.keys(st.tests).sort();if(ks.length>365)delete st.tests[ks[0]];
   if(first)record('mind','check',R.total,25);else save();
   checkView();window.scrollTo(0,0);
@@ -427,8 +460,11 @@ function checkupState(){
   if(!st.base)return{kind:'base'};
   const last=sameDays(),since=dayDiff(last,dayKey());
   return since>=28?{kind:'month'}:{kind:'wait',days:28-since,last}}
-function skillLabel(now,base){const dlt=now-base;return dlt>=BAND?'A little higher':dlt<=-BAND?'A little lower':'Steady'}
-function lowerCheck(c,base){return Object.keys(base.skills).filter(k=>skillLabel(c.skills[k],base.skills[k])==='A little lower').length>=3}
+const CB=8,CM=5;
+function pooled(sk,n){return Object.keys(sk).reduce((a,k)=>a+Math.round(sk[k]/100*n),0)}
+function checkZ(c,base){const nb=Object.keys(base.skills).length*CB,nc=Object.keys(c.skills).length*CM,xb=pooled(base.skills,CB),xc=pooled(c.skills,CM),pb=xb/nb,pc=xc/nc,pp=(xb+xc)/(nb+nc),se=Math.sqrt(Math.max(pp*(1-pp),.01)*(1/nb+1/nc));return(pc-pb)/se}
+function overallLabel(c,base){const z=checkZ(c,base);return z>=1.64?'A little higher':z<=-1.64?'A little lower':'Steady'}
+function lowerCheck(c,base){return checkZ(c,base)<=-1.64}
 function checkupView(){
   const S=checkupState(),done=st.base;
   let h=`<a class="crumb" href="#brain">‹ Brain</a><h1>Starting point and check-ins</h1><p class="sub">A starting point is how you do today, across all 8 thinking skills. Once a month, a short check-in shows how you are doing compared with your own starting point. It is never compared with anyone else, and it is not a medical test.</p><div id="stage"></div><div id="cv">`;
@@ -436,8 +472,8 @@ function checkupView(){
   else if(S.kind==='month')h+=`<div class="stage" style="margin-top:0"><h2>Your monthly check-in is ready</h2><p>About 5 minutes, with fresh questions each time.</p><div class="acts"><button class="cta" id="cu">Start the check-in</button></div></div>`;
   else h+=`<div class="stage" style="margin-top:0"><h2>All up to date</h2><p>Your next check-in opens in ${S.days} day${S.days===1?'':'s'}. There is no need to do more.</p></div>`;
   if(done){const all=[{d:done.d,skills:done.skills,b:1},...st.checks];
-    h+=`<section><h2>Your results so far</h2>${all.slice().reverse().map((c,i)=>{const isB=!!c.b,cmp=!isB;return`<div class="stage" style="margin-top:.6rem"><b>${isB?'Starting point':'Check-in'} · ${niceDate(c.d)}</b><ul class="log">${AREAS.map(([k,n])=>`<li><span>${n}</span><span>${cmp?skillLabel(c.skills[k],done.skills[k]):Math.round(c.skills[k]/12.5)+' of 8 right'}</span></li>`).join('')}</ul></div>`}).join('')}
-    <p class="note">“Steady” means within the normal ups and downs of any day. Scores change with sleep, mood and health.</p></section>`;
+    h+=`<section><h2>Your results so far</h2>${all.slice().reverse().map((c,i)=>{const isB=!!c.b,cmp=!isB;return`<div class="stage" style="margin-top:.6rem"><b>${isB?'Starting point':'Check-in'} · ${niceDate(c.d)}</b><ul class="log">${AREAS.map(([k,n])=>`<li><span>${n}</span><span>${isB?Math.round(c.skills[k]/12.5)+' of 8 right':Math.round(c.skills[k]/20)+' of 5 right'}</span></li>`).join('')}</ul>${cmp?`<p><b>Overall, compared with your starting point: ${overallLabel(c,done)}</b></p>`:''}</div>`}).join('')}
+    <p class="note">“Steady” means within the normal ups and downs of any day. Results change with sleep, mood and health, and a short check can vary a lot. This is not a medical test. If you are ever worried about your memory, talk to your doctor.</p></section>`;
     const n=st.checks.length;if(n>=2&&lowerCheck(st.checks[n-1],done)&&lowerCheck(st.checks[n-2],done))h+=`<div class="banner"><h2>A gentle note</h2><p>Scores go up and down with sleep, mood and health. If you are ever worried about your memory, it is a good idea to talk to your doctor.</p></div>`}
   h+='</div>';$('#app').innerHTML=h;const b=$('#cu');if(b)b.onclick=()=>runCheckup(S.kind)}
 async function runCheckup(kind){
@@ -505,10 +541,10 @@ function wordTrail(o,practice){
 function skillHist(k){return MODS.mind.acts.filter(g=>g.area===k).flatMap(g=>((st.games[g.id]||{}).hist||[])).sort((a,b)=>a.d.localeCompare(b.d))}
 function skillStatus(k){
   const h=skillHist(k);
-  if(st.checks.length&&st.base){const c=st.checks[st.checks.length-1],l=skillLabel(c.skills[k],st.base.skills[k]);return l==='A little higher'?'Improving':l==='A little lower'?'Keep practising':'Holding steady'}
+  if(st.checks.length&&st.base){const l=overallLabel(st.checks[st.checks.length-1],st.base);return l==='A little higher'?'Going well':l==='A little lower'?'Keep practising':'Holding steady'}
   if(h.length<4)return'Just getting started';
-  const f=avg(h.slice(0,3).map(x=>x.acc)),l=avg(h.slice(-3).map(x=>x.acc));
-  return l-f>=.1?'Improving':l-f<=-.1?'Keep practising':'Holding steady'}
+  const a=h[0].lvl,b=h[h.length-1].lvl;
+  return b>a?'Going well':b<a?'Keep practising':'Holding steady'}
 function sparkline(k){
   const h=skillHist(k).slice(-12),W=240,H=56,P=6,bs=st.base?st.base.skills[k]/100:null;
   if(h.length<2&&bs==null)return'';
@@ -537,7 +573,7 @@ function speedDrill(o){
     const p=await new Promise(r=>o.el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>r(+b.dataset.p)));if(!alive(o))return;
     const right=c===sh&&p===star;if(right){ok++;ms=Math.max(40,ms*.85)}else ms=Math.min(1000,ms*1.15);
     toast(right?'✓ Both right':'✗ Not quite: '+(c!==sh&&p!==star?'shape and star':c!==sh?'check the shape':'check the star'));i++;next()};
-  o.el.innerHTML=`<p>A shape flashes in the centre and a star flashes at the edge, then both are hidden. Report the shape, then tap where the star was. Get both right and the next flash is shorter; miss and it slows down. 16 rounds, about 4 minutes.</p><div class="tip">Why this one: of all brain games, this kind of speed training has some of the best research behind it, including a large study of older adults followed for ten years. We suggest a few short sessions a week.</div><button class="pri" id="b">Begin</button>`;
+  o.el.innerHTML=`<p>A shape flashes in the centre and a star flashes at the edge, then both are hidden. Report the shape, then tap where the star was. Get both right and the next flash is shorter; miss and it slows down. 16 rounds, about 4 minutes.</p><div class="tip">Why this one: speed-of-seeing practice has been studied in older adults, including in a large ten-year trial, with mixed but encouraging results. We suggest a few short sessions a week.</div><button class="pri" id="b">Begin</button>`;
   $('#b').onclick=next;
 }
 
@@ -717,9 +753,9 @@ async function doBackup(){
   me.lastBackup=dayKey();saveMe();backupView();toast('Backup saved. Keep the file somewhere safe.')}
 function applyRestore(o){
   try{localStorage.setItem(UNDO_KEY,JSON.stringify({at:new Date().toISOString(),me,progress:st}))}catch(e){}
-  o=migrate(o);const b=blankMe();
-  me=Object.assign(b,o.me,{profile:Object.assign(b.profile,o.me.profile),settings:Object.assign(b.settings,o.me.settings)});me.onboarded=true;
-  st=Object.assign(blank(),o.progress);norm();saveMe();save();applySettings();showStreak()}
+  o=migrate(o);
+  me=cleanMe(o.me,blankMe());me.onboarded=true;
+  st=cleanProgress(o.progress,blank());norm();saveMe();save();applySettings();showStreak()}
 function backupView(){
   const undo=load(UNDO_KEY);
   $('#app').innerHTML=`<a class="crumb" href="#me">‹ Me</a><h1>Keep my progress safe</h1>
@@ -731,7 +767,7 @@ function backupView(){
   ${undo?`<section><h2>Changed your mind?</h2><p>You restored a backup earlier. Your earlier progress is still kept.</p><button id="undo">Go back to my earlier progress</button></section>`:''}
   <p class="note" style="margin-top:2rem">Backups hold your name, settings and scores. They are not locked, so keep the file private.</p>`;
   $('#bk').onclick=doBackup;$('#rs').onclick=()=>$('#rf').click();
-  const u=$('#undo');if(u)u.onclick=()=>{const x=load(UNDO_KEY);if(!x)return;try{localStorage.removeItem(UNDO_KEY)}catch(e){}me=Object.assign(blankMe(),x.me);st=Object.assign(blank(),x.progress);norm();saveMe();save();applySettings();showStreak();backupView();toast('Your earlier progress is back.')};
+  const u=$('#undo');if(u)u.onclick=()=>{const x=load(UNDO_KEY);if(!x)return;try{localStorage.removeItem(UNDO_KEY)}catch(e){}me=cleanMe(x.me,blankMe());st=cleanProgress(x.progress,blank());norm();saveMe();save();applySettings();showStreak();backupView();toast('Your earlier progress is back.')};
   $('#rf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const box=$('#rmsg');
     if(f.size>1e6){box.innerHTML='<p class="tip"><b>That file is too large to be a Cerebral Dojo backup.</b> Nothing was changed.</p>';return}
     let o;try{o=JSON.parse(await f.text())}catch(err){o=null}
@@ -809,7 +845,7 @@ function settingsView(){
   const dlg=$('#dlg');
   $('#reset').onclick=()=>{if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','')};
   $('#dno').onclick=()=>{dlg.close();$('#reset').focus()};
-  $('#dyes').onclick=()=>{st=blank();save();showStreak();dlg.close();toast('Progress reset');$('#reset').focus()};
+  $('#dyes').onclick=()=>{try{localStorage.removeItem(UNDO_KEY)}catch(e){}st=blank();save();showStreak();dlg.close();toast('Progress reset');$('#reset').focus()};
 }
 
 /* ---------- install guide (MG-05) ---------- */
