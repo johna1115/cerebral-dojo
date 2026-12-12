@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.3.4';
+const APP_VERSION='0.3.5';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'',                       /* set at launch (Sprint 3), e.g. 'cerebraldojo.example' */
@@ -66,7 +66,7 @@ function cleanProgress(q,b){
   out.lang=q.lang==='fr'?'fr':'es';out.esLevel=typeof q.esLevel==='string'?q.esLevel.slice(0,2):'';out.frLevel=typeof q.frLevel==='string'?q.frLevel.slice(0,2):'';
   out.review=null;if(isO(q.review)){const r=q.review,plan={};if(isO(r.plan))['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d=>{if(Array.isArray(r.plan[d]))plan[d]=r.plan[d].filter(idOK).slice(0,12)});
     out.review={summary:str(r.summary,400),focus:str(r.focus,400),habits:str(r.habits,400),at:typeof r.at==='string'&&DATE_RE.test(r.at)?r.at:'',auto:!!r.auto,plan}}
-  out.wk=null;if(isO(q.wk)&&typeof q.wk.d==='string'&&DATE_RE.test(q.wk.d)&&Array.isArray(q.wk.ids)&&Array.isArray(q.wk.done)){const ok=GAMES.map(g=>g.id).concat('speed'),ids=q.wk.ids.filter(x=>ok.includes(x)).slice(0,3);
+  out.wk=null;if(isO(q.wk)&&typeof q.wk.d==='string'&&DATE_RE.test(q.wk.d)&&Array.isArray(q.wk.ids)&&Array.isArray(q.wk.done)){const ok=GAMES.map(g=>g.id).concat('speed','trail'),ids=q.wk.ids.filter(x=>ok.includes(x)).slice(0,3);
     if(ids.length)out.wk={d:q.wk.d,ids,done:q.wk.done.filter(x=>ids.includes(x)),rec:q.wk.rec?1:0}}
   out.readIdx=Number.isInteger(q.readIdx)?q.readIdx:undefined;
   return out}
@@ -104,7 +104,7 @@ const ICON_SND_ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const ICON_SND_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
 function muteUI(){const b=$('#mute');if(!b)return;b.hidden=!document.body.classList.contains('ingame');const on=me.settings.sound;
   b.innerHTML=on?ICON_SND_ON:ICON_SND_OFF;b.setAttribute('aria-label',on?'Game sounds are on. Tap to turn them off.':'Game sounds are off. Tap to turn them on.')}
-function setIngame(v){document.body.classList.toggle('ingame',!!v);if(!v){$('#app').classList.remove('acting');document.body.classList.remove('bare')}muteUI()}
+function setIngame(v){document.body.classList.toggle('ingame',!!v);if(!v){$('#app').classList.remove('acting');document.body.classList.remove('bare','trailing')}muteUI()}
 function say(t){const l=$('#live');if(l){l.textContent='';setTimeout(()=>{l.textContent=t},30)}}
 /* Mark + words, shown the moment an answer is tapped (well inside 0.1 s). Right stays about 0.6 s, wrong about 1.5 s with the answer. */
 const FB_RIGHT=600,FB_WRONG=1500;
@@ -165,7 +165,7 @@ const FIND=[[
 ['a person who fixes water pipes','plumber'],['a book of maps','atlas'],['a shop that sells medicine','pharmacy'],['a long seat for several people','bench'],['a cloth you dry dishes with','towel'],['a person who cuts hair','barber'],['a room under a house','cellar'],['a thin, crunchy slice of potato sold in a bag','crisp'],['it measures how heavy you are','scales'],['a small boat with oars','rowboat']],[
 ['a person who writes a book','author'],['a feeling of great happiness','delight'],['to move slowly and quietly','creep'],['a large, unfriendly crowd','mob'],['a short, funny story','anecdote'],['someone who gives money to a good cause','donor'],['a quarrel that goes on for years','feud'],['tidy and well organised','orderly'],['a promise to do something','pledge'],['to make something clear','clarify']]];
 const GAMES=[
-{id:'snap',t:'Snap Match',area:'shortmem',icon:'◆',secs:45,d:'Is this shape the same as the last one?',how:'Is this shape the same as the last one? Tap Yes or No.',more:l=>l>=6?'Now compare with two shapes back.':'',
+{id:'snap',t:'Snap Match',area:'shortmem',icon:'◆',secs:45,d:'Is this shape the same as the last one?',how:'Is this shape the same as the last one? Tap Yes or No.',more:l=>l>=6?'Now compare with two shapes ago.':'',
  trial(el,lvl,S,done){const sh=['●','▲','■','◆','★','✚','♥','♣'].slice(0,Math.min(8,2+lvl)),back=lvl>=6?2:1;S.h=S.h||[];
   let x;if(S.h.length>=back&&Math.random()<.45)x=S.h[S.h.length-back];else{do{x=sh[rnd(0,sh.length-1)]}while(S.h.length>=back&&x===S.h[S.h.length-back])}
   if(S.h.length<back){S.h.push(x);el.innerHTML=`<div class="sym">${x}</div><p class="gq">Remember this one</p>`;setTimeout(()=>done(null),900);return}
@@ -181,19 +181,19 @@ const GAMES=[
  trial(el,lvl,S,done){const g=Math.min(6,3+Math.ceil(lvl/2)),p=shuffle(PAIRS[rnd(0,PAIRS.length-1)]),odd=rnd(0,g*g-1);
   el.innerHTML=`<p class="gq">Tap the odd one</p><div class="tgrid crowd" style="grid-template-columns:repeat(${g},minmax(0,1fr))">${Array.from({length:g*g},(_,i)=>`<button data-i="${i}">${i===odd?p[1]:p[0]}</button>`).join('')}</div>`;
   el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const r=+b.dataset.i===odd;if(!r){b.classList.add('miss');el.querySelector(`[data-i="${odd}"]`).classList.add('hit')}else b.classList.add('hit');el.querySelectorAll('[data-i]').forEach(x=>x.disabled=true);done(r,10+g,'it is marked ✓')})}},
-{id:'flip',t:'Rule Flip',area:'attention',icon:'⇅',secs:45,d:'Even number, or vowel letter?',how:'Top half: is the number even? Bottom half: is the letter A, E, I, O or U?',
+{id:'flip',t:'Rule Flip',area:'attention',icon:'⇅',secs:45,d:'Even number, or vowel letter?',how:'Top half: is the number even?<br>Bottom half: is the letter a vowel (A, E, I, O, U)?',
  trial(el,lvl,S,done){const top=Math.random()<.5,n=rnd(1,9),v=Math.random()<.5,l=v?'AEIOU'[rnd(0,4)]:'BGKMPRST'[rnd(0,7)],card=lvl>=4&&Math.random()<.5?l+n:n+l;
   yn(el,`<div class="halves"><div class="${top?'on':''}"><small>Number even?</small><b>${top?card:''}</b></div><div class="${top?'':'on'}"><small>Letter a vowel?</small><b>${top?'':card}</b></div></div>`,top?n%2===0:v,done,top?'Is the number even?':'Is the letter a vowel?')}},
 {id:'sums',t:'Quick Sums',area:'maths',icon:'±',secs:45,d:'Is the answer to the sum right?',how:'Is the answer to each sum right? Tap Yes or No.',
  trial(el,lvl,S,done){const q=mkSum(lvl),tr=Math.random()<.5;let sh=q.c;if(!tr){const d=[-10,-2,-1,1,2,10][rnd(0,5)];sh=q.c+d<0?q.c+Math.abs(d):q.c+d}
   yn(el,`<div class="sym eq">${q.t} = ${sh}</div>`,sh===q.c,done,'Is the answer right?')}},
-{id:'turn',t:'Turn Around',area:'spatial',icon:'↻',secs:45,d:'Turned round, or a mirror image?',how:'Is the right-hand one just turned round? Tap Yes if it is. Tap No if it is a mirror image.',
+{id:'turn',t:'Turn Around',area:'spatial',icon:'↻',secs:45,d:'Turned round, or a mirror image?',how:'Is the right-hand one just turned round? Tap Yes.<br>If it is a mirror image, tap No.',
  trial(el,lvl,S,done){const gl='FRGJPL47Qe2'[rnd(0,10)],step=lvl<=2?90:lvl<=5?45:30,ang=rnd(1,360/step-1)*step,mir=Math.random()<.5;
   yn(el,`<div class="turn"><span>${gl}</span><span style="transform:rotate(${ang}deg) scaleX(${mir?-1:1})">${gl}</span></div>`,!mir,done,'Same one, just turned round?')}},
 {id:'words',t:'Word Match',area:'wordfind',icon:'Aa',secs:45,d:'Does the word match its meaning?',how:'Does the word match its meaning? Tap Yes or No.',
  trial(el,lvl,S,done){const b=wordBank(),it=b[rnd(0,b.length-1)],tr=Math.random()<.5,same=b.filter(x=>x[2]===it[2]&&x[1]!==it[1]),m=tr||!same.length?it[1]:same[rnd(0,same.length-1)][1];
   yn(el,`<div class="wpair"><small>${esc(it[2])}</small><b${it[3]?` lang="${it[3]}"`:''}>${esc(it[0])}</b><span>${esc(m)}</span></div>`,m===it[1],done,'Does it mean this?')}},
-{id:'shop',t:'Shopping List',area:'memory',icon:'🛒',secs:75,d:'Was the item on the list?',how:'Remember the list. Then say if the next item was on it.',
+{id:'shop',t:'Shopping List',area:'memory',icon:'🛒',secs:75,d:'Was the item on the list?',how:'Remember the list. Then tap Yes or No if the next item was on it.',
  trial(el,lvl,S,done){const pool=['bread','milk','eggs','apples','soap','tea','rice','butter','stamps','batteries','candles','soup','cheese','coffee','carrots','towels','honey','flour','onions','pasta','fish','jam','oranges','salt'];
   const k=Math.min(8,2+Math.ceil(lvl*.7)),L=shuffle(pool).slice(0,k),rest=pool.filter(x=>!L.includes(x)),truth=Math.random()<.5,q=truth?L[rnd(0,k-1)]:rest[rnd(0,rest.length-1)];
   el.innerHTML=`<p class="gq">Remember this list</p><ul class="shop">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`;
@@ -271,11 +271,12 @@ function workoutIds(){const d=dayKey();if(st.wk&&st.wk.d===d)return st.wk.ids;
   for(const a of order){if(ids.length>=3)break;const g=MODS.mind.acts.filter(x=>x.area===a&&!ids.includes(x.id)).sort((x,y)=>lastPlayed(x.id).localeCompare(lastPlayed(y.id)))[0];if(g)ids.push(g.id)}
   st.wk={d,ids,done:[]};save();return ids}
 function workout(o){const ids=workoutIds(),wk=st.wk,nx=ids.find(id=>!wk.done.includes(id));
+  const hd=$('#acth');if(hd)hd.textContent='Daily workout';
   const list=`<ol class="wl">${ids.map(id=>{const a=MODS.mind.acts.find(x=>x.id===id);return`<li><span class="dot" style="background:${AREAC[a.area]}"></span>${esc(a.t)}${wk.done.includes(id)?' <b class="done">✓ Done</b>':''}</li>`}).join('')}</ol>`;
   if(!nx){if(!wk.rec){wk.rec=1;record('mind','workout',null,20)}
     o.el.innerHTML=`<div class="tip"><b>Workout complete. See you tomorrow.</b></div><div class="acts"><a class="btn pri" href="#me">See my progress</a><a class="btn" href="#today">Back to today</a></div>${list}`;return}
   o.el.innerHTML=`<button class="gbtn solid" id="wn">${wk.done.length?'Next':'Start'}: ${esc(actName('mind',nx))}</button>${list}`;
-  $('#wn').onclick=()=>{const a=MODS.mind.acts.find(x=>x.id===nx);a.run({el:o.el,m:'mind',id:nx,tok:o.tok,onDone:()=>{if(!wk.done.includes(nx))wk.done.push(nx);save();workout(o)}})}}
+  $('#wn').onclick=()=>{const a=MODS.mind.acts.find(x=>x.id===nx);if(hd)hd.textContent=a.t;a.run({el:o.el,m:'mind',id:nx,tok:o.tok,onDone:()=>{if(!wk.done.includes(nx))wk.done.push(nx);save();workout(o)}})}}
 function arcadeHTML(){const ids=workoutIds(),wk=st.wk,dn=wk.done.length;
   return`<div id="list"><div class="wkc"><div class="k">Daily workout · about 6 minutes</div><h2>${dn>=3?'Done for today':dn?dn+' of 3 games played':'Today’s 3 games'}</h2>
    <button class="gbtn" data-a="workout">${dn>=3?'Review workout':dn?'Continue workout':'Start workout'}</button>
@@ -421,8 +422,8 @@ function modView(m){
 const isGameAct=id=>GAMES.some(g=>g.id===id);
 function openAct(m,id,from){
   const a=MODS[m].acts.find(x=>x.id===id);if(!a||!$('#stage'))return;run++;
-  $('#list').style.display='none';$('#app').classList.add('acting');setIngame(true);document.body.classList.toggle('bare',isGameAct(id)||id==='trail'||id==='speed');
-  const s=$('#stage');s.className='stage';s.innerHTML=`<div class="acthd"><button class="back" aria-label="Back to ${m==='mind'?'all games':(m==='es'?esTitle():MODS[m].n)}">‹ Back</button><h2 tabindex="-1" id="acth">${a.t}</h2></div>${isGameAct(id)||id==='trail'||id==='speed'?'':`<p class="note" style="margin:0 0 .7rem">${a.d}</p>`}<div id="body"></div>`;
+  $('#list').style.display='none';$('#app').classList.add('acting');setIngame(true);document.body.classList.toggle('bare',isGameAct(id)||id==='trail'||id==='speed'||id==='workout');
+  const s=$('#stage');s.className=id==='workout'?'stage wkst':'stage';s.innerHTML=`<div class="acthd"><button class="back" aria-label="Back to ${m==='mind'?'all games':(m==='es'?esTitle():MODS[m].n)}">‹ Back</button><h2 tabindex="-1" id="acth">${a.t}</h2></div>${isGameAct(id)||id==='trail'||id==='speed'?'':`<p class="note actnote" style="margin:0 0 .7rem">${a.d}</p>`}<div id="body"></div>`;
   s.querySelector('.back').onclick=()=>guardLeave(()=>{run++;endPlay();modView(m);focusHeading()});
   a.run({el:$('#body'),m,id,tok:run,from:from||'list'});window.scrollTo(0,0);$('#acth').focus({preventScroll:true});
 }
@@ -443,7 +444,7 @@ function nextStep(o){
 function finish(o,score,xp,msg){if(!alive(o))return;quietNow=false;record(o.m,o.id,score,xp);
   if(o.onDone){o.el.insertAdjacentHTML('beforeend',`<div class="acts"><button class="gbtn solid cont">Continue workout</button></div>`);o.el.querySelector('.cont').onclick=o.onDone;return}
   const nx=nextStep(o),brain=o.m==='mind';
-  o.el.insertAdjacentHTML('beforeend',`<p class="note savednote" role="status">${msg?`<b${o.msgLang?` lang="${o.msgLang}"`:''}>${esc(msg)}</b> `:''}✓ Saved on this phone.</p><div class="acts fin">${nx.label?(nx.href?`<a class="btn cta nextb" href="${nx.href}">${esc(nx.label)}</a>`:`<button class="cta nextb">${esc(nx.label)}</button>`):`<span class="note">${esc(nx.none)}</span>`}<button class="again">Go again</button><a class="btn" href="${brain?'#brain':'#learn'}">${brain?'All games':'Back to Learn'}</a></div>`);
+  o.el.insertAdjacentHTML('beforeend',`<p class="note savednote" role="status">${msg?`<b${o.msgLang?` lang="${o.msgLang}"`:''}>${esc(msg)}</b> `:''}✓ Saved on this phone.</p><div class="acts fin">${nx.label?(nx.href?`<a class="btn cta nextb" href="${nx.href}">${esc(nx.label)}</a>`:`<button class="cta nextb">${esc(nx.label)}</button>`):`<span class="note">${esc(nx.none)}</span>`}<button class="again">Go again</button><a class="btn" href="${brain?'#brain':'#learn'}">${brain?'Back to Brain':'Back to Learn'}</a></div>`);
   o.el.querySelector('.again').onclick=()=>openAct(o.m,o.id,o.from);
   const nb=o.el.querySelector('button.nextb');if(nb)nb.onclick=()=>goAct(nx.m,nx.id,o.from);
   (o.el.firstElementChild||o.el).scrollIntoView({block:'start'})}
@@ -479,7 +480,7 @@ async function runCheck(){
   const head=(n,t)=>`<div class="prog"><span>Warm-up ${n} of 6</span><span>${t}</span></div>`;
   const intro=(n,title,txt)=>new Promise(r=>{el.innerHTML=`<div class="prog"><span>Warm-up ${n} of 6</span></div><h2>${title}</h2><p>${txt}</p><div class="acts"><button class="cta" id="rdy">I’m ready</button></div>`;$('#rdy').onclick=()=>r();$('#rdy').focus()});
   const pick=(q,opts,two)=>new Promise(r=>{el.innerHTML=q+`<div class="opts${two?' two':''}">${opts.map((o,k)=>`<button data-k="${k}">${o}</button>`).join('')}</div><p class="fbline"></p>`;el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>r(+b.dataset.k))});
-  await intro(1,'Reaction','Wait for the box to say <b>Tap!</b> Then tap it fast. You do this 5 times. Tapped too soon? Just try again.');if(!ok())return;
+  await intro(1,'Reaction','Wait until the box says <b>Tap!</b> Then tap it fast. You do this 5 times.');if(!ok())return;
   // 1 reaction
   const rts=[];
   for(let i=0;i<5;i++){if(!ok())return;
@@ -488,7 +489,7 @@ async function runCheck(){
       b.onclick=()=>{if(!go){clearTimeout(tm);b.textContent='A little early. Wait for Tap!';b.onclick=null;setTimeout(()=>res(null),1000);return}b.onclick=null;res(performance.now()-t0)}});
     if(v==null)i--;else rts.push(v)}
   rts.sort((a,b)=>a-b);R.rtMs=Math.round(rts[2]);R.rt=cl((600-R.rtMs)/3.5);
-  await intro(2,'Quick look','A shape and a star flash for a moment. Pick the shape, then tap where the star was. You do this 8 times.');if(!ok())return;
+  await intro(2,'Quick look','A shape and a star flash. Pick the shape, then tap where the star was.');if(!ok())return;
   // 2 speed
   let ms=500;const POS=[0,1,2,3,5,6,7,8];
   for(let i=0;i<8;i++){if(!ok())return;const sh=Math.random()<.5?'●':'◆',star=POS[rnd(0,7)];
@@ -512,16 +513,16 @@ async function runCheck(){
     const a=await numPad($('#np'),{label:'Type the numbers in order',max:12});if(!ok())return;
     if(a===ds.join('')){best=len;len++;miss=0}else miss++}
   R.span=best;R.mem=cl((best-3)/6*100);
-  await intro(4,'Arrow focus','Look at the <b>middle</b> arrow only. Tap Left or Right to show which way it points. You do this 12 times.');if(!ok())return;
+  await intro(4,'Arrow focus','Look only at the <b>middle</b> arrow. Tap Left or Right to match it.');if(!ok())return;
   // 4 attention, 5 flexibility
   let hit=0,tm=[];
   const respond=async(k,right,msg,nextTxt)=>{el.querySelectorAll('[data-k]').forEach(b=>{b.disabled=true;if(+b.dataset.k===right)b.classList.add('right')});
     const good=k===right;if(!good)el.querySelector(`[data-k="${k}"]`).classList.add('wrong');showFb(el,good,msg,nextTxt);await sleep(good?FB_RIGHT:FB_WRONG);return good};
   for(let i=0;i<12;i++){if(!ok())return;const left=Math.random()<.5,dir=left?'←':'→',fl=Math.random()<.5?dir:(left?'→':'←');
-    fadeIn(el);el.innerHTML=head(4,'Arrow focus '+(i+1)+' / 12')+`<p class="note pr" style="text-align:center">Which way is the <b>middle</b> arrow?</p><div class="flank">${fl}${fl}${dir}${fl}${fl}</div><div class="opts two"><button data-k="0">← Left</button><button data-k="1">Right →</button></div><p class="fbline"></p>`;
+    fadeIn(el);el.innerHTML=head(4,'Arrow '+(i+1)+' / 12')+`<p class="note pr" style="text-align:center">Which way is the <b>middle</b> arrow?</p><div class="flank">${fl}${fl}${dir}${fl}${fl}</div><div class="opts two"><button data-k="0">← Left</button><button data-k="1">Right →</button></div><p class="fbline"></p>`;
     const t0=performance.now();const k=await new Promise(r=>el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>r(+b.dataset.k)));tm.push(performance.now()-t0);if(await respond(k,left?0:1,'it was '+(left?'Left ←':'Right →'),i<11?'Next: question '+(i+2)+' of 12':'Next: warm-up 5 of 6'))hit++;if(!ok())return}
   R.attMs=Math.round(avg(tm));R.att=cl(hit/12*100*Math.min(1,Math.max(0,(1600-R.attMs)/1000)));
-  await intro(5,'Rule switch','Read the question above the number, then answer it. It changes, so read it each time. Low is 1 to 4. High is 6 to 9.');if(!ok())return;
+  await intro(5,'Rule switch','Answer the question above the number.</p><p>Low is 1 to 4. High is 6 to 9.');if(!ok())return;
   hit=0;tm=[];
   for(let i=0;i<12;i++){if(!ok())return;const par=Math.random()<.5,n=[1,2,3,4,6,7,8,9][rnd(0,7)],L=par?['Odd','Even']:['Low','High'],right=par?(n%2?0:1):(n<5?0:1);
     fadeIn(el);el.innerHTML=head(5,'Rule switch '+(i+1)+' / 12')+`<p class="pr pr2" style="text-align:center;font-weight:700;color:${par?'var(--c1)':'var(--c2)'};margin:8px 0 0">${par?'Odd or even?':'Low (1–4) or high (6–9)?'}</p><div class="big">${n}</div><div class="opts two">${L.map((t,k)=>`<button data-k="${k}">${t}</button>`).join('')}</div><p class="fbline"></p>`;
@@ -577,7 +578,7 @@ function checkupView(){
     h+=`<section><h2>Your results so far</h2>${all.slice().reverse().map(c=>{const isB=!!c.b;return`<div class="stage" style="margin-top:.6rem"><b>${isB?'Starting point':'Check-in'} · ${niceDate(c.d)}</b>${skillRows(c.skills,isB)}${isB?'':`<p><b>All together, compared with your starting point: ${overallLabel(c,done)}</b></p>`}</div>`}).join('')}
     <p class="note">One answer either way is normal. “Steady” means within the normal ups and downs of any day. Results change with sleep, mood and health, and a short check can vary a lot. This is not a medical test. If you are ever worried about your memory, talk to your doctor.</p></section>`;
     const n=st.checks.length;if(n>=2&&lowerCheck(st.checks[n-1],done)&&lowerCheck(st.checks[n-2],done))h+=`<div class="banner"><h2>A gentle note</h2><p>Scores go up and down with sleep, mood and health. If you are ever worried about your memory, it is a good idea to talk to your doctor.</p></div>`}
-  h+='</div>';$('#app').innerHTML=h;const b=$('#cu');if(b)b.onclick=()=>runCheckup(S.kind,false);const c2=$('#cs');if(c2)c2.onclick=()=>askDlg('Start again?','Your '+pc+' finished section'+(pc===1?' is':'s are')+' saved on this phone. If you start again, they will be removed.','Start again','Keep what I have',()=>runCheckup(S.kind,true))}
+  h+='</div>';$('#app').innerHTML=h;const b=$('#cu');if(b)b.onclick=()=>runCheckup(S.kind,false);const c2=$('#cs');if(c2)c2.onclick=()=>askDlg('Start again?',(pc===1?'Your finished section is saved on this phone. If you start again, it will be removed.':'Your '+pc+' finished sections are saved on this phone. If you start again, they will be removed.'),'Start again','Keep what I have',()=>runCheckup(S.kind,true))}
 const SECTION_LINE={speed:'A shape flashes in the middle. Pick the shape you saw.',memory:'Remember a short shopping list. Then say if an item was on it.',shortmem:'Shapes appear one at a time. Is each the same as the last?',reasoning:'Numbers follow a pattern. Pick the one that comes next.',spatial:'Is the right-hand one just turned round? Or is it a mirror image?',attention:'One character is different. Tap it.',wordfind:'Read the clue. Tap the word that fits.',maths:'Is the answer to each sum right? Tap Yes or No.'};
 /* One question box: the question area on top and a feedback line that always keeps its place. */
 const mkHolder=()=>{const h=document.createElement('div');h.innerHTML='<div class="trialhost"></div><p class="fbline"></p>';return h};
@@ -611,6 +612,7 @@ function checkupFinish(kind,skills){
   setIngame(false);const base=kind==='base';
   $('#app').innerHTML=`<a class="crumb" href="#brain">‹ Brain</a><div class="fin"><h1>${base?'Well done. That is your starting point.':'Well done. Your check-in is saved.'}</h1>
   <p class="sub">✓ Saved on this phone. ${base?'It is only ever compared with you.':'One answer either way is normal.'}</p>
+  <div class="acts"><a class="btn cta" href="#brain">Back to Brain</a><a class="btn" href="#me">See my skills profile</a></div>
   ${skillRows(skills,base)}
   ${base?'':`<p><b>All together, compared with your starting point: ${overallLabel(st.checks[st.checks.length-1],st.base)}</b></p>`}
   <p><b>Your next check-in opens on ${nextCheckText()}.</b> There is no need to do more before then.</p>
@@ -635,15 +637,15 @@ function wordTrail(o,practice){
   const gs=st.games.trail=st.games.trail||{lvl:1,best:0,hist:[]};const away=awayAdjust(gs,dayKey());if(away)save();
   const today=dayKey(),playedToday=gs.hist.some(h=>h.d===today);
   const [word,clue]=trailWord(gs.lvl,practice||playedToday),W=word.length,MAX=6;
-  let guesses=[],hinted=false,over=false,note='';startPlay({m:'mind',id:'trail'});
+  let guesses=[],hinted=false,over=false,note='';startPlay({m:'mind',id:'trail'});document.body.classList.add('trailing');
   const cells=(g,r)=>[...g].map((c,i)=>`<span class="tc t${r[i]}"><b>${c.toUpperCase()}</b><i aria-hidden="true">${r[i]==='r'?'✓':r[i]==='e'?'○':'✗'}</i><span class="sr">${c.toUpperCase()}: ${r[i]==='r'?'right place':r[i]==='e'?'in the word, wrong place':'not in the word'}. </span></span>`).join('');
-  const LEG='✓ right place · ○ wrong place · ✗ not in the word';
+  const LEG=`Guess the word from the clue. You have ${MAX} tries. ✓ right place · ○ wrong place · ✗ not in the word`;
   /* The six rows are always on screen, so the board and the typing box never move. */
   const draw=()=>{
     const rows=Array.from({length:MAX},(_,ri)=>{const g=guesses[ri];
       return g?`<div class="tl">${cells(g,trailFeedback(word,g))}</div>`:`<div class="tl" aria-hidden="true">${Array.from({length:W},()=>`<span class="tc tn${ri===guesses.length?' cur':''}"></span>`).join('')}</div>`}).join('');
     const lg=guesses.length?trailFeedback(word,guesses[guesses.length-1]):null,a=lg?lg.filter(x=>x==='r').length:0,e=lg?lg.filter(x=>x==='e').length:0;
-    o.el.innerHTML=`${away?'<p class="note">Welcome back. We started a bit easier.</p>':''}<div class="prog"><span>Try ${Math.min(guesses.length+1,MAX)} of ${MAX} · ${W} letters</span>${hinted?`<span>Starts with <b>${word[0].toUpperCase()}</b></span>`:'<button type="button" class="link" id="th">Hint</button>'}</div><p class="gq clue tr"><b>${practice||playedToday?'Practice clue':'Clue'}:</b> ${esc(clue)}</p><div class="trail" role="group" aria-label="Your guesses">${rows}</div><span class="sr" role="status">${lg?`Last guess: ${a} in the right place, ${e} in the word but in the wrong place.`:''}</span>
+    o.el.innerHTML=`${away?'<p class="note">Welcome back. We started a bit easier.</p>':''}<div class="prog"><span>Try ${Math.min(guesses.length+1,MAX)} of ${MAX} · ${W} letters</span>${hinted?`<span class="hv">Starts with <b>${word[0].toUpperCase()}</b></span>`:'<button type="button" class="link" id="th">Hint</button>'}</div><p class="gq clue tr"><b>${practice||playedToday?'Practice clue':'Clue'}:</b> ${esc(clue)}</p><div class="trail" role="group" aria-label="Your guesses">${rows}</div><span class="sr" role="status">${lg?`Last guess: ${a} in the right place, ${e} in the word but in the wrong place.`:''}</span>
     <form id="tf" autocomplete="off"><label for="tg" class="sr">Your guess, ${W} letters</label><div class="trow2"><input id="tg" maxlength="${W}" autocapitalize="none" spellcheck="false" inputmode="text" placeholder="Your guess" style="text-transform:uppercase"><button class="pri">Guess</button></div><p class="note" id="tm" role="status">${note||LEG}</p></form>`;
     note='';
     const f=$('#tf');$('#tg').focus({preventScroll:true});
@@ -693,14 +695,14 @@ function speedDrill(o){
     await sleep(ms);if(!alive(o))return;
     o.el.querySelector('.sg').innerHTML=Array.from({length:9},()=>'<div class="mask"></div>').join('');
     await sleep(250);if(!alive(o))return;
-    o.el.innerHTML=frame('Step 1 of 2','Which shape was in the middle?','<div class="opts two"><button data-s="●">● Circle</button><button data-s="◆">◆ Diamond</button></div>');
+    o.el.innerHTML=frame('Step 1 of 2','Which shape?','<div class="opts two"><button data-s="●">● Circle</button><button data-s="◆">◆ Diamond</button></div>');
     const c=await new Promise(r=>o.el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>r(b.dataset.s)));if(!alive(o))return;
     o.el.innerHTML=frame('Step 2 of 2','Where was the star?',grid(k=>k===4?'<div></div>':`<button data-p="${k}" aria-label="Position ${k+1}"></button>`));
     const p=await new Promise(r=>o.el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>r(+b.dataset.p)));if(!alive(o))return;
     const right=c===sh&&p===star;if(right){ok++;ms=Math.max(40,ms*.85)}else ms=Math.min(1000,ms*1.15);
     last=right?'✓ Both right':'✗ Not quite: '+(c!==sh&&p!==star?'shape and star':c!==sh?'check the shape':'check the star');lastOk=right;say(last);
     i++;next()};
-  o.el.innerHTML=`<div class="intro plain"><p>A shape and a star flash for a moment. Name the shape, then tap where the star was.</p><p class="note">${N} rounds, about 4 minutes.</p><div class="acts"><button class="cta" id="b">Begin</button></div>${why('speed')}</div>`;
+  o.el.innerHTML=`<div class="intro plain"><p>A shape and a star flash for a moment. Pick the shape, then tap where the star was.</p><p class="note">${N} rounds, about 2 minutes.</p><div class="acts"><button class="cta" id="b">Begin</button></div>${why('speed')}</div>`;
   quietNow=true;$('#b').onclick=()=>{startPlay({m:'mind',id:'speed'});next()};
 }
 
@@ -889,7 +891,7 @@ function checkBackup(o){
   return''}
 function migrate(o){return o}
 function backupSummary(o){const q=o.progress,days=Object.keys(q.days||{}).length,g=Object.values(q.games||{});const top=g.reduce((a,x)=>Math.max(a,x&&x.lvl||0),0);
-  return`${days} day${days===1?'':'s'} of practice, ${q.log.length} ${q.log.length===1?'activity':'activities'}${top?', highest game level '+top:''}. Saved ${o.exportedAt?niceDate(o.exportedAt.slice(0,10)):''}.`}
+  return`${days} day${days===1?'':'s'} of practice, ${q.log.length} ${q.log.length===1?'activity':'activities'}${top?', highest game level '+top:''}. ${typeof o.exportedAt==='string'&&DATE_RE.test(o.exportedAt.slice(0,10))?'Saved '+niceDate(o.exportedAt.slice(0,10))+'.':''}`}
 async function doBackup(){
   const name=`cerebral-dojo-backup-${dayKey()}.json`,text=JSON.stringify(makeBackup(),null,1);
   const file=new File([text],name,{type:'application/json'});let shared=false;
