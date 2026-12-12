@@ -201,7 +201,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 .banner h2{font-size:1.1rem}
 .okbadge{color:var(--ok);font-weight:700}
 
-#toast{position:fixed;left:50%;bottom:calc(var(--tabbar) + 1rem + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:.6rem 1.1rem;border-radius:99px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
+#toast{position:fixed;left:1rem;right:1rem;width:fit-content;margin:0 auto;bottom:calc(var(--tabbar) + 1rem + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:.6rem 1.1rem;border-radius:99px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9;max-width:calc(100vw - 2rem);text-align:center}
 #toast.show{opacity:1}
 #update{position:fixed;left:1rem;right:1rem;bottom:calc(var(--tabbar) + 1rem + env(safe-area-inset-bottom));z-index:8;max-width:30rem;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:.9rem;padding:.8rem 1rem;display:flex;gap:.7rem;align-items:center;flex-wrap:wrap}
 #update[hidden]{display:none}
@@ -312,7 +312,12 @@ body.playing .stage.playing{margin-top:.5rem}
 .intro.res .count{font-size:2.4rem}
 .savednote{margin:.5rem 0 0}
 .acts .cta.nextb{flex:1 1 100%}
-#app.acting{padding-top:.6rem;padding-bottom:calc(1rem + env(safe-area-inset-bottom))}
+#app.acting{padding-top:.6rem;padding-bottom:calc(var(--tabbar) + 3rem + env(safe-area-inset-bottom))}
+body.no-tabs #app.acting{padding-bottom:calc(3rem + env(safe-area-inset-bottom))}
 body.playing #app.acting{padding-bottom:calc(.8rem + env(safe-area-inset-bottom))}
 .acting .stage.playing{min-height:0}
 body.playing .arena.playing{min-height:calc(100dvh - 5.2rem)}
+
+/* 0.3.1 */
+.mutebtn{margin-left:.2rem}
+@media(max-width:30rem){body.ingame .brand-name{display:none}.stats{font-size:.8rem}}
