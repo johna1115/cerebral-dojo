@@ -24,10 +24,12 @@
 <header class="topbar"><div class="wrap">
   <a class="brand" href="#today" aria-label="Cerebral Dojo, go to Today"><img src="icons/icon-192.png" alt="" width="29" height="29"><span class="brand-name">Cerebral Dojo</span></a>
   <div class="stats">Days in a row <b id="sStreak">0</b></div>
+  <button type="button" class="mutebtn" id="mute" hidden></button>
 </div></header>
 <main class="wrap" id="app" tabindex="-1"><noscript><h1>Cerebral Dojo</h1><p>Please turn on JavaScript to use Cerebral Dojo.</p></noscript></main>
 <nav class="tabbar" aria-label="Main"><ul id="tabs"></ul></nav>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="live" class="sr" role="status" aria-live="polite"></div>
 <div id="update" role="region" aria-label="Update" hidden><span>A new version of Cerebral Dojo is ready.</span><button id="updnow">Update now</button></div>
 <script src="js/content.js"></script>
 <script src="js/app.js"></script>

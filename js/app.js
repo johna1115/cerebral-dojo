@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.2.3';
+const APP_VERSION='0.3.0';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'',                       /* set at launch (Sprint 3), e.g. 'cerebraldojo.example' */
@@ -23,8 +23,8 @@ const LEVEL_NAMES={A1:'Beginner',A2:'Elementary',B1:'Intermediate',B2:'Upper-int
 const SCHEMA=1;
 const blankMe=()=>({onboarded:false,firstDone:false,installDismissed:false,lastBackup:'',firstUse:'',nudgeHide:'',
   profile:{name:'',goals:[],langs:[],work:'other',remind:'09:00',minutes:20},
-  settings:{text:'m',theme:'auto'}});
-const blank=()=>({xp:0,streak:0,last:'',days:{},log:[],box:{es:{},en:{},fr:{}},esLevel:'',frLevel:'',lang:'es',units:{es:0,fr:0},best:{},adj:{span:4,speed:500},habits:{},review:null,tests:{},games:{},wk:null,base:null,checks:[]});
+  settings:{text:'m',theme:'auto',sound:false,buzz:false},soundHint:false});
+const blank=()=>({xp:0,streak:0,last:'',days:{},log:[],box:{es:{},en:{},fr:{}},esLevel:'',frLevel:'',lang:'es',units:{es:0,fr:0},best:{},adj:{span:4,speed:500},habits:{},review:null,tests:{},games:{},wk:null,base:null,checks:[],part:null});
 function load(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
 let me=blankMe(),st=blank(),storageOK=true;
 
@@ -41,8 +41,8 @@ function cleanMe(m,b){
     remind:/^\d{2}:\d{2}$/.test(p.remind)?p.remind:bp.remind,
     minutes:[10,20,30].includes(+p.minutes)?+p.minutes:bp.minutes};
   const se=m.settings&&typeof m.settings==='object'?m.settings:{};
-  out.settings={text:['m','l','xl'].includes(se.text)?se.text:'m',theme:['auto','light','dark'].includes(se.theme)?se.theme:'auto'};
-  ['onboarded','firstDone','installDismissed'].forEach(k=>out[k]=!!m[k]);
+  out.settings={text:['m','l','xl'].includes(se.text)?se.text:'m',theme:['auto','light','dark'].includes(se.theme)?se.theme:'auto',sound:se.sound===true,buzz:se.buzz===true};
+  ['onboarded','firstDone','installDismissed','soundHint'].forEach(k=>out[k]=!!m[k]);
   ['lastBackup','firstUse','nudgeHide'].forEach(k=>out[k]=typeof m[k]==='string'&&DATE_RE.test(m[k])?m[k]:'');
   return out}
 function cleanProgress(q,b){
@@ -55,6 +55,8 @@ function cleanProgress(q,b){
   out.tests={};if(q.tests&&typeof q.tests==='object')Object.keys(q.tests).filter(k=>DATE_RE.test(k)).forEach(k=>{out.tests[k]={done:1}});
   const sk=v=>{const o={};if(v&&typeof v==='object')AREAS.forEach(a=>{const n=+v[a[0]];o[a[0]]=Number.isFinite(n)?Math.max(0,Math.min(100,n)):0});return o};
   out.base=q.base&&typeof q.base==='object'&&typeof q.base.d==='string'&&DATE_RE.test(q.base.d)?{d:q.base.d,skills:sk(q.base.skills)}:null;
+  const skp=v=>{const o={};if(v&&typeof v==='object')AREAS.forEach(a=>{const n=+v[a[0]];if(v[a[0]]!=null&&Number.isFinite(n))o[a[0]]=Math.max(0,Math.min(100,n))});return o};
+  out.part=q.part&&typeof q.part==='object'&&(q.part.kind==='base'||q.part.kind==='month')&&typeof q.part.d==='string'&&DATE_RE.test(q.part.d)?{kind:q.part.kind,d:q.part.d,skills:skp(q.part.skills)}:null;
   out.checks=Array.isArray(q.checks)?q.checks.filter(c=>c&&typeof c.d==='string'&&DATE_RE.test(c.d)).slice(-24).map(c=>({d:c.d,skills:sk(c.skills)})):[];
   out.habits=q.habits&&typeof q.habits==='object'?q.habits:b.habits;
   ['box','best','adj','units'].forEach(k=>{if(q[k]&&typeof q[k]==='object')out[k]=Object.assign({},b[k],q[k])});
@@ -80,7 +82,30 @@ function record(mod,act,score,xp){
 }
 function showStreak(){const n=streakNow();$('#sStreak').textContent=n}
 let toastT=0;
-function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),2200)}
+function toast(t,ms){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),ms||2200)}
+/* ---------- optional sounds and buzz (off by default, never the only signal) ---------- */
+let quietNow=false;
+const SFX=(()=>{let ctx=null;
+  const on=()=>me.settings.sound&&!quietNow;
+  const ac=()=>{if(!ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{ctx=new C()}catch(e){return null}}if(ctx.state==='suspended')ctx.resume().catch(()=>{});return ctx};
+  function tone(f,at,dur,vol,f2){const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+at;o.type='sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.linearRampToValueAtTime(f2,t+dur);
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+dur+.03)}
+  return{tick(){if(on())tone(660,0,.05,.04)},right(){if(on()){tone(523,.06,.1,.06);tone(659,.15,.12,.06)}},wrong(){if(on())tone(240,.06,.22,.05,200)},chime(){if(on())tone(880,0,.18,.035)},test(){tone(660,0,.05,.04)}}})();
+const canBuzz=()=>typeof navigator.vibrate==='function';
+const buzz=()=>{if(me.settings.buzz&&canBuzz()){try{navigator.vibrate(30)}catch(e){}}};
+const cue=ok=>{if(ok)SFX.right();else SFX.wrong();if(!quietNow)buzz()};
+const ICON_SND_ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const ICON_SND_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+function muteUI(){const b=$('#mute');if(!b)return;b.hidden=!document.body.classList.contains('ingame');const on=me.settings.sound;
+  b.innerHTML=on?ICON_SND_ON:ICON_SND_OFF;b.setAttribute('aria-label',on?'Game sounds are on. Tap to turn them off.':'Game sounds are off. Tap to turn them on.')}
+function setIngame(v){document.body.classList.toggle('ingame',!!v);if(!v)$('#app').classList.remove('acting');muteUI()}
+function say(t){const l=$('#live');if(l){l.textContent='';setTimeout(()=>{l.textContent=t},30)}}
+/* Mark + words, shown the moment an answer is tapped (well inside 0.1 s). Right stays about 0.6 s, wrong about 1.5 s with the answer. */
+const FB_RIGHT=600,FB_WRONG=1500;
+const fbText=(ok,msg)=>ok?'✓ Right':'✗ Not quite'+(msg?': '+msg:'');
+function showFb(host,ok,msg,nextTxt){let l=host.querySelector(':scope>.fbline');if(!l){l=document.createElement('p');l.className='fbline';host.appendChild(l)}
+  l.className='fbline '+(ok?'okl':'badl');l.textContent=fbText(ok,msg);cue(ok);say((ok?'Right. ':'Not quite. '+(msg?msg+'. ':''))+(nextTxt||''))}
+function fadeIn(el){el.classList.remove('fadein');void el.offsetWidth;el.classList.add('fadein');SFX.chime()}
 function applySettings(){const r=document.documentElement,s=me.settings;
   if(s.text==='m')delete r.dataset.text;else r.dataset.text=s.text;
   if(s.theme==='auto')delete r.dataset.theme;else r.dataset.theme=s.theme}
@@ -110,7 +135,8 @@ const why=k=>`<details class="why"><summary>Why this helps</summary><p>${WHY[k]}
 const AREAS=[['speed','Speed of seeing','var(--g-speed)'],['memory','Everyday memory','var(--g-memory)'],['shortmem','Short-term memory','var(--g-memory)'],['reasoning','Reasoning','var(--g-problem)'],['spatial','Spatial thinking','var(--g-flex)'],['attention','Attention and focus','var(--g-attention)'],['wordfind','Word finding','var(--g-language)'],['maths','Mental maths','var(--g-problem)']];
 const AREAC=Object.fromEntries(AREAS.map(a=>[a[0],a[2]])),AREAN=Object.fromEntries(AREAS.map(a=>[a[0],a[1]]));
 function yn(el,html,truth,done,q){el.innerHTML=`${html}<p class="gq">${q}</p><div class="yn"><button data-y="0">No</button><button data-y="1">Yes</button></div>`;
-  el.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{el.querySelectorAll('[data-y]').forEach(x=>x.disabled=true);done((b.dataset.y==='1')===truth)})}
+  el.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{el.querySelectorAll('[data-y]').forEach(x=>x.disabled=true);const ok=(b.dataset.y==='1')===truth;
+    el.querySelector(`[data-y="${truth?1:0}"]`).classList.add('right');if(!ok)b.classList.add('wrong');done(ok,undefined,'the answer was '+(truth?'Yes':'No'))})}
 document.addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;const b=document.querySelector(`.yn [data-y="${e.key==='ArrowRight'?1:0}"]:not(:disabled)`);if(b){e.preventDefault();b.click()}});
 const PAIRS=[['O','Q'],['E','F'],['b','d'],['p','q'],['M','N'],['6','9'],['C','G'],['8','B'],['V','Y'],['m','n'],['3','8'],['R','P']];
 function mkSum(l){let a,b,x,t,c;
@@ -127,40 +153,40 @@ const FIND=[[
 ['a person who fixes water pipes','plumber'],['a book of maps','atlas'],['a shop that sells medicine','pharmacy'],['a long seat for several people','bench'],['a cloth you dry dishes with','towel'],['a person who cuts hair','barber'],['a room under a house','cellar'],['a thin, crunchy slice of potato sold in a bag','crisp'],['it measures how heavy you are','scales'],['a small boat with oars','rowboat']],[
 ['a person who writes a book','author'],['a feeling of great happiness','delight'],['to move slowly and quietly','creep'],['a large, unfriendly crowd','mob'],['a short, funny story','anecdote'],['someone who gives money to a good cause','donor'],['a quarrel that goes on for years','feud'],['tidy and well organised','orderly'],['a promise to do something','pledge'],['to make something clear','clarify']]];
 const GAMES=[
-{id:'snap',t:'Snap Match',area:'shortmem',icon:'◆',secs:45,d:'Does this shape match the one before? Answer as fast as you can.',how:'A shape appears. For each new shape, answer: is it the same as the previous one? From level 6, compare with the shape two before it. On a keyboard use ← No and → Yes.',
+{id:'snap',t:'Snap Match',area:'shortmem',icon:'◆',secs:45,d:'Does this shape match the one before? Answer as fast as you can.',how:'Is each shape the same as the one before? Tap Yes or No. Later you compare with two shapes back.',
  trial(el,lvl,S,done){const sh=['●','▲','■','◆','★','✚','♥','♣'].slice(0,Math.min(8,2+lvl)),back=lvl>=6?2:1;S.h=S.h||[];
   let x;if(S.h.length>=back&&Math.random()<.45)x=S.h[S.h.length-back];else{do{x=sh[rnd(0,sh.length-1)]}while(S.h.length>=back&&x===S.h[S.h.length-back])}
   if(S.h.length<back){S.h.push(x);el.innerHTML=`<div class="sym">${x}</div><p class="gq">Remember this one</p>`;setTimeout(()=>done(null),900);return}
   const truth=x===S.h[S.h.length-back];S.h.push(x);yn(el,`<div class="sym pop">${x}</div>`,truth,done,back===1?'Same as the previous shape?':'Same as the shape two before?')}},
-{id:'tiles',t:'Tile Recall',area:'shortmem',icon:'▦',secs:75,d:'Tiles light up for a moment. Tap them all back. The board grows as you succeed.',how:'Watch which tiles light up, then tap the same tiles. Get them all and the next board has one more tile; miss and it has one fewer.',
+{id:'tiles',t:'Tile Recall',area:'shortmem',icon:'▦',secs:75,d:'Tiles light up for a moment. Tap them all back. The board grows as you succeed.',how:'Watch which tiles light up, then tap them. Get them all and the board grows.',
  trial(el,lvl,S,done){S.k=S.k||Math.min(12,2+lvl);const k=S.k,g=k<=4?3:k<=7?4:k<=11?5:6,cells=shuffle([...Array(g*g).keys()]).slice(0,k);
   el.innerHTML=`<p class="gq">Remember ${k} tiles</p><div class="tgrid" style="grid-template-columns:repeat(${g},minmax(0,1fr))">${Array.from({length:g*g},(_,i)=>`<button data-i="${i}" class="${cells.includes(i)?'lit':''}" disabled aria-label="Tile ${i+1}"></button>`).join('')}</div>`;
   setTimeout(()=>{if(!el.isConnected)return;el.querySelector('.gq').textContent='Tap the tiles';const bs=el.querySelectorAll('[data-i]');bs.forEach(b=>{b.classList.remove('lit');b.disabled=false});let got=0;
    bs.forEach(b=>b.onclick=()=>{const i=+b.dataset.i;b.disabled=true;
-    if(cells.includes(i)){b.classList.add('lit');if(++got===k){S.k=Math.min(16,k+1);setTimeout(()=>done(true,k*5),250)}}
-    else{b.classList.add('miss');bs.forEach(x=>{x.disabled=true;if(cells.includes(+x.dataset.i))x.classList.add('lit')});S.k=Math.max(2,k-1);setTimeout(()=>done(false),800)}})},900+k*120)}},
-{id:'crowd',t:'Odd One Out',area:'attention',icon:'◎',secs:45,d:'Find the one character that’s different in a crowd of look-alikes.',how:'A grid of near-identical characters appears. Tap the one that is different. Grids get bigger as you improve.',
+    if(cells.includes(i)){b.classList.add('lit');if(++got===k){S.k=Math.min(16,k+1);done(true,k*5)}}
+    else{b.classList.add('miss');bs.forEach(x=>{x.disabled=true;if(cells.includes(+x.dataset.i))x.classList.add('lit')});S.k=Math.max(2,k-1);done(false,undefined,'the tiles that lit up are shown')}})},900+k*120)}},
+{id:'crowd',t:'Odd One Out',area:'attention',icon:'◎',secs:45,d:'Find the one character that’s different in a crowd of look-alikes.',how:'Tap the one character that is different. The grids get bigger as you improve.',
  trial(el,lvl,S,done){const g=Math.min(6,3+Math.ceil(lvl/2)),p=shuffle(PAIRS[rnd(0,PAIRS.length-1)]),odd=rnd(0,g*g-1);
   el.innerHTML=`<p class="gq">Tap the odd one</p><div class="tgrid crowd" style="grid-template-columns:repeat(${g},minmax(0,1fr))">${Array.from({length:g*g},(_,i)=>`<button data-i="${i}">${i===odd?p[1]:p[0]}</button>`).join('')}</div>`;
-  el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const r=+b.dataset.i===odd;if(!r){b.classList.add('miss');el.querySelector(`[data-i="${odd}"]`).classList.add('lit')}else b.classList.add('hit');el.querySelectorAll('[data-i]').forEach(x=>x.disabled=true);setTimeout(()=>done(r,10+g),r?0:500)})}},
-{id:'flip',t:'Rule Flip',area:'attention',icon:'⇅',secs:45,d:'Top half: is the number even? Bottom half: is the letter a vowel?',how:'A number-letter pair lands in the top or bottom half. Top: is the number even? Bottom: is the letter a vowel? The rule depends on where it lands.',
+  el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const r=+b.dataset.i===odd;if(!r){b.classList.add('miss');el.querySelector(`[data-i="${odd}"]`).classList.add('hit')}else b.classList.add('hit');el.querySelectorAll('[data-i]').forEach(x=>x.disabled=true);done(r,10+g,'the odd one is marked ✓')})}},
+{id:'flip',t:'Rule Flip',area:'attention',icon:'⇅',secs:45,d:'Top half: is the number even? Bottom half: is the letter a vowel?',how:'Top half: is the number even? Bottom half: is the letter a vowel?',
  trial(el,lvl,S,done){const top=Math.random()<.5,n=rnd(1,9),v=Math.random()<.5,l=v?'AEIOU'[rnd(0,4)]:'BGKMPRST'[rnd(0,7)],card=lvl>=4&&Math.random()<.5?l+n:n+l;
   yn(el,`<div class="halves"><div class="${top?'on':''}"><small>Number even?</small><b>${top?card:''}</b></div><div class="${top?'':'on'}"><small>Letter a vowel?</small><b>${top?'':card}</b></div></div>`,top?n%2===0:v,done,top?'Is the number even?':'Is the letter a vowel?')}},
-{id:'sums',t:'Quick Sums',area:'maths',icon:'±',secs:45,d:'Is the answer to each sum right? Answer quickly. The sums get harder as you improve.',how:'A sum appears with an answer. Is the answer right? Sums move from adding and taking away to times tables, then mixed sums like 4 + 3 × 2.',
+{id:'sums',t:'Quick Sums',area:'maths',icon:'±',secs:45,d:'Is the answer to each sum right? Answer quickly. The sums get harder as you improve.',how:'Is the answer to each sum right? Tap Yes or No.',
  trial(el,lvl,S,done){const q=mkSum(lvl),tr=Math.random()<.5;let sh=q.c;if(!tr){const d=[-10,-2,-1,1,2,10][rnd(0,5)];sh=q.c+d<0?q.c+Math.abs(d):q.c+d}
   yn(el,`<div class="sym" style="font-size:clamp(1.7rem,9vw,2.6rem)">${q.t} = ${sh}</div>`,sh===q.c,done,'Is the answer right?')}},
-{id:'turn',t:'Turn Around',area:'spatial',icon:'↻',secs:45,d:'Is the right-hand letter or number the same one turned round, or a mirror image?',how:'Compare the two. If the right one is the left one just turned round, answer Yes. If it is flipped like a mirror image, answer No.',
+{id:'turn',t:'Turn Around',area:'spatial',icon:'↻',secs:45,d:'Is the right-hand letter or number the same one turned round, or a mirror image?',how:'Is the right-hand one just turned round, or a mirror image? Yes means turned round.',
  trial(el,lvl,S,done){const gl='FRGJPL47Qe2'[rnd(0,10)],step=lvl<=2?90:lvl<=5?45:30,ang=rnd(1,360/step-1)*step,mir=Math.random()<.5;
   yn(el,`<div class="turn"><span>${gl}</span><span style="transform:rotate(${ang}deg) scaleX(${mir?-1:1})">${gl}</span></div>`,!mir,done,'Same one, just turned round?')}},
-{id:'words',t:'Word Match',area:'wordfind',icon:'Aa',secs:45,d:'Does the word match the meaning? Mixes advanced English with words from your language lessons.',how:'A word and a meaning appear. Answer Yes if they match. English words are advanced vocabulary; language words come from the units you have unlocked.',
+{id:'words',t:'Word Match',area:'wordfind',icon:'Aa',secs:45,d:'Does the word match the meaning? Mixes advanced English with words from your language lessons.',how:'Does the word match its meaning? Tap Yes or No.',
  trial(el,lvl,S,done){const b=wordBank(),it=b[rnd(0,b.length-1)],tr=Math.random()<.5,same=b.filter(x=>x[2]===it[2]&&x[1]!==it[1]),m=tr||!same.length?it[1]:same[rnd(0,same.length-1)][1];
   yn(el,`<div class="wpair"><small>${esc(it[2])}</small><b${it[3]?` lang="${it[3]}"`:''}>${esc(it[0])}</b><span>${esc(m)}</span></div>`,m===it[1],done,'Does it mean this?')}},
-{id:'shop',t:'Shopping List',area:'memory',icon:'🛒',secs:75,d:'Remember a short list, then say whether an item was on it.',how:'A short shopping list appears for a few seconds, then disappears. After a short pause you are asked about one item: was it on the list? Lists get longer as you improve.',
+{id:'shop',t:'Shopping List',area:'memory',icon:'🛒',secs:75,d:'Remember a short list, then say whether an item was on it.',how:'A short list appears, then is hidden. Was the item on it? Tap Yes or No.',
  trial(el,lvl,S,done){const pool=['bread','milk','eggs','apples','soap','tea','rice','butter','stamps','batteries','candles','soup','cheese','coffee','carrots','towels','honey','flour','onions','pasta','fish','jam','oranges','salt'];
   const k=Math.min(8,2+Math.ceil(lvl*.7)),L=shuffle(pool).slice(0,k),rest=pool.filter(x=>!L.includes(x)),truth=Math.random()<.5,q=truth?L[rnd(0,k-1)]:rest[rnd(0,rest.length-1)];
   el.innerHTML=`<p class="gq">Remember this list</p><ul class="shop">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`;
   setTimeout(()=>{el.innerHTML='<p class="gq">Wait a moment…</p>';setTimeout(()=>{yn(el,`<div class="sym" style="font-size:clamp(2rem,10vw,3rem)">${q}</div>`,truth,done,'Was it on the list?')},1500)},Math.max(2200,k*750))}},
-{id:'next',t:'What Comes Next',area:'reasoning',icon:'…?',secs:60,d:'Find the pattern and pick the number that comes next.',how:'A row of numbers follows a pattern. Pick the number that comes next. Patterns get trickier as you improve.',
+{id:'next',t:'What Comes Next',area:'reasoning',icon:'…?',secs:60,d:'Find the pattern and pick the number that comes next.',how:'Find the pattern, then tap the number that comes next.',
  trial(el,lvl,S,done){let a=rnd(1,9),seq=[],ans;const step=rnd(2,4+Math.floor(lvl/2));
   if(lvl<=2){seq=[0,1,2,3].map(i=>a+i*step);ans=a+4*step}
   else if(lvl<=4){const r=rnd(2,3);seq=[0,1,2,3].map(i=>a*Math.pow(r,i));ans=a*Math.pow(r,4)}
@@ -170,29 +196,32 @@ const GAMES=[
   const opts=new Set([ans]);while(opts.size<4){const d=[-3,-2,-1,1,2,3,4][rnd(0,6)]*Math.max(1,Math.floor(step/2));const v=ans+d;if(v>0&&v!==ans)opts.add(v)}
   const o=shuffle([...opts]);
   el.innerHTML=`<div class="sym" style="font-size:clamp(1.6rem,8vw,2.4rem)">${seq.join(', ')}, ?</div><p class="gq">What comes next?</p><div class="opts" style="width:100%;max-width:24rem">${o.map(v=>`<button data-v="${v}">${v}</button>`).join('')}</div>`;
-  el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const ok=+b.dataset.v===ans;el.querySelectorAll('[data-v]').forEach(x=>{x.disabled=true;if(+x.dataset.v===ans)x.classList.add('right')});if(!ok)b.classList.add('wrong');done(ok,12)})}},
-{id:'find',t:'Word Finding',area:'wordfind',icon:'W?',secs:60,d:'Read a description and pick the word it describes.',how:'A short description appears, such as “a place where books are kept”. Pick the word it describes. Later levels use less common words.',
+  el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const ok=+b.dataset.v===ans;el.querySelectorAll('[data-v]').forEach(x=>{x.disabled=true;if(+x.dataset.v===ans)x.classList.add('right')});if(!ok)b.classList.add('wrong');done(ok,12,'the answer was '+ans)})}},
+{id:'find',t:'Word Finding',area:'wordfind',icon:'W?',secs:60,d:'Read a description and pick the word it describes.',how:'Read the description and tap the word it describes.',
  trial(el,lvl,S,done){const T=lvl<=3?FIND[0]:lvl<=7?FIND[1]:FIND[2],it=T[rnd(0,T.length-1)],pool=[...FIND[0],...FIND[1],...FIND[2]].map(x=>x[1]).filter(w=>w!==it[1]);
   const o=shuffle([it[1],...shuffle(pool).slice(0,3)]);
   el.innerHTML=`<p class="gq" style="max-width:22rem">${esc(it[0])}</p><div class="opts" style="width:100%;max-width:24rem">${o.map(w=>`<button data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
-  el.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const ok=b.dataset.w===it[1];el.querySelectorAll('[data-w]').forEach(x=>{x.disabled=true;if(x.dataset.w===it[1])x.classList.add('right')});if(!ok)b.classList.add('wrong');done(ok,12)})}}];
+  el.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const ok=b.dataset.w===it[1];el.querySelectorAll('[data-w]').forEach(x=>{x.disabled=true;if(x.dataset.w===it[1])x.classList.add('right')});if(!ok)b.classList.add('wrong');done(ok,12,'the answer was '+it[1])})}}];
 function playGame(o,G){
   const gs=st.games[G.id]=st.games[G.id]||{lvl:1,best:0,hist:[]};const wasAway=awayAdjust(gs,dayKey());if(wasAway)save();
-  o.el.innerHTML=`<div class="arena" style="--gc:${AREAC[G.area]}"><div class="intro"><div class="gicon" aria-hidden="true">${G.icon}</div><h2>${G.t}</h2><p>${G.how}</p><p class="gmeta">${AREAN[G.area]} · Level ${gs.lvl}${gs.best?' · Best '+gs.best:''} · ${G.secs} seconds</p>${wasAway?'<p class="gmeta">Welcome back. We started a bit easier.</p>':''}<button class="gbtn" id="pl">Play</button></div></div>`;
+  /* Intro: the game name is shown once (in the panel heading above), then a short how-to and Play, all in the first view. */
+  o.el.innerHTML=`<div class="arena" style="--gc:${AREAC[G.area]}"><div class="intro slim"><p>${G.how}</p><p class="gmeta">Level ${gs.lvl}${gs.best?' · Best '+gs.best:''} · ${G.secs} seconds</p>${wasAway?'<p class="gmeta">Welcome back. We started a bit easier.</p>':''}<button class="gbtn" id="pl">Play</button></div></div>`;
+  if(!me.soundHint){me.soundHint=true;saveMe();toast('Want soft sounds? You can switch them on with the speaker button, top right.',5000)}
   $('#pl').onclick=async()=>{const ar=o.el.querySelector('.arena');
-    ar.classList.add('playing');startPlay({m:'mind',id:G.id});ar.scrollIntoView({block:'start'});for(const c of[3,2,1]){if(!alive(o))return;ar.innerHTML=`<div class="intro"><div class="count">${c}</div></div>`;await sleep(650)}
+    ar.classList.add('playing');startPlay({m:'mind',id:G.id});ar.scrollIntoView({block:'start'});for(const c of[3,2,1]){if(!alive(o))return;ar.innerHTML=`<div class="intro"><div class="count" role="status">${c}</div></div>`;await sleep(650)}
     if(!alive(o))return;
-    ar.innerHTML=`<div class="hud"><span>Score <b id="gsc">0</b></span><span class="mult" id="gm">Bonus ×1</span><span><span class="sr">Seconds left </span><span id="gt">${G.secs}</span></span></div><div class="tbar"><i id="gtb"></i></div><div class="gfb" id="gfb" aria-live="polite"></div><div class="play" id="pa"></div>`;ar.scrollIntoView({block:'start'});
+    ar.innerHTML=`<div class="hud"><span>Score <b id="gsc">0</b></span><span class="mult" id="gm">Bonus ×1</span><span><span class="sr">Seconds left </span><span id="gt">${G.secs}</span></span></div><div class="tbar"><i id="gtb"></i></div><div class="gfb" id="gfb" aria-live="polite">Question 1</div><div class="play" id="pa"></div>`;ar.scrollIntoView({block:'start'});
     let score=0,streak=0,mult=1,n=0,right=0,over=false;const S={},t0=performance.now(),T=G.secs*1000,pa=$('#pa');
     const iv=setInterval(()=>{if(!alive(o)){clearInterval(iv);over=true;return}const left=T-(performance.now()-t0);$('#gtb').style.width=Math.max(0,left/T*100)+'%';$('#gt').textContent=Math.max(0,Math.ceil(left/1000));if(left<=0){clearInterval(iv);end()}},100);
-    const next=()=>{if(over||!alive(o))return;G.trial(pa,gs.lvl,S,(ok,pts)=>{if(over)return;if(ok==null){next();return}
+    const next=()=>{if(over||!alive(o))return;$('#gfb').textContent='Question '+(n+1);fadeIn(pa);G.trial(pa,gs.lvl,S,(ok,pts,msg)=>{if(over)return;if(ok==null){next();return}
       n++;if(ok){right++;streak++;mult=Math.min(5,1+Math.floor(streak/3));score+=Math.round((pts||10)*mult*(1+(gs.lvl-1)*.1))}else{streak=0;mult=1}
-      $('#gsc').textContent=score;$('#gm').textContent='Bonus ×'+mult;pa.classList.remove('fok','fbad');void pa.offsetWidth;pa.classList.add(ok?'fok':'fbad');$('#gfb').textContent=ok?'✓ Right':'✗ Not quite';setTimeout(next,ok?120:450)})};
-    const end=()=>{if(over)return;over=true;if(!alive(o))return;endPlay();const acc=n?right/n:0,nb=score>gs.best,old=gs.lvl;if(nb)gs.best=score;
+      $('#gsc').textContent=score;$('#gm').textContent='Bonus ×'+mult;pa.classList.remove('fok','fbad');void pa.offsetWidth;pa.classList.add(ok?'fok':'fbad');
+      $('#gfb').textContent=fbText(ok,msg);cue(ok);setTimeout(next,ok?FB_RIGHT:FB_WRONG)})};
+    const end=()=>{if(over)return;over=true;if(!alive(o))return;endPlay();ar.classList.remove('playing');const acc=n?right/n:0,nb=score>gs.best,old=gs.lvl;if(nb)gs.best=score;
       const dl=applyLevel(gs,acc,n,dayKey());
       gs.hist.push({d:dayKey(),score,acc:+acc.toFixed(2),lvl:old});gs.hist=gs.hist.slice(-20);const stars=acc>=.9?3:acc>=.75?2:acc>=.5?1:0;
-      ar.innerHTML=`<div class="intro"><div class="stars" aria-label="${stars} of 3 stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><div class="count">${score}</div><p>${nb?'New personal best. ':''}${right} of ${n} right.</p><p class="gmeta">${levelNote(gs,dl)}</p></div>`;
-      finish(o,score,10+Math.round(acc*15),nb?'New best score.':'Game complete.')};
+      ar.innerHTML=`<div class="intro res"><div class="rrow"><div class="stars" role="img" aria-label="${stars} of 3 stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><div class="count"><span class="sr">Score </span>${score}</div></div><p><b>✓ Finished. ${nb?'New personal best. ':''}${right} of ${n} right.</b></p><p class="gmeta">${levelNote(gs,dl)}</p></div>`;
+      finish(o,score,10+Math.round(acc*15),'')};
     next()}}
 /* ---------- level rule (MG-09, approved Dec 11) ---------- */
 const dayDiff=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);
@@ -234,16 +263,13 @@ function workout(o){const ids=workoutIds(),wk=st.wk,nx=ids.find(id=>!wk.done.inc
     o.el.insertAdjacentHTML('beforeend',`<div class="tip"><b>Workout complete. See you tomorrow.</b></div><div class="acts"><a class="btn pri" href="#brain">See my progress</a><a class="btn" href="#today">Back to today</a></div>`);return}
   o.el.insertAdjacentHTML('beforeend',`<button class="gbtn solid" id="wn">${wk.done.length?'Next':'Start'}: ${esc(actName('mind',nx))}</button>`);
   $('#wn').onclick=()=>{const a=MODS.mind.acts.find(x=>x.id===nx);a.run({el:o.el,m:'mind',id:nx,tok:o.tok,onDone:()=>{if(!wk.done.includes(nx))wk.done.push(nx);save();workout(o)}})}}
-function arcadeHTML(){const ids=workoutIds(),wk=st.wk,dn=wk.done.length,ai=AREAS.map(a=>areaIdx(a[0])),pl=ai.filter(x=>x!=null),ov=pl.length?Math.round(avg(pl)):null;
+function arcadeHTML(){const ids=workoutIds(),wk=st.wk,dn=wk.done.length;
   return`<div id="list"><div class="wkc"><div class="k">Daily workout · about 6 minutes</div><h2>${dn>=3?'Done for today':dn?dn+' of 3 games played':'Today’s 3 games'}</h2>
-   <div class="chips">${ids.map(id=>{const a=MODS.mind.acts.find(x=>x.id===id);return`<span class="chip" style="background:${AREAC[a.area]}">${wk.done.includes(id)?'✓ ':''}${esc(a.t)}</span>`}).join('')}</div>
-   <button class="gbtn" data-a="workout">${dn>=3?'Review workout':dn?'Continue workout':'Start workout'}</button></div>
-  <div class="banner" style="margin-top:1rem"><h2>${!st.base?'Take your starting point':checkupState().kind==='month'?'Your monthly check-in is ready':'Your starting point and check-ins'}</h2><p>${!st.base?'About 10 minutes. It shows where you begin, so you can follow your own progress.':checkupState().kind==='month'?'About 5 minutes.':'See how you are doing compared with your own starting point.'}</p><div class="acts"><a class="btn cta" href="#checkup">${!st.base?'Start':checkupState().kind==='month'?'Start the check-in':'See my results'}</a></div></div>
-  <div class="acts" style="margin-top:1rem"><a class="btn" href="#check">Daily warm-up</a><span class="note">Six short tests to get your mind going. Not scored against anything.</span></div>
-  <section><div class="hd"><h2>Skills profile</h2><span class="note">Overall ${ov??'–'} (compared with you, not others)</span></div>
-   ${AREAS.map(([k,n,c],i)=>`<div style="margin:.7rem 0"><div class="prog"><span style="color:var(--ink);font-weight:700">${n}</span><span>${ai[i]??'Not played yet'}</span></div><div class="meter" role="img" aria-label="${n}: ${ai[i]??'not played yet'}"><i style="width:${ai[i]||0}%;background:${c}"></i></div></div>`).join('')}
-   <p class="note">Each bar shows how you’re doing in that area, from your game level and recent answers. It only ever compares you with yourself.</p></section>
-  <section><h2>All games</h2><div class="grid">${MODS.mind.acts.filter(a=>a.area).map(a=>{const g=st.games[a.id];return`<div class="gcard"><div class="top" style="background:${AREAC[a.area]}" aria-hidden="true">${a.icon}</div><div class="body"><span class="note">${AREAN[a.area]}${g?' · Level '+g.lvl:''}</span><h3>${a.t}</h3><p>${a.d}</p>${g&&g.best?`<span class="note">Best ${g.best}</span>`:a.id==='speed'&&st.best.speed?`<span class="note">Fastest flash ${secs(st.best.speed)} seconds</span>`:''}<button class="go pri" data-a="${a.id}" aria-label="Play ${esc(a.t)}">Play</button></div></div>`}).join('')}</div></section></div>`}
+   <button class="gbtn" data-a="workout">${dn>=3?'Review workout':dn?'Continue workout':'Start workout'}</button>
+   <div class="chips">${ids.map(id=>{const a=MODS.mind.acts.find(x=>x.id===id);return`<span class="chip" style="background:${AREAC[a.area]}">${wk.done.includes(id)?'✓ ':''}${esc(a.t)}</span>`}).join('')}</div></div>
+  <p class="linkrow"><a href="#check">Daily warm-up</a> · <a href="#checkup">${startLabel()}</a></p>
+  <section style="margin-top:1.2rem"><h2>All games</h2><div class="plan" style="margin-top:.6rem">${MODS.mind.acts.filter(a=>a.area).map(a=>{const g=st.games[a.id];return`<div class="row"><span class="ico" style="background:${AREAC[a.area]}" aria-hidden="true">${a.icon}</span><div><div class="k">${AREAN[a.area]}${g?' · Level '+g.lvl:''}</div><div class="t">${a.t}</div></div><button class="pri" data-a="${a.id}" aria-label="Play ${esc(a.t)}">Play</button></div>`}).join('')}</div></section>
+  <p class="note" style="margin-top:1.2rem">Your skills profile is on <a href="#me">Me</a>.</p>${why('mind')}</div>`}
 
 /* ---------- modules ---------- */
 const coachVisible=c=>c[5]==='all'||c[5]===P().work;
@@ -281,15 +307,15 @@ const ICONS={
  me:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'};
 const MOD_ICON={mind:ICONS.brain,es:ICONS.learn,en:ICONS.learn,coach:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>'};
 const TABS=[['today','Today'],['brain','Brain'],['learn','Learn'],['me','Me']];
-const TAB_OF={today:'today',check:'brain',checkup:'brain',mind:'brain',brain:'brain',learn:'learn',es:'learn',en:'learn',coach:'learn',me:'me',settings:'me',install:'me',backup:'me'};
-const TITLES={today:'Today',check:'Daily warm-up',checkup:'Starting point and check-ins',mind:'Brain games',brain:'Brain games',learn:'Learn',es:'Languages',en:'Advanced English',coach:'Speaking practice',me:'Me',settings:'Settings',backup:'Keep my progress safe',install:'Install on your phone',welcome:'Welcome'};
+const TAB_OF={today:'today',check:'brain',checkup:'brain',mind:'brain',brain:'brain',learn:'learn',es:'learn',en:'learn',coach:'learn',me:'me',settings:'me','settings-text':'me','settings-remind':'me',about:'me',install:'me',backup:'me'};
+const TITLES={today:'Today',check:'Daily warm-up',checkup:'Starting point and check-ins',mind:'Brain games',brain:'Brain games',learn:'Learn',es:'Languages',en:'Advanced English',coach:'Speaking practice',me:'Me',settings:'Settings','settings-text':'Settings','settings-remind':'Settings',about:'About',backup:'Keep my progress safe',install:'Install on your phone',welcome:'Welcome'};
 function nav(tab){$('#tabs').innerHTML=TABS.map(([k,t])=>`<li><a href="#${k}"${tab===k?' aria-current="page"':''}>${ICONS[k]}<span>${t}</span></a></li>`).join('')}
-function route(){run++;$('#toast').classList.remove('show');if(booted&&isPlaying())endPlay();const v=(location.hash||'#today').slice(1);
+function route(){run++;quietNow=false;$('#toast').classList.remove('show');setIngame(false);$('#app').classList.remove('acting');if(booted&&isPlaying())endPlay();const v=(location.hash||'#today').slice(1);
   if(!me.onboarded&&v!=='install'){document.body.classList.add('no-tabs');onboarding();return}
   document.body.classList.remove('no-tabs');
   const tab=TAB_OF[v]||'today';nav(tab);
   if(v==='mind'||v==='brain')modView('mind');else if(MODS[v])modView(v);else if(v==='check')checkView();else if(v==='checkup')checkupView();
-  else if(v==='learn')learnView();else if(v==='me')meView();else if(v==='settings')settingsView();else if(v==='backup')backupView();else if(v==='install')installView();else home();
+  else if(v==='learn')learnView();else if(v==='me')meView();else if(v==='settings'||v==='settings-text'||v==='settings-remind')settingsView(v);else if(v==='about')aboutView();else if(v==='backup')backupView();else if(v==='install')installView();else home();
   document.title=(TITLES[v]||'Today')+' · Cerebral Dojo';
   window.scrollTo(0,0);focusHeading()}
 function focusHeading(){if(!booted)return;const h=$('#app h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
@@ -309,34 +335,50 @@ function ruleReview(){
   const plan={};WD.forEach((d,k)=>{plan[d]=desks.map(m=>{const a=MODS[m].acts.filter(shown);return(m==='mind'&&k%2?a[0]:a[(k+desks.indexOf(m))%a.length]).id})});
   return{summary:`${w.length} session${w.length===1?'':'s'} in the last 7 days. ${m2n(low)} had the least practice, so it comes first more often this week. A little of everything is the aim.`,focus:'A short session each day, a bit of every area, and Quick look every other day.',plan,habits:`Brisk activity ${weekCount('aer')} of 4 days and strength ${weekCount('str')} of 2 this week.`,at:dayKey(),auto:true}}
 const m2n=m=>m==='es'?esTitle():MODS[m].n;
+/* A starting point or check-in that was stopped part-way keeps its finished sections (st.part). */
+function partCount(){const p=st.part;if(!p||dayDiff(p.d,dayKey())>7)return 0;const k=checkupState().kind;if(k==='wait'||p.kind!==k)return 0;return Object.keys(p.skills).length}
+const startLabel=()=>{const k=checkupState().kind;return partCount()?'Continue your starting point':k==='base'?'Take your starting point (about 10 minutes)':k==='month'?'Your monthly check-in is ready':'Starting point and check-ins'};
 function home(){
-  const d=dayKey(),td=st.days[d]||{},desks=myDesks(),withCheck=hasGoal('brain')||!P().goals.length,total=desks.length+(withCheck?1:0),done=desks.filter(m=>td[m]).length+(withCheck&&st.tests[d]?1:0),nm=P().name.trim();
+  const d=dayKey(),td=st.days[d]||{},desks=myDesks(),withCheck=hasGoal('brain')||!P().goals.length,nm=P().name.trim();
+  const items=[];
+  if(withCheck)items.push({label:'Daily warm-up · 5 minutes',t:st.tests[d]?'Done for today. Nice work':'Six quick tests to get going',done:!!st.tests[d],href:'#check',ico:'c0',icon:ICONS.today});
+  desks.forEach(m=>{const a=suggest(m);items.push({label:m2n(m),t:a.t,done:!!td[m],go:m+'|'+a.id,ico:MODS[m].c,icon:MOD_ICON[m]})});
+  const total=items.length,nDone=items.filter(x=>x.done).length,todo=items.filter(x=>!x.done);
   const showInstall=me.firstDone&&!me.installDismissed&&!isStandalone();
   const active=Array.from({length:28},(_,k)=>{const x=st.days[dayKey(27-k)];return x?Object.values(x).reduce((a,b)=>a+b,0):0});
+  const r=getResume(),pc=partCount(),ck=checkupState().kind;
+  const act=x=>x.href?`<a class="btn gbtn" href="${x.href}" aria-label="Start ${esc(x.label)}">Start</a>`:`<button class="gbtn" data-go="${x.go}" aria-label="Start ${esc(x.t)}">Start</button>`;
+  let main,rest=todo;
+  if(pc&&!isPlaying())main=`<div class="maincard" id="partb"><div class="k">${ck==='base'?'Your starting point':'Your monthly check-in'}</div><div class="t">${pc} of 8 sections done and saved</div><button class="gbtn" id="partc">Continue where I was</button></div>`;
+  else if(r&&!isPlaying()&&!(r.checkup&&pc))main=`<div class="maincard" id="resume"><div class="k">Pick up where you left off?</div><div class="t">You were in the middle of ${r.checkup?'your starting point':r.check?'the daily warm-up':esc((findAct(r.id)||{a:{t:'a game'}}).a.t)}.</div><p>It will start again from the beginning.</p><div class="acts"><button class="gbtn" id="rsc">Continue</button><button class="gbtn" id="rsf">Start fresh</button></div></div>`;
+  else if(todo.length){const x=todo[0];rest=todo.slice(1);main=`<div class="maincard"><div class="k">${esc(x.label)}</div><div class="t">${esc(x.t)}</div>${act(x)}</div>`}
+  else main=`<div class="maincard"><div class="t">All done for today</div><p>Nice work. See you tomorrow.</p><a class="btn gbtn" href="#brain">Play a brain game</a></div>`;
+  const row=x=>`<div class="row"><span class="ico ${x.ico}" aria-hidden="true">${x.icon}</span><div><div class="k">${esc(x.label)}</div><div class="t">${esc(x.t)}</div></div>${x.done?`<span class="done">✓ Done</span>`:x.href?`<a class="btn cta" href="${x.href}" aria-label="Start ${esc(x.label)}">Start</a>`:`<button class="pri" data-go="${x.go}" aria-label="Start ${esc(x.t)}">Start</button>`}</div>`;
+  const small=rest.slice(0,2),later=rest.slice(2),doneItems=items.filter(x=>x.done);
   $('#app').innerHTML=`<h1>${nm?'Hello, '+esc(nm):'Today'}</h1>
-  <p class="sub">${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})} · ${done} of ${total} done today. One activity from each area takes about ${P().minutes} minutes.</p>
-  ${(()=>{const r=getResume();return r&&!isPlaying()?`<div class="banner" id="resume"><h2>Pick up where you left off?</h2><p>You were in the middle of ${r.checkup?'your starting point':r.check?'the daily warm-up':esc((findAct(r.id)||{a:{t:'a game'}}).a.t)}. It will start again from the beginning.</p><div class="acts"><button class="pri" id="rsc">Continue</button><button id="rsf">Start fresh</button></div></div>`:''})()}
-  ${(()=>{const n=nudgeFor();return n?`<div class="banner" id="nudge"><h2>This week, try something new: ${esc(n.it[0])}</h2><p>${esc(n.it[1])} Learning new things keeps your mind adapting at any age.</p><div class="acts"><a class="btn cta" href="${n.it[2]}">Try it</a><button id="nudgex">Not now</button></div></div>`:''})()}
-  ${(()=>{const k=checkupState().kind;if(!me.firstDone||k==='wait')return'';return`<div class="banner"><h2>${k==='base'?'Take your starting point':'Your monthly check-in is ready'}</h2><p>${k==='base'?'About 10 minutes. It shows where you begin, so you can follow your own progress.':'About 5 minutes, with fresh questions.'}</p><div class="acts"><a class="btn cta" href="#checkup">${k==='base'?'Start':'Start the check-in'}</a></div></div>`})()}
-  ${needBackup()?`<div class="banner"><h2>Back up your progress</h2><p>${me.lastBackup?'It has been '+daysAgo(me.lastBackup)+' since your last backup.':'You have not made a backup yet.'} It takes a few seconds and keeps your progress safe if you change phone.</p><div class="acts"><a class="btn cta" href="#backup">Back up now</a></div></div>`:''}
-  ${showInstall?`<div class="banner" id="instb"><h2>Put Cerebral Dojo on your home screen</h2><p>Open it with one tap, like any app. On iPhones it also helps keep your progress safe. About 30 seconds.</p><div class="acts"><a class="btn cta" href="#install">Show me how</a><button id="instx">Not now</button></div></div>`:''}
-  <h2 style="margin:1.2rem 0 .5rem">Today’s plan</h2>
-  <div class="plan">${withCheck?`<div class="row"><span class="ico c0" aria-hidden="true">${ICONS.today}</span><div><div class="k">Daily warm-up · 5 minutes</div><div class="t">${st.tests[d]?'Done for today. Nice work':'Six quick tests to get going'}</div></div>
-   ${st.tests[d]?`<span class="done">✓ Done</span>`:`<a class="btn cta" href="#check">Start</a>`}</div>`:''}${desks.map(m=>{const a=suggest(m);return`<div class="row"><span class="ico ${MODS[m].c}" aria-hidden="true">${MOD_ICON[m]}</span>
-   <div><div class="k">${m2n(m)}</div><div class="t">${a.t}</div></div>
-   ${td[m]?`<span class="done">✓ Done</span>`:`<button class="pri" data-go="${m}|${a.id}" aria-label="Start ${esc(a.t)}">Start</button>`}</div>`}).join('')}</div>
+  <p class="sub">What to do now: start with the first card.</p>
+  ${main}
+  ${(ck==='base'||ck==='month'||pc)&&me.firstDone?`<p class="linkrow"><a href="#checkup">${startLabel()}</a></p>`:''}
+  ${needBackup()?`<p class="linkrow"><a href="#backup">Back up your progress</a> <span class="note">${me.lastBackup?daysAgo(me.lastBackup)+' since your last backup':'No backup yet'}</span></p>`:''}
+  ${small.length?`<div class="plan" style="margin-top:.8rem">${small.map(row).join('')}</div>`:''}
+  <details class="fold" id="more"><summary>More: week plan, habits and reminders</summary>
+  <p class="note">${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})} · ${nDone} of ${total} done today. One activity from each area takes about ${P().minutes} minutes.</p>
+  ${later.length||doneItems.length?`<div class="plan">${[...later,...doneItems].map(row).join('')}</div>`:''}
+  ${(()=>{const n=nudgeFor();return n?`<div class="banner" id="nudge" style="margin-top:1rem"><h2>This week, try something new: ${esc(n.it[0])}</h2><p>${esc(n.it[1])} Learning new things keeps your mind adapting at any age.</p><div class="acts"><a class="btn cta" href="${n.it[2]}">Try it</a><button id="nudgex">Not now</button></div></div>`:''})()}
+  ${showInstall?`<div class="banner" id="instb" style="margin-top:1rem"><h2>Put Cerebral Dojo on your home screen</h2><p>Open it with one tap, like any app. On iPhones it also helps keep your progress safe. About 30 seconds.</p><div class="acts"><a class="btn cta" href="#install">Show me how</a><button id="instx">Not now</button></div></div>`:''}
   <section class="stage"><div class="hd"><h2>This week’s plan</h2><span class="note">${st.review?'Made '+esc(st.review.at):'Not made yet'}</span></div>
    ${st.review?`<p id="rvS"></p><div class="tip"><b>This week:</b> <span id="rvF"></span></div><p class="note" id="rvH"></p>`:'<p>After a few sessions, tap below for a weekly plan. It looks at what you’ve practised and gives every area a turn.</p>'}
    <div class="acts"><button class="cta" id="rvB">${st.review?'Update my plan':'Make my plan'}</button></div></section>
-  <details class="fold"><summary>Healthy habits: tick what you did today</summary>${why('habits')}
+  <h2 style="margin-top:1.4rem">Healthy habits: tick what you did today</h2>${why('habits')}
    <div class="opts">${HAB.map(h=>{const on=(st.habits[d]||[]).includes(h[0]);return`<button class="hab" data-h="${h[0]}" aria-pressed="${on}">${h[1]}<br><span class="note">${weekCount(h[0])} of ${h[2]} this week</span></button>`}).join('')}</div>
-   <p class="note">A good week: brisk activity on 4 days and strength exercises twice. It also helps to keep hearing, eyesight, blood pressure and cholesterol checks up to date with your doctor.</p></details>
+   <p class="note">A good week: brisk activity on 4 days and strength exercises twice. It also helps to keep hearing, eyesight, blood pressure and cholesterol checks up to date with your doctor.</p>
   <section><div class="hd"><h2>Last four weeks</h2><span class="note">Days in a row: ${streakNow()}</span></div>
-   <div class="heat" role="img" aria-label="Active on ${active.filter(Boolean).length} of the last 28 days">${active.map((n,k)=>`<i class="${n?'on':''}" title="${dayKey(27-k)}: ${n}"></i>`).join('')}</div></section>`;
-  $('#app').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const[m,id]=b.dataset.go.split('|');location.hash=m;setTimeout(()=>openAct(m,id),0)});
+   <div class="heat" role="img" aria-label="Active on ${active.filter(Boolean).length} of the last 28 days">${active.map((n,k)=>`<i class="${n?'on':''}" title="${dayKey(27-k)}: ${n}"></i>`).join('')}</div></section></details>`;
+  $('#app').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const[m,id]=b.dataset.go.split('|');goAct(m,id,'today')});
   if(st.review){const r=st.review;$('#rvS').textContent=r.summary||'';$('#rvF').textContent=r.focus||'';$('#rvH').textContent=r.habits||''}
-  $('#rvB').onclick=()=>{st.review=ruleReview();save();home();toast('Plan updated');$('#rvB').focus()};
-  const rc=$('#rsc');if(rc){const r=getResume();rc.onclick=()=>{if(r.checkup)location.hash='#checkup';else if(r.check)location.hash='#check';else{location.hash='#brain';setTimeout(()=>openAct('mind',r.id),60)}};$('#rsf').onclick=()=>{try{localStorage.removeItem(RESUME_KEY)}catch(e){}$('#resume').remove()}}
+  $('#rvB').onclick=()=>{st.review=ruleReview();save();home();$('#more').open=true;toast('Plan updated');$('#rvB').focus()};
+  const pcb=$('#partc');if(pcb)pcb.onclick=()=>{location.hash='#checkup';setTimeout(()=>{const b=$('#cu');if(b)b.click()},60)};
+  const rc=$('#rsc');if(rc){rc.onclick=()=>{if(r.checkup)location.hash='#checkup';else if(r.check)location.hash='#check';else goAct('mind',r.id,'list')};$('#rsf').onclick=()=>{try{localStorage.removeItem(RESUME_KEY)}catch(e){}home()}}
   const nx=$('#nudgex');if(nx)nx.onclick=()=>{const d=new Date();d.setDate(d.getDate()+7);me.nudgeHide=d.toLocaleDateString('en-CA');saveMe();$('#nudge').remove()};
   const ix=$('#instx');if(ix)ix.onclick=()=>{me.installDismissed=true;saveMe();$('#instb').remove()};
   $('#app').querySelectorAll('.hab').forEach(b=>b.onclick=()=>{const h=st.habits[d]=st.habits[d]||[],k=b.dataset.h;const i=h.indexOf(k);i<0?h.push(k):h.splice(i,1);
@@ -346,10 +388,11 @@ function home(){
 const LEGACY={span:'Digit span',stroop:'Colour clash',seq:'Number patterns',switch:'Rule switch'};
 function actName(m,id){if(id==='check')return'Daily warm-up';if(LEGACY[id])return LEGACY[id];const a=MODS[m]&&MODS[m].acts.find(x=>x.id===id);return a?a.t:id}
 function modView(m){
+  setIngame(false);$('#app').classList.remove('acting');
   const M=MODS[m],title=m==='es'?esTitle():M.n;
   if(m==='es'&&!myLangs().includes(st.lang))st.lang=myLangs()[0]||'es';
   const crumb=m==='mind'?'':`<a class="crumb" href="#learn">‹ Learn</a>`;
-  if(m==='mind')$('#app').innerHTML=`<h1>${M.n}</h1><p class="sub">${M.s}</p>${why('mind')}<div id="stage"></div>`+arcadeHTML();
+  if(m==='mind')$('#app').innerHTML=`<h1>${M.n}</h1><p class="sub">Choose a brain game or the daily warm-up.</p><div id="stage"></div>`+arcadeHTML();
   else if(m==='es'&&!myLangs().length)$('#app').innerHTML=`${crumb}<h1>Languages</h1><p class="sub">You haven’t picked a language yet.</p><a class="btn cta" href="#settings">Choose Spanish or French</a><div id="stage"></div><div id="list"></div>`;
   else $('#app').innerHTML=`${crumb}<h1>${title}</h1><p class="sub">${M.s}</p>${why(m)}<div id="stage"></div>
   ${m==='coach'?`<p class="note">Work drills picked for: <b>${esc((WORK_TYPES.find(w=>w[0]===P().work)||WORK_TYPES[5])[1])}</b>. <a href="#settings">Change</a></p>`:''}
@@ -361,26 +404,42 @@ function modView(m){
     $('#stage').insertAdjacentHTML('beforebegin',`<div class="acts" style="margin:-.4rem 0 1rem">${ls.length>1?ls.map(k=>`<button class="lsw ${st.lang===k?'pri':''}" data-l="${k}" aria-pressed="${st.lang===k}" lang="${k}">${LG[k].native}</button>`).join(''):''}<span class="note">${L().name}: unit ${st.units[st.lang]+1} of 6 · ${lv?LEVEL_NAMES[lv]+' level':'beginner path'}</span></div>`);
     $('#app').querySelectorAll('.lsw').forEach(b=>b.onclick=()=>{st.lang=b.dataset.l;save();modView('es');$('.lsw[aria-pressed="true"]')?.focus()})}
 }
-function openAct(m,id){
+const isGameAct=id=>GAMES.some(g=>g.id===id);
+function openAct(m,id,from){
   const a=MODS[m].acts.find(x=>x.id===id);if(!a||!$('#stage'))return;run++;
-  $('#list').style.display='none';
-  const s=$('#stage');s.className='stage';s.innerHTML=`<button class="back">‹ Back to ${m==='mind'?'all games':(m==='es'?esTitle():MODS[m].n)}</button><h2 style="margin:.4rem 0 .2rem" tabindex="-1" id="acth">${a.t}</h2><p class="note" style="margin:0 0 .7rem">${a.d}</p><div id="body"></div>`;
+  $('#list').style.display='none';$('#app').classList.add('acting');setIngame(true);
+  const s=$('#stage');s.className='stage';s.innerHTML=`<button class="back">‹ Back to ${m==='mind'?'all games':(m==='es'?esTitle():MODS[m].n)}</button><h2 style="margin:.4rem 0 .2rem" tabindex="-1" id="acth">${a.t}</h2>${isGameAct(id)?'':`<p class="note" style="margin:0 0 .7rem">${a.d}</p>`}<div id="body"></div>`;
   s.querySelector('.back').onclick=()=>guardLeave(()=>{run++;endPlay();modView(m);focusHeading()});
-  a.run({el:$('#body'),m,id,tok:run});window.scrollTo(0,0);$('#acth').focus({preventScroll:true});
+  a.run({el:$('#body'),m,id,tok:run,from:from||'list'});window.scrollTo(0,0);$('#acth').focus({preventScroll:true});
 }
+function goAct(m,id,from){const t=m==='mind'?'#brain':'#'+m;
+  if(location.hash===t||(m==='mind'&&location.hash==='#mind'))openAct(m,id,from);
+  else{location.hash=t;setTimeout(()=>openAct(m,id,from),0)}}
 const alive=o=>o.tok===run&&document.body.contains(o.el);
-function finish(o,score,xp,msg){if(!alive(o))return;record(o.m,o.id,score,xp);
+/* One landing rule after any activity: Next / Go again / Back to Brain (Brain activities always go back to Brain). */
+function nextStep(o){
+  const d=dayKey();
+  if(o.from==='today'){const td=st.days[d]||{},withCheck=hasGoal('brain')||!P().goals.length;
+    if(withCheck&&!st.tests[d])return{label:'Next: Daily warm-up',href:'#check'};
+    for(const m of myDesks()){if(td[m]||m===o.m)continue;const a=suggest(m);return{label:'Next: '+a.t,m,id:a.id}}
+    return{none:'All done today. Nice work.'}}
+  const list=MODS[o.m].acts.filter(x=>shown(x)&&x.id!=='workout'&&(o.m!=='mind'||x.area)),i=list.findIndex(x=>x.id===o.id);
+  if(i>=0&&i<list.length-1)return{label:'Next: '+list[i+1].t,m:o.m,id:list[i+1].id};
+  return{none:o.m==='mind'?'That was the last game in the list.':'That was the last one in this list.'}}
+function finish(o,score,xp,msg){if(!alive(o))return;quietNow=false;record(o.m,o.id,score,xp);
   if(o.onDone){o.el.insertAdjacentHTML('beforeend',`<div class="acts"><button class="gbtn solid cont">Continue workout</button></div>`);o.el.querySelector('.cont').onclick=o.onDone;return}
-  const nextP=o.m==='es'&&o.id==='words';
-  o.el.insertAdjacentHTML('beforeend',`<div class="tip" role="status"><b${o.msgLang?` lang="${o.msgLang}"`:''}>${esc(msg)}</b> <span class="note">Saved on this phone.</span></div><div class="acts">${nextP?'<button class="cta nextp">Next: Phrase builder</button>':''}<button class="${nextP?'':'pri '}again">Go again</button><a class="btn" href="#today">Back to today</a></div>`);
-  o.el.querySelector('.again').onclick=()=>openAct(o.m,o.id);if(nextP)o.el.querySelector('.nextp').onclick=()=>openAct('es','phrases');
-  o.el.scrollIntoView({block:'start'})}
+  const nx=nextStep(o),brain=o.m==='mind';
+  o.el.insertAdjacentHTML('beforeend',`<p class="note savednote" role="status">${msg?`<b${o.msgLang?` lang="${o.msgLang}"`:''}>${esc(msg)}</b> `:''}✓ Saved on this phone.</p><div class="acts">${nx.label?(nx.href?`<a class="btn cta nextb" href="${nx.href}">${esc(nx.label)}</a>`:`<button class="cta nextb">${esc(nx.label)}</button>`):`<span class="note">${esc(nx.none)}</span>`}<button class="again">Go again</button><a class="btn" href="${brain?'#brain':'#learn'}">${brain?'Back to Brain':'Back to Learn'}</a></div>`);
+  o.el.querySelector('.again').onclick=()=>openAct(o.m,o.id,o.from);
+  const nb=o.el.querySelector('button.nextb');if(nb)nb.onclick=()=>goAct(nx.m,nx.id,o.from);
+  (o.el.firstElementChild||o.el).scrollIntoView({block:'start'})}
 
 /* ---------- daily check ---------- */
 const DOM=[['rt','Reaction'],['speed','Speed of seeing'],['mem','Short-term memory'],['att','Focus'],['flex','Switching'],['lang','Words']];
 const cl=x=>Math.max(0,Math.min(100,Math.round(x)));
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 function checkView(){
+  setIngame(false);
   const d=dayKey(),ks=Object.keys(st.tests).sort(),today=st.tests[d];
   $('#app').innerHTML=`<a class="crumb" href="#brain">‹ Brain</a><h1>Daily warm-up</h1>${why('check')}<p class="sub">Six short tests to get your mind going: reaction, speed of seeing, memory, focus, switching and words. About 5 minutes. There is no score to beat, and it is not compared with other days. Your starting point and monthly check-ins are the way to follow your progress.</p>
   <div id="stage"></div>
@@ -389,8 +448,17 @@ function checkView(){
   <p><a class="btn" href="#checkup">Starting point and monthly check-ins</a></p></div>`;
   $('#go').onclick=runCheck;
 }
+/* Built-in 3x4 number pad, used wherever digits are typed. Shown at once; the phone's own keyboard is kept away
+   (readonly + inputmode none) and a physical keyboard still works (digits, Backspace, Enter). */
+function numPad(host,o){return new Promise(res=>{
+  host.innerHTML=`<form class="padf" autocomplete="off"><label for="npans">${esc(o.label||'Type the number')}</label><input id="npans" class="padans" readonly inputmode="none" autocomplete="off" aria-live="polite"><div class="pad" role="group" aria-label="Number pad">${[1,2,3,4,5,6,7,8,9].map(k=>`<button type="button" data-n="${k}">${k}</button>`).join('')}<button type="button" class="kw" data-del aria-label="Delete the last digit">Delete</button><button type="button" data-n="0">0</button><button type="submit" class="cta kw">Check</button></div></form>`;
+  const f=host.querySelector('form'),inp=f.querySelector('input'),add=d=>{if(inp.value.length<(o.max||12))inp.value+=d},del=()=>{inp.value=inp.value.slice(0,-1)};
+  f.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>add(b.dataset.n));f.querySelector('[data-del]').onclick=del;
+  f.addEventListener('keydown',e=>{if(/^\d$/.test(e.key)){e.preventDefault();add(e.key)}else if(e.key==='Backspace'||e.key==='Delete'){e.preventDefault();del()}});
+  f.onsubmit=e=>{e.preventDefault();res(inp.value.replace(/\D/g,''))};
+  inp.focus({preventScroll:true})})}
 async function runCheck(){
-  const tok=++run;$('#cv').style.display='none';const s=$('#stage');s.className='stage playing';startPlay({check:true});s.scrollIntoView({block:'start'});
+  const tok=++run;$('#cv').style.display='none';const s=$('#stage');s.className='stage playing';startPlay({check:true});$('#app').classList.add('acting');quietNow=true;s.scrollIntoView({block:'start'});
   s.innerHTML='<button class="back">← Cancel</button><div id="body"></div>';s.querySelector('.back').onclick=()=>guardLeave(()=>{run++;endPlay();checkView()});
   const el=$('#body'),ok=()=>tok===run,R={};
   const head=(n,t)=>`<div class="prog"><span>Test ${n} of 6</span><span>${t}</span></div>`;
@@ -414,35 +482,38 @@ async function runCheck(){
     const p=await new Promise(r=>el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>r(+b.dataset.p)));
     ms=(['●','◆'][c]===sh&&p===star)?Math.max(40,ms*.8):Math.min(1000,ms*1.2)}
   R.speedMs=Math.round(ms);R.speed=cl((600-ms)/5.4);
+  quietNow=false;
   // 3 memory
   let len=3,best=2,miss=0;
   while(miss<2&&len<=10){if(!ok())return;const ds=Array.from({length:len},()=>rnd(0,9));
     el.innerHTML=head(3,len+' digits')+'<div class="big" id="dig">Ready</div>';await sleep(700);
     for(const x of ds){if(!ok())return;$('#dig').textContent=x;await sleep(750);$('#dig').textContent='';await sleep(200)}
     if(!ok())return;
-    el.innerHTML=head(3,len+' digits')+`<form id="f"><label for="ans">Type the digits in order</label><input id="ans" inputmode="numeric" autocomplete="off"><div class="acts"><button class="pri">Check</button></div></form>`;$('#ans').focus();
-    const a=await new Promise(r=>$('#f').onsubmit=e=>{e.preventDefault();r($('#ans').value.replace(/\D/g,''))});
+    el.innerHTML=head(3,len+' digits')+'<div id="np"></div>';
+    const a=await numPad($('#np'),{label:'Type the digits in order',max:12});if(!ok())return;
     if(a===ds.join('')){best=len;len++;miss=0}else miss++}
   R.span=best;R.mem=cl((best-3)/6*100);
   // 4 attention, 5 flexibility
   let hit=0,tm=[];
+  const respond=async(k,right,msg,nextTxt)=>{el.querySelectorAll('[data-k]').forEach(b=>{b.disabled=true;if(+b.dataset.k===right)b.classList.add('right')});
+    const good=k===right;if(!good)el.querySelector(`[data-k="${k}"]`).classList.add('wrong');showFb(el,good,msg,nextTxt);await sleep(good?FB_RIGHT:FB_WRONG);return good};
   for(let i=0;i<12;i++){if(!ok())return;const left=Math.random()<.5,dir=left?'←':'→',fl=Math.random()<.5?dir:(left?'→':'←');
-    el.innerHTML=head(4,'Arrow focus '+(i+1)+' / 12')+`<p class="note" style="text-align:center">Which way does the <b>middle</b> arrow point?</p><div class="flank">${fl}${fl}${dir}${fl}${fl}</div><div class="opts"><button data-k="0">← Left</button><button data-k="1">Right →</button></div>`;
-    const t0=performance.now();const k=await new Promise(r=>el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>r(+b.dataset.k)));tm.push(performance.now()-t0);if((k===0)===left)hit++}
+    fadeIn(el);el.innerHTML=head(4,'Arrow focus '+(i+1)+' / 12')+`<p class="note" style="text-align:center">Which way does the <b>middle</b> arrow point?</p><div class="flank">${fl}${fl}${dir}${fl}${fl}</div><div class="opts"><button data-k="0">← Left</button><button data-k="1">Right →</button></div>`;
+    const t0=performance.now();const k=await new Promise(r=>el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>r(+b.dataset.k)));tm.push(performance.now()-t0);if(await respond(k,left?0:1,'it was '+(left?'Left ←':'Right →'),i<11?'Next: question '+(i+2)+' of 12':'Next: test 5 of 6'))hit++;if(!ok())return}
   R.attMs=Math.round(avg(tm));R.att=cl(hit/12*100*Math.min(1,Math.max(0,(1600-R.attMs)/1000)));
   hit=0;tm=[];
   for(let i=0;i<12;i++){if(!ok())return;const par=Math.random()<.5,n=[1,2,3,4,6,7,8,9][rnd(0,7)],L=par?['Odd','Even']:['Low (1–4)','High (6–9)'],right=par?(n%2?0:1):(n<5?0:1);
-    el.innerHTML=head(5,'Rule switch '+(i+1)+' / 12')+`<p style="text-align:center;font-weight:600;color:${par?'var(--c1)':'var(--c2)'};margin:8px 0 0">${par?'Odd or even?':'Low or high?'}</p><div class="big">${n}</div><div class="opts">${L.map((t,k)=>`<button data-k="${k}">${t}</button>`).join('')}</div>`;
-    const t0=performance.now();const k=await new Promise(r=>el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>r(+b.dataset.k)));tm.push(performance.now()-t0);if(k===right)hit++}
+    fadeIn(el);el.innerHTML=head(5,'Rule switch '+(i+1)+' / 12')+`<p style="text-align:center;font-weight:600;color:${par?'var(--c1)':'var(--c2)'};margin:8px 0 0">${par?'Odd or even?':'Low or high?'}</p><div class="big">${n}</div><div class="opts">${L.map((t,k)=>`<button data-k="${k}">${t}</button>`).join('')}</div>`;
+    const t0=performance.now();const k=await new Promise(r=>el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>r(+b.dataset.k)));tm.push(performance.now()-t0);if(await respond(k,right,'it was '+L[right],i<11?'Next: question '+(i+2)+' of 12':'Next: test 6 of 6'))hit++;if(!ok())return}
   R.flexMs=Math.round(avg(tm));R.flex=cl(hit/12*100*Math.min(1,Math.max(0,(2200-R.flexMs)/1300)));
   // 6 language
   const lq=lg=>{const ps=UNITS[lg].slice(0,st.units[lg]+1).flatMap(u=>u.p),all=UNITS[lg].flatMap(u=>u.p),p=ps[rnd(0,ps.length-1)];const q=mkq(`${LG[lg].name}: what does “${p[1]}” mean?`,p[0],shuffle(all.filter(x=>x[0]!==p[0])).slice(0,2).map(x=>x[0]));q.html=`${LG[lg].name}: what does “<span lang="${lg}">${esc(p[1])}</span>” mean?`;return q};
   const qs=[...myLangs().map(lq),...shuffle(PRECISE).slice(0,4-myLangs().length).map(p=>mkq(p[0],p[1][p[2]],p[1].filter((_,k)=>k!==p[2])))];
-  hit=0;for(const[i,q]of qs.entries()){if(!ok())return;const k=await pick(head(6,'Language '+(i+1)+' / 4')+`<p style="font-size:1.1rem;font-weight:700">${q.html||esc(q.q)}</p>`,q.o.map(esc));if(k===q.a)hit++}
+  hit=0;for(const[i,q]of qs.entries()){if(!ok())return;const k=await pick(head(6,'Language '+(i+1)+' / 4')+`<p style="font-size:1.1rem;font-weight:700">${q.html||esc(q.q)}</p>`,q.o.map(esc));if(!ok())return;if(await respond(k,q.a,'it was '+q.o[q.a],i<3?'Next: question '+(i+2)+' of 4':'Your results are next'))hit++}
   R.lang=cl(hit/4*100);
   if(!ok())return;
   R.total=cl(avg(DOM.map(([k])=>R[k])));
-  endPlay();const first=!st.tests[dayKey()];if(first)st.tests[dayKey()]={done:1};
+  endPlay();quietNow=false;const first=!st.tests[dayKey()];if(first)st.tests[dayKey()]={done:1};
   const ks=Object.keys(st.tests).sort();if(ks.length>365)delete st.tests[ks[0]];
   if(first)record('mind','check',R.total,25);else save();
   checkView();window.scrollTo(0,0);
@@ -453,7 +524,7 @@ const CHECK_GAME={memory:'shop',shortmem:'snap',reasoning:'next',spatial:'turn',
 const SPEED_TRIAL={trial(el,lvl,S,done){const sh=['●','▲','■','◆'],t=rnd(0,3);el.innerHTML='<div class="sym">+</div>';
   setTimeout(()=>{el.innerHTML=`<div class="sym">${sh[t]}</div>`;setTimeout(()=>{el.innerHTML='<div class="sym">…</div>';setTimeout(()=>{
     el.innerHTML=`<p class="gq">Which shape did you see?</p><div class="opts" style="width:100%;max-width:24rem">${sh.map((x,i)=>`<button data-i="${i}" aria-label="${['circle','triangle','square','diamond'][i]}">${x}</button>`).join('')}</div>`;
-    el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const ok=+b.dataset.i===t;el.querySelectorAll('[data-i]').forEach(x=>{x.disabled=true;if(+x.dataset.i===t)x.classList.add('right')});if(!ok)b.classList.add('wrong');done(ok)})},250)},130)},700)}};
+    el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const ok=+b.dataset.i===t;el.querySelectorAll('[data-i]').forEach(x=>{x.disabled=true;if(+x.dataset.i===t)x.classList.add('right')});if(!ok)b.classList.add('wrong');done(ok,undefined,'it was the '+['circle','triangle','square','diamond'][t])})},250)},130)},700)}};
 const CHECK_LVL=3,BAND=20;
 const sameDays=()=>{const l=st.checks.length?st.checks[st.checks.length-1].d:st.base?st.base.d:'';return l};
 function checkupState(){
@@ -465,38 +536,62 @@ function pooled(sk,n){return Object.keys(sk).reduce((a,k)=>a+Math.round(sk[k]/10
 function checkZ(c,base){const nb=Object.keys(base.skills).length*CB,nc=Object.keys(c.skills).length*CM,xb=pooled(base.skills,CB),xc=pooled(c.skills,CM),pb=xb/nb,pc=xc/nc,pp=(xb+xc)/(nb+nc),se=Math.sqrt(Math.max(pp*(1-pp),.01)*(1/nb+1/nc));return(pc-pb)/se}
 function overallLabel(c,base){const z=checkZ(c,base);return z>=1.64?'A little higher':z<=-1.64?'A little lower':'Steady'}
 function lowerCheck(c,base){return checkZ(c,base)<=-1.64}
+const baseWord=pct=>pct>=75?'Strong':pct>=50?'Good':'Building';
+const lvlHTML=w=>`<span class="lvl"><span class="mk" aria-hidden="true">${w==='Strong'?'●●●':w==='Good'?'●●○':'●○○'}</span>${w}</span>`;
+const nextCheckText=()=>{const l=sameDays()||dayKey(),d=new Date(l+'T12:00');d.setDate(d.getDate()+28);return d.toLocaleDateString(undefined,{day:'numeric',month:'long'})};
+function skillRows(sk,isB){return AREAS.map(([k,n])=>{const v=sk[k]||0;return`<div class="skill"><div class="prog"><span style="color:var(--ink);font-weight:700">${n}</span><span>${isB?lvlHTML(baseWord(v)):`<b>${Math.round(v/20)} of 5</b>`}</span></div><div class="bar" role="img" aria-label="${n}: ${isB?baseWord(v):Math.round(v/20)+' of 5'}"><i style="width:${Math.max(4,v)}%"></i></div></div>`}).join('')}
 function checkupView(){
-  const S=checkupState(),done=st.base;
+  setIngame(false);
+  const S=checkupState(),done=st.base,pc=partCount(),name=S.kind==='base'?'starting point':'check-in';
   let h=`<a class="crumb" href="#brain">‹ Brain</a><h1>Starting point and check-ins</h1><p class="sub">A starting point is how you do today, across all 8 thinking skills. Once a month, a short check-in shows how you are doing compared with your own starting point. It is never compared with anyone else, and it is not a medical test.</p><div id="stage"></div><div id="cv">`;
-  if(S.kind==='base')h+=`<div class="stage" style="margin-top:0"><h2>Your starting point</h2><p>About 10 minutes. First a short practice that doesn’t count, then 8 short sections, one for each skill. There is no pass or fail. You can stop at any time and start again later.</p><div class="acts"><button class="cta" id="cu">Start</button></div></div>`;
-  else if(S.kind==='month')h+=`<div class="stage" style="margin-top:0"><h2>Your monthly check-in is ready</h2><p>About 5 minutes, with fresh questions each time.</p><div class="acts"><button class="cta" id="cu">Start the check-in</button></div></div>`;
-  else h+=`<div class="stage" style="margin-top:0"><h2>All up to date</h2><p>Your next check-in opens in ${S.days} day${S.days===1?'':'s'}. There is no need to do more.</p></div>`;
+  if(S.kind==='base'||S.kind==='month'){
+    h+=`<div class="stage" style="margin-top:0"><h2>${S.kind==='base'?'Your starting point':'Your monthly check-in is ready'}</h2>`;
+    if(pc)h+=`<p><b>✓ ${pc} of 8 sections are done and saved.</b> Pick up at the next one, or start again.</p><div class="acts"><button class="cta" id="cu">Continue where I was</button><button id="cs">Start again</button></div>`;
+    else h+=`<p>${S.kind==='base'?'About 10 minutes. First a short practice that doesn’t count, then 8 short sections, one for each skill. There is no pass or fail. ':'About 5 minutes, with fresh questions each time. '}You can stop at any time with “Stop for now”. Your finished sections are saved, and next time you choose “Continue where I was”.</p><div class="acts"><button class="cta" id="cu">${S.kind==='base'?'Start':'Start the check-in'}</button></div>`;
+    h+='</div>'}
+  else h+=`<div class="stage" style="margin-top:0"><h2>All up to date</h2><p>Your next check-in opens on ${nextCheckText()} (in ${S.days} day${S.days===1?'':'s'}). There is no need to do more.</p></div>`;
   if(done){const all=[{d:done.d,skills:done.skills,b:1},...st.checks];
-    h+=`<section><h2>Your results so far</h2>${all.slice().reverse().map((c,i)=>{const isB=!!c.b,cmp=!isB;return`<div class="stage" style="margin-top:.6rem"><b>${isB?'Starting point':'Check-in'} · ${niceDate(c.d)}</b><ul class="log">${AREAS.map(([k,n])=>`<li><span>${n}</span><span>${isB?Math.round(c.skills[k]/12.5)+' of 8 right':Math.round(c.skills[k]/20)+' of 5 right'}</span></li>`).join('')}</ul>${cmp?`<p><b>Overall, compared with your starting point: ${overallLabel(c,done)}</b></p>`:''}</div>`}).join('')}
-    <p class="note">“Steady” means within the normal ups and downs of any day. Results change with sleep, mood and health, and a short check can vary a lot. This is not a medical test. If you are ever worried about your memory, talk to your doctor.</p></section>`;
+    h+=`<section><h2>Your results so far</h2>${all.slice().reverse().map(c=>{const isB=!!c.b;return`<div class="stage" style="margin-top:.6rem"><b>${isB?'Starting point':'Check-in'} · ${niceDate(c.d)}</b>${skillRows(c.skills,isB)}${isB?'':`<p><b>All together, compared with your starting point: ${overallLabel(c,done)}</b></p>`}</div>`}).join('')}
+    <p class="note">One answer either way is normal. “Steady” means within the normal ups and downs of any day. Results change with sleep, mood and health, and a short check can vary a lot. This is not a medical test. If you are ever worried about your memory, talk to your doctor.</p></section>`;
     const n=st.checks.length;if(n>=2&&lowerCheck(st.checks[n-1],done)&&lowerCheck(st.checks[n-2],done))h+=`<div class="banner"><h2>A gentle note</h2><p>Scores go up and down with sleep, mood and health. If you are ever worried about your memory, it is a good idea to talk to your doctor.</p></div>`}
-  h+='</div>';$('#app').innerHTML=h;const b=$('#cu');if(b)b.onclick=()=>runCheckup(S.kind)}
-async function runCheckup(kind){
-  const tok=++run;$('#cv').style.display='none';const s=$('#stage');s.className='stage playing';startPlay({checkup:true});s.scrollIntoView({block:'start'});
-  s.innerHTML='<button class="back">← Stop for now</button><div id="body"></div>';s.querySelector('.back').onclick=()=>guardLeave(()=>{run++;endPlay();checkupView()});
-  const el=$('#body'),ok=()=>tok===run,N=kind==='base'?8:5,skills={};
-  const cont=(h)=>new Promise(r=>{el.innerHTML=h+'<div class="acts"><button class="cta" id="cc">Continue</button></div>';$('#cc').onclick=r;$('#cc').focus({preventScroll:true})});
-  if(kind==='base'){
+  h+='</div>';$('#app').innerHTML=h;const b=$('#cu');if(b)b.onclick=()=>runCheckup(S.kind,false);const c2=$('#cs');if(c2)c2.onclick=()=>runCheckup(S.kind,true)}
+const SECTION_LINE={speed:'A shape will flash very quickly. Watch the middle.',memory:'A short shopping list will show for a few seconds. Try to remember it.',shortmem:'Shapes appear one at a time. Say whether each is the same as the one before.',reasoning:'Numbers follow a pattern. Pick the number that comes next.',spatial:'Is the right-hand letter the same one turned round, or a mirror image?',attention:'Find the one character that is different, and tap it.',wordfind:'Read a clue and pick the word it describes.',maths:'Is the answer to each sum right? Tap Yes or No.'};
+const fbDone=(holder,res,nextTxt)=>(v,pts,msg)=>{if(v==null){res(null);return}showFb(holder,v,msg,nextTxt);setTimeout(()=>res(v),v?FB_RIGHT:FB_WRONG)};
+async function runCheckup(kind,fresh){
+  const tok=++run;$('#cv').style.display='none';const s=$('#stage');s.className='stage playing';startPlay({checkup:true});$('#app').classList.add('acting');s.scrollIntoView({block:'start'});
+  s.innerHTML='<button class="back">← Stop for now</button><div id="body"></div>';
+  s.querySelector('.back').onclick=()=>guardLeave(()=>{run++;endPlay();checkupView();if(partCount())toast('Your finished sections are saved.')});
+  const el=$('#body'),ok=()=>tok===run,N=kind==='base'?8:5;
+  if(fresh||!partCount()||st.part.kind!==kind){st.part={kind,d:dayKey(),skills:{}};save()}
+  const skills=Object.assign({},st.part.skills);
+  const cont=(h,label)=>new Promise(r=>{el.innerHTML=h+`<div class="acts"><button class="cta" id="cc">${label||'Continue'}</button></div>`;fadeIn(el);$('#cc').onclick=r;$('#cc').focus({preventScroll:true})});
+  if(kind==='base'&&!Object.keys(skills).length){
     await cont('<h2>First, a short practice</h2><p>These next few questions don’t count. They just show you how it works.</p>');if(!ok())return;
     const play=document.createElement('div');el.innerHTML='';el.appendChild(play);
-    for(let i=0;i<3;i++){const G=GAMES.find(g=>g.id==='sums');await new Promise(res=>G.trial(play,1,{},()=>setTimeout(res,500)));if(!ok())return}
+    for(let i=0;i<3;i++){const G=GAMES.find(g=>g.id==='sums');play.innerHTML='';fadeIn(play);await new Promise(res=>G.trial(play,1,{},fbDone(play,res,i<2?'Next practice question':'Now the first section')));if(!ok())return}
   }
   let idx=0;
-  for(const [k,name] of AREAS){idx++;
-    await cont(`<div class="prog"><span>Part ${idx} of 8</span><span>${name}</span></div><h2>${name}</h2><p>${N} short questions. Take your time and do your best.</p>`);if(!ok())return;
+  for(const [k,name] of AREAS){idx++;if(k in skills)continue;
+    quietNow=k==='speed';
+    await cont(`<div class="prog"><span>Part ${idx} of 8</span><span>${name}</span></div><h2>${name}</h2><p>${SECTION_LINE[k]}</p><p class="note">${N} short questions. Take your time and do your best.</p>`,'I’m ready');if(!ok())return;
     const G=k==='speed'?SPEED_TRIAL:GAMES.find(g=>g.id===CHECK_GAME[k]),S={};let right=0,n=0;
-    while(n<N){if(!ok())return;const holder=document.createElement('div');el.innerHTML=`<div class="prog"><span>${name}</span><span>${n+1} of ${N}</span></div>`;el.appendChild(holder);
-      const r=await new Promise(res=>G.trial(holder,CHECK_LVL,S,v=>setTimeout(()=>res(v),350)));if(!ok())return;
+    while(n<N){if(!ok())return;const holder=document.createElement('div');el.innerHTML=`<div class="prog"><span>${name}</span><span>${n+1} of ${N}</span></div>`;el.appendChild(holder);fadeIn(holder);
+      const r=await new Promise(res=>G.trial(holder,CHECK_LVL,S,fbDone(holder,res,n+1<N?`Next: question ${n+2} of ${N}`:'Section done')));if(!ok())return;
       if(r==null)continue;n++;if(r)right++}
-    skills[k]=Math.round(right/N*100)}
+    skills[k]=Math.round(right/N*100);st.part.skills=Object.assign({},skills);save()}
   endPlay();
   if(kind==='base')st.base={d:dayKey(),skills};else{st.checks.push({d:dayKey(),skills});st.checks=st.checks.slice(-24)}
-  record('mind','checkup',null,30);save();checkupView();window.scrollTo(0,0);toast(kind==='base'?'Your starting point is saved.':'Check-in saved.')}
+  st.part=null;record('mind','checkup',null,30);save();checkupFinish(kind,skills)}
+/* Finish screen: results at the top, words with a mark and a bar, then the next check-in date. */
+function checkupFinish(kind,skills){
+  setIngame(false);const base=kind==='base';
+  $('#app').innerHTML=`<a class="crumb" href="#brain">‹ Brain</a><div class="fin"><h1>${base?'Well done. That is your starting point.':'Well done. Your check-in is saved.'}</h1>
+  <p class="sub">✓ Saved on this phone. ${base?'It is only ever compared with you.':'One answer either way is normal.'}</p>
+  ${skillRows(skills,base)}
+  ${base?'':`<p><b>All together, compared with your starting point: ${overallLabel(st.checks[st.checks.length-1],st.base)}</b></p>`}
+  <p><b>Your next check-in opens on ${nextCheckText()}.</b> There is no need to do more before then.</p>
+  <div class="acts"><a class="btn cta" href="#brain">Back to Brain</a><a class="btn" href="#me">See my skills profile</a></div></div>`;
+  document.title='Your results · Cerebral Dojo';window.scrollTo(0,0);focusHeading()}
 
 /* ---------- Word Trail (MG-22): an original daily word game ---------- */
 const TRAIL=[
@@ -539,19 +634,19 @@ function wordTrail(o,practice){
 
 /* ---------- skills profile (MG-20) ---------- */
 function skillHist(k){return MODS.mind.acts.filter(g=>g.area===k).flatMap(g=>((st.games[g.id]||{}).hist||[])).sort((a,b)=>a.d.localeCompare(b.d))}
-function skillStatus(k){
-  const h=skillHist(k);
-  if(st.checks.length&&st.base){const l=overallLabel(st.checks[st.checks.length-1],st.base);return l==='A little higher'?'Going well':l==='A little lower'?'Keep practising':'Holding steady'}
-  if(h.length<4)return'Just getting started';
-  const a=h[0].lvl,b=h[h.length-1].lvl;
-  return b>a?'Going well':b<a?'Keep practising':'Holding steady'}
 function sparkline(k){
   const h=skillHist(k).slice(-12),W=240,H=56,P=6,bs=st.base?st.base.skills[k]/100:null;
   if(h.length<2&&bs==null)return'';
   const x=i=>P+(h.length<2?0:i*(W-2*P)/(h.length-1)),y=v=>H-P-v*(H-2*P);
   return`<svg viewBox="0 0 ${W} ${H}" class="spark" role="img" aria-label="Your recent sessions${bs!=null?', with your starting point as a dotted line':''}">${bs!=null?`<line x1="${P}" x2="${W-P}" y1="${y(bs)}" y2="${y(bs)}" stroke="currentColor" stroke-dasharray="4 4" opacity=".6"/>`:''}${h.length>1?`<polyline fill="none" stroke="var(--accent)" stroke-width="3" points="${h.map((v,i)=>x(i)+','+y(v.acc)).join(' ')}"/>${h.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v.acc)}" r="3" fill="var(--accent)"/>`).join('')}`:''}</svg>`}
 function skillsProfile(){
-  return`<section><h2>Your skills profile</h2><p class="note">Your results are only ever compared with your own starting point, never with other people.</p>${AREAS.map(([k,n])=>{const st2=skillStatus(k);return`<div class="skill"><div class="prog"><span style="color:var(--ink);font-weight:700">${n}</span><span><b>${st2}</b></span></div>${sparkline(k)}</div>`}).join('')}
+  const b=st.base,last=st.checks.length?st.checks[st.checks.length-1]:null,nb=Object.keys(b?b.skills:{}).length;
+  return`<section id="profile"><h2>Your skills profile</h2>
+  <div class="legend"><p style="margin:0"><b>Where you began</b> is your starting point (8 questions per skill). <b>Now</b> is your latest check-in (5 questions per skill). One answer either way is normal, so look at the pattern over time. You are only ever compared with yourself.</p></div>
+  ${b?'':`<p>Your profile fills in when you take your starting point. <a href="#checkup">${startLabel()}</a></p>`}
+  ${AREAS.map(([k,n])=>{const bv=b?b.skills[k]:null,nv=last?last.skills[k]:null;return`<div class="skill"><div class="prog"><span style="color:var(--ink);font-weight:700">${n}</span></div>
+   <dl class="pf"><dt>Where you began</dt><dd>${bv==null?'Not taken yet':lvlHTML(baseWord(bv))+' · '+Math.round(bv/12.5)+' of 8'}</dd><dt>Now</dt><dd>${nv==null?'Not yet. Your first check-in opens '+(b?'on '+nextCheckText():'after your starting point'):Math.round(nv/20)+' of 5'}</dd></dl>${sparkline(k)}</div>`}).join('')}
+  ${b&&last?`<div class="skill"><div class="prog"><span style="color:var(--ink);font-weight:700">All together</span><span><b>${overallLabel(last,b)}</b></span></div><p class="note" style="margin:.2rem 0 0">Your latest check-in compared with your starting point.</p></div>`:''}
   <p class="note">Solid line: your recent game sessions. Dotted line: your starting point. <a href="#checkup">Starting point and check-ins</a></p></section>`}
 
 /* ---------- speed booster ---------- */
@@ -573,8 +668,8 @@ function speedDrill(o){
     const p=await new Promise(r=>o.el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>r(+b.dataset.p)));if(!alive(o))return;
     const right=c===sh&&p===star;if(right){ok++;ms=Math.max(40,ms*.85)}else ms=Math.min(1000,ms*1.15);
     toast(right?'✓ Both right':'✗ Not quite: '+(c!==sh&&p!==star?'shape and star':c!==sh?'check the shape':'check the star'));i++;next()};
-  o.el.innerHTML=`<p>A shape flashes in the centre and a star flashes at the edge, then both are hidden. Report the shape, then tap where the star was. Get both right and the next flash is shorter; miss and it slows down. 16 rounds, about 4 minutes.</p><div class="tip">Why this one: speed-of-seeing practice has been studied in older adults, including in a large ten-year trial, with mixed but encouraging results. We suggest a few short sessions a week.</div><button class="pri" id="b">Begin</button>`;
-  $('#b').onclick=next;
+  o.el.innerHTML=`<p>A shape flashes in the middle and a star at the edge. Tell us the shape, then tap where the star was. 16 rounds, about 4 minutes.</p><div class="acts"><button class="pri" id="b">Begin</button></div><div class="tip">Why this one: speed-of-seeing practice has been studied in older adults, including in a large ten-year trial, with mixed but encouraging results. We suggest a few short sessions a week.</div>`;
+  quietNow=true;$('#b').onclick=next;
 }
 
 /* ---------- flashcards ---------- */
@@ -664,21 +759,30 @@ function listenDrill(o,l){
 function learnView(){
   const ls=myLangs(),n=m=>st.log.filter(l=>l.mod===m).length;
   const card=(m,title,desc,extra)=>`<a class="cardlink" href="#${m}"><div class="card"><h2 style="font-size:var(--fs-h3)">${title}</h2><p>${desc}</p><span class="note">${extra||n(m)+' session'+(n(m)===1?'':'s')}</span></div></a>`;
-  $('#app').innerHTML=`<h1>Learn</h1><p class="sub">Languages, English and speaking practice. It all works without the internet, too.</p>
+  $('#app').innerHTML=`<h1>Learn</h1><p class="sub">Languages, reading and speaking practice.</p>
   <div class="grid">${ls.length?card('es',esTitle(),'Core words, short phrases, then real sentences.',ls.map(l=>LG[l].name+': unit '+(st.units[l]+1)+' of 6').join(' · ')):card('es','Spanish or French','You haven’t picked a language yet.','Choose one in Settings')}
   ${card('en','Advanced English','Precise words, richer vocabulary and reading.')}
   ${card('coach','Speaking practice','Small talk, stories, clear explanations and listening.')}</div>`}
 
 /* ---------- Me tab ---------- */
 function meView(){
-  const nm=P().name.trim(),sessions=st.log.length,checks=Object.keys(st.tests).length;
-  $('#app').innerHTML=`<h1>${nm?esc(nm):'Me'}</h1>
-  <div class="kpis"><div class="kpi"><b>${streakNow()}</b>Days in a row</div><div class="kpi"><b>${sessions}</b>Activities done</div><div class="kpi"><b>${checks}</b>Warm-ups</div></div>
+  const nm=P().name.trim(),sessions=st.log.length,checks=Object.keys(st.tests).length,se=me.settings;
+  $('#app').innerHTML=`<h1>${nm?esc(nm):'Me'}</h1><p class="sub">Your skills profile, settings and backup.</p>
+  <p class="sumline"><b>${streakNow()}</b> days in a row · <b>${sessions}</b> activities · <b>${checks}</b> warm-ups</p>
+  <ul class="biglist"><li><a class="biglink" href="#settings-text">Text size</a></li><li><a class="biglink" href="#backup">Keep my progress safe</a></li><li><a class="biglink" href="#settings-remind">Reminders and goals</a></li><li><a class="biglink" href="#about">About Cerebral Dojo</a></li></ul>
+  <section><h2>Game sounds and buzz</h2><p class="note" style="margin:.2rem 0 .4rem">Both are off until you switch them on. They only add to the mark and words, never replace them. You can also mute with the speaker button on any game screen.</p>
+   <div class="setrow">${choice('checkbox','sound','1','Soft game sounds',se.sound)}</div>
+   <div class="setrow">${canBuzz()?choice('checkbox','buzz','1','Buzz on answers (Android phones only)',se.buzz):`<label class="choice"><input type="checkbox" name="buzz" disabled><span>Buzz on answers (Android phones only)<small>Not available on this phone</small></span></label>`}</div></section>
   ${skillsProfile()}
-  <ul class="list" style="margin-top:1.5rem"><li><a href="#settings">Settings: text size, reminders, goals</a></li><li><a href="#install">${isStandalone()?'Installed on this phone ✓':'Install on your phone'}</a></li><li><a href="#check">Daily warm-up</a></li></ul>
-  <section><h2>Your progress stays on this phone</h2><p>Cerebral Dojo has no account and no server. Your scores are kept in this browser on this device only. Nobody else can see them, including us.</p><p><a class="btn" href="#backup">Keep my progress safe</a></p><p class="note">${me.lastBackup?'Last backup: '+daysAgo(me.lastBackup):'You have not made a backup yet.'}</p></section>
-  <section><h2>Recent</h2>${st.log.length?`<ul class="log">${st.log.slice(0,8).map(l=>`<li><span>${esc(actName(l.mod,l.act))}</span><span>${l.score==null||l.act==='check'?'':esc(l.score)}</span><span>${niceDate(l.d)}</span></li>`).join('')}</ul>`:'<p class="note">Nothing yet. Start any activity and your progress saves by itself.</p>'}</section>
-  <p class="note" style="margin-top:2rem">Cerebral Dojo version ${APP_VERSION}. Free, no ads, works offline.</p>`}
+  <ul class="list" style="margin-top:1.5rem"><li><a href="#install">${isStandalone()?'Installed on this phone ✓':'Install on your phone'}</a></li><li><a href="#check">Daily warm-up</a></li></ul>
+  <section><h2>Your progress stays on this phone</h2><p>Cerebral Dojo has no account and no server. Your scores are kept in this browser on this device only. Nobody else can see them, including us.</p><p class="note">${me.lastBackup?'Last backup: '+daysAgo(me.lastBackup):'You have not made a backup yet.'}</p></section>
+  <section><h2>Recent</h2>${st.log.length?`<ul class="log">${st.log.slice(0,8).map(l=>`<li><span>${esc(actName(l.mod,l.act))}</span><span>${l.score==null||l.act==='check'?'':esc(l.score)}</span><span>${niceDate(l.d)}</span></li>`).join('')}</ul>`:'<p class="note">Nothing yet. Start any activity and your progress saves by itself.</p>'}</section>`;
+  $('#app').querySelectorAll('input[name=sound],input[name=buzz]').forEach(i=>i.onchange=()=>{me.settings[i.name]=i.checked;saveMe();toast(i.checked?'On':'Off');if(i.name==='sound'&&i.checked)SFX.test();if(i.name==='buzz'&&i.checked)buzz()})}
+function aboutView(){
+  $('#app').innerHTML=`<a class="crumb" href="#me">‹ Me</a><h1>About Cerebral Dojo</h1><p class="sub">Short daily training for your mind. Free, no ads, works offline.</p>
+  <p>Cerebral Dojo has no account and no server. Everything stays on this phone, and only you can see it.</p>
+  <p>The games and check-ins are for practice and for following your own progress over time. They are not a medical test and not medical advice. If you are ever worried about your memory, talk to your doctor.</p>
+  <p class="note">Version ${APP_VERSION}.</p>`}
 
 /* ---------- forms shared by setup and settings ---------- */
 function textSizeField(){const t=me.settings.text;return`<fieldset><legend>Text size</legend>${[['m','Standard'],['l','Large'],['xl','Extra large']].map(([k,x])=>choice('radio','text',k,x,t===k)).join('')}<div class="preview" aria-hidden="true">Sample text: this is how words will look in Cerebral Dojo.</div></fieldset>`}
@@ -715,13 +819,15 @@ function nudgeFor(){
 /* ---------- leaving mid-game: warn, never trap; resume after refresh ---------- */
 const RESUME_KEY='cerebral-dojo:resume';
 const isPlaying=()=>document.body.classList.contains('playing');
-function startPlay(info){document.body.classList.add('playing');try{localStorage.setItem(RESUME_KEY,JSON.stringify(Object.assign({at:Date.now()},info)))}catch(e){}}
-function endPlay(){document.body.classList.remove('playing');try{localStorage.removeItem(RESUME_KEY)}catch(e){}}
+let playMode='';
+function startPlay(info){playMode=info.checkup?'checkup':'';setIngame(true);document.body.classList.add('playing');try{localStorage.setItem(RESUME_KEY,JSON.stringify(Object.assign({at:Date.now()},info)))}catch(e){}}
+function endPlay(){quietNow=false;document.body.classList.remove('playing');try{localStorage.removeItem(RESUME_KEY)}catch(e){}}
 function getResume(){const r=load(RESUME_KEY);if(!r||Date.now()-r.at>864e5){try{localStorage.removeItem(RESUME_KEY)}catch(e){}return null}return r}
 function confirmLeave(onLeave){
   const old=document.getElementById('leaveDlg');if(old)old.remove();
   const d=document.createElement('dialog');d.id='leaveDlg';d.setAttribute('aria-labelledby','leaveH');
-  d.innerHTML='<h2 id="leaveH" style="margin-top:0">Leave this one?</h2><p>What you’ve done so far in this one won’t count.</p><div class="acts"><button class="pri" id="keep">Keep playing</button><button id="lv">Leave</button></div>';
+  const cu=playMode==='checkup';
+  d.innerHTML=cu?'<h2 id="leaveH" style="margin-top:0">Stop for now?</h2><p>Your finished sections are saved. The section you are in will start again when you come back.</p><div class="acts"><button class="pri" id="keep">Keep going</button><button id="lv">Stop for now</button></div>':'<h2 id="leaveH" style="margin-top:0">Leave this one?</h2><p>What you’ve done so far in this one won’t count.</p><div class="acts"><button class="pri" id="keep">Keep playing</button><button id="lv">Leave</button></div>';
   document.body.appendChild(d);d.showModal();
   d.querySelector('#keep').onclick=()=>{d.close();d.remove()};
   d.querySelector('#lv').onclick=()=>{d.close();d.remove();onLeave()};
@@ -819,7 +925,7 @@ function finishOnboarding(){me.profile=ob.d;me.onboarded=true;ob=null;try{sessio
   if(location.hash==='#today')route();else location.hash='today';toast('All set. Welcome!')}
 
 /* ---------- settings (MG-07) ---------- */
-function settingsView(){
+function settingsView(v){
   const p=P(),s=me.settings;
   $('#app').innerHTML=`<a class="crumb" href="#me">‹ Me</a><h1>Settings</h1><p class="sub">Changes save as soon as you make them.</p>
   <form id="setf" novalidate>
@@ -846,6 +952,7 @@ function settingsView(){
   $('#reset').onclick=()=>{if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','')};
   $('#dno').onclick=()=>{dlg.close();$('#reset').focus()};
   $('#dyes').onclick=()=>{try{localStorage.removeItem(UNDO_KEY)}catch(e){}st=blank();save();showStreak();dlg.close();toast('Progress reset');$('#reset').focus()};
+  const tgt=v==='settings-text'?$('#setf fieldset'):v==='settings-remind'?$('#remind'):null;if(tgt)setTimeout(()=>tgt.scrollIntoView({block:'start'}),0);
 }
 
 /* ---------- install guide (MG-05) ---------- */
@@ -907,6 +1014,8 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||['localhost','12
 /* ---------- boot ---------- */
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 applySettings();
+$('#mute').onclick=()=>{me.settings.sound=!me.settings.sound;saveMe();muteUI();if(me.settings.sound)SFX.test();toast(me.settings.sound?'Game sounds on':'Game sounds off')};
+document.addEventListener('click',e=>{if(!document.body.classList.contains('ingame')||quietNow)return;const b=e.target.closest&&e.target.closest('#app button');if(b&&!b.classList.contains('back')&&!b.classList.contains('hear'))SFX.tick()},true);
 $('#updnow').onclick=()=>{if(waitingSW){updateRequested=true;waitingSW.postMessage('skipWaiting')}};
 if(getResume()&&me.onboarded&&location.hash&&location.hash!=='#today'){history.replaceState(null,'','#today');curHash='#today'}
 window.addEventListener('hashchange',()=>{if(isPlaying()&&!leaving){const t=location.hash;history.pushState(null,'',curHash);confirmLeave(()=>{leaving=true;location.hash=t});return}leaving=false;curHash=location.hash||'#today';route()});

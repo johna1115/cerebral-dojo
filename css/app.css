@@ -252,3 +252,67 @@ button.hear{min-height:3rem;font-weight:400}button.hear[hidden]{display:none}
 .tc.tr{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}.tc.te{border-style:dashed;border-color:var(--ink)}.tc.tx{opacity:.8}
 #tg{font-size:1.4rem;letter-spacing:.2em;width:100%;max-width:16rem;min-height:3rem;padding:.3rem .6rem;border:2px solid var(--edge);border-radius:.5rem;background:var(--bg);color:var(--ink)}
 #tf label{display:block;margin-bottom:.45rem;font-weight:700}.tc i{font-size:1.05rem}
+
+/* Sprint 3 (0.3.0): UX proposal */
+/* mute button (game screens only) */
+.mutebtn{margin-left:.2rem;width:var(--tap);height:var(--tap);padding:0;display:grid;place-items:center;border-radius:50%;flex:none}
+.mutebtn[hidden]{display:none}
+.mutebtn svg{width:1.4rem;height:1.4rem}
+/* tab purpose line */
+.sub{margin:.4rem 0 1rem}
+/* answer feedback: mark + words, then the next question fades in */
+.fbline{margin:.7rem 0 0;font-weight:700;min-height:1.6em;text-align:center}
+.fbline.okl{color:var(--ok)}.fbline.badl{color:var(--bad)}
+.fadein{animation:fadein .18s ease-out}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.yn button.right,.opts button.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg));color:var(--ink)}
+.yn button.wrong,.opts button.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--bg));color:var(--ink)}
+.yn button.right::before,.opts button.right::before{content:"✓ ";font-weight:700;color:var(--ok)}
+.yn button.wrong::before,.opts button.wrong::before{content:"✗ ";font-weight:700;color:var(--bad)}
+.yn button:disabled{opacity:1}
+.right,.wrong{border-width:3px}
+/* built-in number pad: keys stay 56 to 64 px at every text size */
+.padf{max-width:21rem;margin:0 auto}
+.padf label{display:block;margin:.2rem 0 .3rem}
+.padans{height:56px;min-height:56px;font-size:1.7rem;font-weight:700;letter-spacing:.25em;text-align:center;padding:0 .4rem}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.pad button{min-height:56px;height:60px;padding:0;font-size:1.5rem;font-weight:700}
+.pad button.kw{font-size:1rem}
+.pad button:active{background:var(--ink);color:var(--bg)}
+body.playing .stage.playing{margin-top:.5rem}
+/* game intro: name once, short how-to, Play in the first view */
+#app.acting>*:not(#stage){display:none}
+#app.acting{padding-top:.6rem}
+.acting .stage{margin-top:0}
+.acting .stage>.back{min-height:var(--tap)}
+.intro.slim{padding:.8rem .4rem;gap:.5rem}
+.intro.slim .gmeta{margin:0}
+.intro.res .count{font-size:clamp(2.6rem,13vw,4rem)}
+.intro.res .stars{font-size:1.7rem}
+.arena:not(.playing){min-height:0}
+/* main card on Today and Brain */
+.maincard{background:var(--brand);color:#fff;border-radius:1rem;padding:1rem 1.1rem;display:flex;flex-direction:column;gap:.35rem}
+.maincard .k{font-size:var(--fs-small)}.maincard .t{font-weight:700;font-size:1.25rem;line-height:1.25}.maincard p{margin:0}
+.maincard .gbtn{margin-top:.4rem}
+.linkrow{margin:.7rem 0 0}.linkrow a{font-weight:700}
+/* skills profile and finish screen */
+.legend{background:var(--panel);border-radius:.8rem;padding:.7rem .9rem;margin:.6rem 0}
+.bar{height:.7rem;border-radius:.35rem;background:var(--line);overflow:hidden;margin:.3rem 0}.bar i{display:block;height:100%;background:var(--accent)}
+.lvl{font-weight:700;white-space:nowrap}.lvl .mk{letter-spacing:.1em;margin-right:.35rem}
+.fin h1{font-size:var(--fs-h1)}
+.pf{display:grid;grid-template-columns:auto 1fr;gap:.1rem .7rem;margin:.3rem 0}.pf dt{color:var(--mute)}.pf dd{margin:0;font-weight:700}
+.biglink{display:flex;align-items:center;justify-content:space-between;gap:.6rem;min-height:3.6rem;padding:.4rem .2rem;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:700}
+.biglink::after{content:"›";font-size:1.5rem;color:var(--mute)}
+.biglist{list-style:none;padding:0;margin:.8rem 0 0;border-top:1px solid var(--line)}
+.setrow{margin:.4rem 0}
+.maincard a.btn.gbtn,.maincard .gbtn{background:#fff;color:#121212;border-color:#fff;border-radius:99px;font-weight:700;padding:.5rem 1.4rem;min-height:3rem;align-self:flex-start}
+.sumline{margin:.2rem 0 0;color:var(--mute)}.sumline b{color:var(--ink)}
+.intro.res{padding:.6rem .4rem;gap:.35rem}
+.intro.res .rrow{display:flex;align-items:center;justify-content:center;gap:1rem}
+.intro.res .count{font-size:2.4rem}
+.savednote{margin:.5rem 0 0}
+.acts .cta.nextb{flex:1 1 100%}
+#app.acting{padding-top:.6rem;padding-bottom:calc(1rem + env(safe-area-inset-bottom))}
+body.playing #app.acting{padding-bottom:calc(.8rem + env(safe-area-inset-bottom))}
+.acting .stage.playing{min-height:0}
+body.playing .arena.playing{min-height:calc(100dvh - 5.2rem)}
