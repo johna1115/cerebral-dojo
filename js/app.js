@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.3.3';
+const APP_VERSION='0.3.4';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'',                       /* set at launch (Sprint 3), e.g. 'cerebraldojo.example' */
@@ -104,7 +104,7 @@ const ICON_SND_ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const ICON_SND_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
 function muteUI(){const b=$('#mute');if(!b)return;b.hidden=!document.body.classList.contains('ingame');const on=me.settings.sound;
   b.innerHTML=on?ICON_SND_ON:ICON_SND_OFF;b.setAttribute('aria-label',on?'Game sounds are on. Tap to turn them off.':'Game sounds are off. Tap to turn them on.')}
-function setIngame(v){document.body.classList.toggle('ingame',!!v);if(!v)$('#app').classList.remove('acting');muteUI()}
+function setIngame(v){document.body.classList.toggle('ingame',!!v);if(!v){$('#app').classList.remove('acting');document.body.classList.remove('bare')}muteUI()}
 function say(t){const l=$('#live');if(l){l.textContent='';setTimeout(()=>{l.textContent=t},30)}}
 /* Mark + words, shown the moment an answer is tapped (well inside 0.1 s). Right stays about 0.6 s, wrong about 1.5 s with the answer. */
 const FB_RIGHT=600,FB_WRONG=1500;
@@ -134,12 +134,13 @@ const secs=ms=>(Math.round(ms/100)/10).toFixed(1);
 const niceDate=k=>new Date(k+'T12:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short'});
 /* Short, modest notes on why each area is worth doing (copywriter, checked against the research wording rules). */
 const WHY={
- mind:'Games that get a little harder as you improve keep you working just past what feels easy, which is how skills grow. Research suggests the gains are clearest in the skills you practise, so a mix of games gives you the widest workout.',
- check:'Taking a few short tests each day gets your mind going. For following your progress, use your starting point and monthly check-ins, compared only with yourself. Sleep, stress and time of day affect any single result, so look at the pattern, not one day.',
- es:'A new language asks you to listen, remember and switch between words all at once, a good all-round workout. Learning something new and challenging is good mental exercise at any age, even if you never become fluent. Research on later-life learners is still young, so think of it as one part of a varied mix.',
- en:'Finding the exact word and reading closely keep your vocabulary active and your thinking clear. The cards bring words back over several days, and spacing practice like this is one of the best-supported ways to remember.',
- coach:'Saying your thoughts out loud in a clear order uses memory, planning and language together. Practising in private can make real conversations, at work or at the doctor’s, feel easier. Listening closely and saying back what you heard also helps people feel heard.',
- habits:'Movement, good sleep, meals with plenty of vegetables, and time with other people are all linked with better thinking in later life. Looking after hearing, eyesight and blood pressure matters too, because they affect how well we think.'};
+ mind:'Games that get a little harder as you improve keep you stretching. A mix of games works a mix of skills.',
+ check:'A few short tests get your mind going. Sleep, stress and time of day change any one day, so look at the pattern, not one result.',
+ es:'Learning a language uses listening, memory and quick thinking together. It is good mental exercise at any age.',
+ en:'Looking for the exact word and reading closely keep your vocabulary active. Cards that come back over several days help words stick.',
+ coach:'Saying your thoughts out loud, in order, is useful practice. It can make real conversations feel easier.',
+ speed:'Seeing things quickly is a skill. Short, regular practice is how skills grow.',
+ habits:'Moving, sleeping well, eating plenty of vegetables and seeing friends are all good for how you feel and think.'};
 const why=k=>`<details class="why"><summary>Why this helps</summary><p>${WHY[k]}</p></details>`;
 
 /* ---------- brain games ---------- */
@@ -164,40 +165,40 @@ const FIND=[[
 ['a person who fixes water pipes','plumber'],['a book of maps','atlas'],['a shop that sells medicine','pharmacy'],['a long seat for several people','bench'],['a cloth you dry dishes with','towel'],['a person who cuts hair','barber'],['a room under a house','cellar'],['a thin, crunchy slice of potato sold in a bag','crisp'],['it measures how heavy you are','scales'],['a small boat with oars','rowboat']],[
 ['a person who writes a book','author'],['a feeling of great happiness','delight'],['to move slowly and quietly','creep'],['a large, unfriendly crowd','mob'],['a short, funny story','anecdote'],['someone who gives money to a good cause','donor'],['a quarrel that goes on for years','feud'],['tidy and well organised','orderly'],['a promise to do something','pledge'],['to make something clear','clarify']]];
 const GAMES=[
-{id:'snap',t:'Snap Match',area:'shortmem',icon:'◆',secs:45,d:'Does this shape match the one before? Answer as fast as you can.',how:'Is each shape the same as the one before? Tap Yes or No. Later you compare with two shapes back.',
+{id:'snap',t:'Snap Match',area:'shortmem',icon:'◆',secs:45,d:'Is this shape the same as the last one?',how:'Is this shape the same as the last one? Tap Yes or No.',more:l=>l>=6?'Now compare with two shapes back.':'',
  trial(el,lvl,S,done){const sh=['●','▲','■','◆','★','✚','♥','♣'].slice(0,Math.min(8,2+lvl)),back=lvl>=6?2:1;S.h=S.h||[];
   let x;if(S.h.length>=back&&Math.random()<.45)x=S.h[S.h.length-back];else{do{x=sh[rnd(0,sh.length-1)]}while(S.h.length>=back&&x===S.h[S.h.length-back])}
   if(S.h.length<back){S.h.push(x);el.innerHTML=`<div class="sym">${x}</div><p class="gq">Remember this one</p>`;setTimeout(()=>done(null),900);return}
-  const truth=x===S.h[S.h.length-back];S.h.push(x);yn(el,`<div class="sym pop">${x}</div>`,truth,done,back===1?'Same as the previous shape?':'Same as the shape two before?')}},
-{id:'tiles',t:'Tile Recall',area:'shortmem',icon:'▦',secs:75,d:'Tiles light up for a moment. Tap them all back. The board grows as you succeed.',how:'Watch which tiles light up, then tap them. Get them all and the board grows.',
+  const truth=x===S.h[S.h.length-back];S.h.push(x);yn(el,`<div class="sym pop">${x}</div>`,truth,done,back===1?'Same as the last one?':'Same as two back?')}},
+{id:'tiles',t:'Tile Recall',area:'shortmem',icon:'▦',secs:75,d:'Some tiles light up. Tap the same tiles.',how:'Some tiles light up. Then tap the same tiles from memory.',
  trial(el,lvl,S,done){S.k=S.k||Math.min(12,2+lvl);const k=S.k,g=k<=4?3:k<=7?4:k<=11?5:6,cells=shuffle([...Array(g*g).keys()]).slice(0,k);
   el.innerHTML=`<p class="gq">Remember ${k} tiles</p><div class="tgrid" style="grid-template-columns:repeat(${g},minmax(0,1fr))">${Array.from({length:g*g},(_,i)=>`<button data-i="${i}" class="${cells.includes(i)?'lit':''}" disabled aria-label="Tile ${i+1}"></button>`).join('')}</div>`;
   setTimeout(()=>{if(!el.isConnected)return;el.querySelector('.gq').textContent='Tap the tiles';const bs=el.querySelectorAll('[data-i]');bs.forEach(b=>{b.classList.remove('lit');b.disabled=false});let got=0;
    bs.forEach(b=>b.onclick=()=>{const i=+b.dataset.i;b.disabled=true;
     if(cells.includes(i)){b.classList.add('lit');if(++got===k){S.k=Math.min(16,k+1);done(true,k*5)}}
-    else{b.classList.add('miss');bs.forEach(x=>{x.disabled=true;if(cells.includes(+x.dataset.i))x.classList.add('lit')});S.k=Math.max(2,k-1);done(false,undefined,'the tiles that lit up are shown')}})},900+k*120)}},
-{id:'crowd',t:'Odd One Out',area:'attention',icon:'◎',secs:45,d:'Find the one character that’s different in a crowd of look-alikes.',how:'Tap the one character that is different. The grids get bigger as you improve.',
+    else{b.classList.add('miss');bs.forEach(x=>{x.disabled=true;if(cells.includes(+x.dataset.i))x.classList.add('lit')});S.k=Math.max(2,k-1);done(false,undefined,'see the lit tiles')}})},900+k*120)}},
+{id:'crowd',t:'Odd One Out',area:'attention',icon:'◎',secs:45,d:'Find the one that is different.',how:'One character is different from the rest. Tap it.',
  trial(el,lvl,S,done){const g=Math.min(6,3+Math.ceil(lvl/2)),p=shuffle(PAIRS[rnd(0,PAIRS.length-1)]),odd=rnd(0,g*g-1);
   el.innerHTML=`<p class="gq">Tap the odd one</p><div class="tgrid crowd" style="grid-template-columns:repeat(${g},minmax(0,1fr))">${Array.from({length:g*g},(_,i)=>`<button data-i="${i}">${i===odd?p[1]:p[0]}</button>`).join('')}</div>`;
-  el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const r=+b.dataset.i===odd;if(!r){b.classList.add('miss');el.querySelector(`[data-i="${odd}"]`).classList.add('hit')}else b.classList.add('hit');el.querySelectorAll('[data-i]').forEach(x=>x.disabled=true);done(r,10+g,'the odd one is marked ✓')})}},
-{id:'flip',t:'Rule Flip',area:'attention',icon:'⇅',secs:45,d:'Top half: is the number even? Bottom half: is the letter a vowel?',how:'Top half: is the number even? Bottom half: is the letter a vowel?',
+  el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const r=+b.dataset.i===odd;if(!r){b.classList.add('miss');el.querySelector(`[data-i="${odd}"]`).classList.add('hit')}else b.classList.add('hit');el.querySelectorAll('[data-i]').forEach(x=>x.disabled=true);done(r,10+g,'it is marked ✓')})}},
+{id:'flip',t:'Rule Flip',area:'attention',icon:'⇅',secs:45,d:'Even number, or vowel letter?',how:'Top half: is the number even? Bottom half: is the letter A, E, I, O or U?',
  trial(el,lvl,S,done){const top=Math.random()<.5,n=rnd(1,9),v=Math.random()<.5,l=v?'AEIOU'[rnd(0,4)]:'BGKMPRST'[rnd(0,7)],card=lvl>=4&&Math.random()<.5?l+n:n+l;
   yn(el,`<div class="halves"><div class="${top?'on':''}"><small>Number even?</small><b>${top?card:''}</b></div><div class="${top?'':'on'}"><small>Letter a vowel?</small><b>${top?'':card}</b></div></div>`,top?n%2===0:v,done,top?'Is the number even?':'Is the letter a vowel?')}},
-{id:'sums',t:'Quick Sums',area:'maths',icon:'±',secs:45,d:'Is the answer to each sum right? Answer quickly. The sums get harder as you improve.',how:'Is the answer to each sum right? Tap Yes or No.',
+{id:'sums',t:'Quick Sums',area:'maths',icon:'±',secs:45,d:'Is the answer to the sum right?',how:'Is the answer to each sum right? Tap Yes or No.',
  trial(el,lvl,S,done){const q=mkSum(lvl),tr=Math.random()<.5;let sh=q.c;if(!tr){const d=[-10,-2,-1,1,2,10][rnd(0,5)];sh=q.c+d<0?q.c+Math.abs(d):q.c+d}
-  yn(el,`<div class="sym" style="font-size:clamp(1.7rem,9vw,2.6rem)">${q.t} = ${sh}</div>`,sh===q.c,done,'Is the answer right?')}},
-{id:'turn',t:'Turn Around',area:'spatial',icon:'↻',secs:45,d:'Is the right-hand letter or number the same one turned round, or a mirror image?',how:'Is the right-hand one just turned round, or a mirror image? Yes means turned round.',
+  yn(el,`<div class="sym eq">${q.t} = ${sh}</div>`,sh===q.c,done,'Is the answer right?')}},
+{id:'turn',t:'Turn Around',area:'spatial',icon:'↻',secs:45,d:'Turned round, or a mirror image?',how:'Is the right-hand one just turned round? Tap Yes if it is. Tap No if it is a mirror image.',
  trial(el,lvl,S,done){const gl='FRGJPL47Qe2'[rnd(0,10)],step=lvl<=2?90:lvl<=5?45:30,ang=rnd(1,360/step-1)*step,mir=Math.random()<.5;
   yn(el,`<div class="turn"><span>${gl}</span><span style="transform:rotate(${ang}deg) scaleX(${mir?-1:1})">${gl}</span></div>`,!mir,done,'Same one, just turned round?')}},
-{id:'words',t:'Word Match',area:'wordfind',icon:'Aa',secs:45,d:'Does the word match the meaning? Mixes advanced English with words from your language lessons.',how:'Does the word match its meaning? Tap Yes or No.',
+{id:'words',t:'Word Match',area:'wordfind',icon:'Aa',secs:45,d:'Does the word match its meaning?',how:'Does the word match its meaning? Tap Yes or No.',
  trial(el,lvl,S,done){const b=wordBank(),it=b[rnd(0,b.length-1)],tr=Math.random()<.5,same=b.filter(x=>x[2]===it[2]&&x[1]!==it[1]),m=tr||!same.length?it[1]:same[rnd(0,same.length-1)][1];
   yn(el,`<div class="wpair"><small>${esc(it[2])}</small><b${it[3]?` lang="${it[3]}"`:''}>${esc(it[0])}</b><span>${esc(m)}</span></div>`,m===it[1],done,'Does it mean this?')}},
-{id:'shop',t:'Shopping List',area:'memory',icon:'🛒',secs:75,d:'Remember a short list, then say whether an item was on it.',how:'A short list appears, then is hidden. Was the item on it? Tap Yes or No.',
+{id:'shop',t:'Shopping List',area:'memory',icon:'🛒',secs:75,d:'Was the item on the list?',how:'Remember the list. Then say if the next item was on it.',
  trial(el,lvl,S,done){const pool=['bread','milk','eggs','apples','soap','tea','rice','butter','stamps','batteries','candles','soup','cheese','coffee','carrots','towels','honey','flour','onions','pasta','fish','jam','oranges','salt'];
   const k=Math.min(8,2+Math.ceil(lvl*.7)),L=shuffle(pool).slice(0,k),rest=pool.filter(x=>!L.includes(x)),truth=Math.random()<.5,q=truth?L[rnd(0,k-1)]:rest[rnd(0,rest.length-1)];
   el.innerHTML=`<p class="gq">Remember this list</p><ul class="shop">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`;
-  setTimeout(()=>{el.innerHTML='<p class="gq">Wait a moment…</p>';setTimeout(()=>{yn(el,`<div class="sym" style="font-size:clamp(2rem,10vw,3rem)">${q}</div>`,truth,done,'Was it on the list?')},1500)},Math.max(2200,k*750))}},
-{id:'next',t:'What Comes Next',area:'reasoning',icon:'…?',secs:60,d:'Find the pattern and pick the number that comes next.',how:'Find the pattern, then tap the number that comes next.',
+  setTimeout(()=>{el.innerHTML='<p class="gq">Wait a moment…</p>';setTimeout(()=>{yn(el,`<div class="sym wd">${q}</div>`,truth,done,'Was it on the list?')},1500)},Math.max(2200,k*750))}},
+{id:'next',t:'What Comes Next',area:'reasoning',icon:'…?',secs:60,d:'Find the pattern.',how:'Find the pattern. Tap the number that comes next.',
  trial(el,lvl,S,done){let a=rnd(1,9),seq=[],ans;const step=rnd(2,4+Math.floor(lvl/2));
   if(lvl<=2){seq=[0,1,2,3].map(i=>a+i*step);ans=a+4*step}
   else if(lvl<=4){const r=rnd(2,3);seq=[0,1,2,3].map(i=>a*Math.pow(r,i));ans=a*Math.pow(r,4)}
@@ -206,18 +207,18 @@ const GAMES=[
   else{const b=rnd(2,5);seq=[a,b,a+step,b+step,a+step*2];ans=b+step*2}
   const opts=new Set([ans]);while(opts.size<4){const d=[-3,-2,-1,1,2,3,4][rnd(0,6)]*Math.max(1,Math.floor(step/2));const v=ans+d;if(v>0&&v!==ans)opts.add(v)}
   const o=shuffle([...opts]);
-  el.innerHTML=`<div class="sym" style="font-size:clamp(1.6rem,8vw,2.4rem)">${seq.join(', ')}, ?</div><p class="gq">What comes next?</p><div class="opts" style="width:100%;max-width:24rem">${o.map(v=>`<button data-v="${v}">${v}</button>`).join('')}</div>`;
+  el.innerHTML=`<div class="sym eq">${seq.join(', ')}, ?</div><p class="gq">What comes next?</p><div class="opts ans2">${o.map(v=>`<button data-v="${v}">${v}</button>`).join('')}</div>`;
   el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const ok=+b.dataset.v===ans;el.querySelectorAll('[data-v]').forEach(x=>{x.disabled=true;if(+x.dataset.v===ans)x.classList.add('right')});if(!ok)b.classList.add('wrong');done(ok,12,'the answer was '+ans)})}},
-{id:'find',t:'Word Finding',area:'wordfind',icon:'W?',secs:60,d:'Read a description and pick the word it describes.',how:'Read the description and tap the word it describes.',
+{id:'find',t:'Word Finding',area:'wordfind',icon:'W?',secs:60,d:'Pick the word that fits the clue.',how:'Read the clue. Tap the word that fits.',
  trial(el,lvl,S,done){const T=lvl<=3?FIND[0]:lvl<=7?FIND[1]:FIND[2],it=T[rnd(0,T.length-1)],pool=[...FIND[0],...FIND[1],...FIND[2]].map(x=>x[1]).filter(w=>w!==it[1]);
   const o=shuffle([it[1],...shuffle(pool).slice(0,3)]);
-  el.innerHTML=`<p class="gq" style="max-width:22rem">${esc(it[0])}</p><div class="opts" style="width:100%;max-width:24rem">${o.map(w=>`<button data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
+  el.innerHTML=`<p class="gq clue">${esc(it[0])}</p><div class="opts ans2">${o.map(w=>`<button data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
   el.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const ok=b.dataset.w===it[1];el.querySelectorAll('[data-w]').forEach(x=>{x.disabled=true;if(x.dataset.w===it[1])x.classList.add('right')});if(!ok)b.classList.add('wrong');done(ok,12,'the answer was '+it[1])})}}];
 function playGame(o,G){
   const hint=!me.soundHint;if(hint){me.soundHint=true;saveMe()}
   const gs=st.games[G.id]=st.games[G.id]||{lvl:1,best:0,hist:[]};const wasAway=awayAdjust(gs,dayKey());if(wasAway)save();
   /* Intro: the game name is shown once (in the panel heading above), then a short how-to and Play, all in the first view. */
-  o.el.innerHTML=`<div class="arena" style="--gc:${AREAC[G.area]}"><div class="intro slim"><p>${G.how}</p><p class="gmeta">Level ${gs.lvl}${gs.best?' · Best '+gs.best:''} · ${G.secs} seconds</p>${wasAway?'<p class="gmeta">Welcome back. We started a bit easier.</p>':''}<button class="gbtn" id="pl">Play</button>${hint?'<p class="gmeta">Want soft sounds? The speaker button, top right, turns them on.</p>':''}</div></div>`;
+  o.el.innerHTML=`<div class="arena" style="--gc:${AREAC[G.area]}"><div class="intro slim"><p>${G.how}${G.more&&G.more(gs.lvl)?' '+G.more(gs.lvl):''}</p><p class="gmeta">Level ${gs.lvl}${gs.best?' · Best '+gs.best:''} · ${G.secs} seconds</p>${wasAway?'<p class="gmeta">Welcome back. We started a bit easier.</p>':''}<button class="gbtn" id="pl">Play</button>${hint?'<p class="gmeta">Soft sounds: tap the speaker button, top right.</p>':''}</div></div>`;
   
   $('#pl').onclick=async()=>{const ar=o.el.querySelector('.arena');$('#toast').classList.remove('show');
     ar.classList.add('playing');startPlay({m:'mind',id:G.id});ar.scrollIntoView({block:'start'});for(const c of[3,2,1]){if(!alive(o))return;ar.innerHTML=`<div class="intro"><div class="count" role="status">${c}</div></div>`;await sleep(650)}
@@ -232,7 +233,7 @@ function playGame(o,G){
     const end=()=>{if(over)return;over=true;if(!alive(o))return;endPlay();ar.classList.remove('playing');const acc=n?right/n:0,nb=score>gs.best,old=gs.lvl;if(nb)gs.best=score;
       const dl=applyLevel(gs,acc,n,dayKey());
       gs.hist.push({d:dayKey(),score,acc:+acc.toFixed(2),lvl:old});gs.hist=gs.hist.slice(-20);const stars=acc>=.9?3:acc>=.75?2:acc>=.5?1:0;
-      ar.innerHTML=`<div class="intro res"><div class="rrow"><div class="stars" role="img" aria-label="${stars} of 3 stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><div class="count"><span class="sr">Score </span>${score}</div></div><p><b>✓ Finished. ${nb?'New personal best. ':''}${right} of ${n} right.</b></p><p class="gmeta">${levelNote(gs,dl)}</p></div>`;
+      ar.innerHTML=`<div class="intro res"><div class="rrow"><div class="stars" role="img" aria-label="${stars} of 3 stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><div class="count"><span class="sr">Score </span>${score}</div></div><p><b>✓ Finished. ${nb?'New best! ':''}${right} of ${n} right.</b></p><p class="gmeta">${levelNote(gs,dl)}</p></div>`;
       finish(o,score,10+Math.round(acc*15),'')};
     next()}}
 /* ---------- level rule (MG-09, approved Dec 11) ---------- */
@@ -257,8 +258,8 @@ function applyLevel(gs,acc,n,today){
   return gs.lvl-old}
 function levelNote(gs,d,streak){
   if(d>0)return 'Moving up to level '+gs.lvl+'. Well done.';
-  if(d<0)return 'We moved you to level '+gs.lvl+' so it feels about right. It will rise again as you go.';
-  return gs.hi===1?'Level '+gs.lvl+'. One more good session at this level and you move up.':'Staying at level '+gs.lvl+'. Steady practice is what counts.'}
+  if(d<0)return 'We moved you to level '+gs.lvl+' so it feels about right.';
+  return gs.hi===1?'Level '+gs.lvl+'. One more good session and you move up.':'Staying at level '+gs.lvl+'. Steady practice counts.'}
 
 function gIndex(id){if(id==='speed'){const h=st.log.find(l=>l.act==='speed');return h?cl((600-(st.adj.speed||500))/5.4):null}
   const g=st.games[id];if(!g||!g.hist.length)return null;return cl((g.lvl-1)*11+avg(g.hist.slice(-5).map(h=>h.acc))*45)}
@@ -288,8 +289,8 @@ const coachVisible=c=>c[5]==='all'||c[5]===P().work;
 const MODS={
 mind:{n:'Brain games',s:'Quick games that adapt to you: speed, memory, attention, flexibility, problem solving and language.',c:'c1',i:'Bg',acts:[
  {id:'workout',t:'Daily workout',d:'Three games, about 2 minutes each.',run:workout},
- {id:'trail',t:'Word Trail',area:'wordfind',icon:'W',d:'A daily word to find: a clue and six guesses. Each guess tells you which letters are right.',run:o=>wordTrail(o,false)},
- {id:'speed',t:'Quick look',area:'speed',icon:'✦',d:'See a shape in the middle and a star at the edge, in a flash. Practises seeing speed.',run:speedDrill},
+ {id:'trail',t:'Word Trail',area:'wordfind',icon:'W',d:'Guess the word from the clue.',run:o=>wordTrail(o,false)},
+ {id:'speed',t:'Quick look',area:'speed',icon:'✦',d:'A shape and a star flash by.',run:speedDrill},
  ...GAMES.map(G=>({id:G.id,t:G.t,area:G.area,icon:G.icon,d:G.d,run:o=>playGame(o,G)}))]},
 es:{n:'Spanish & French',s:'Learn a few words at a time, put them into short phrases, then read real sentences.',c:'c2',i:'Lg',acts:[
  {id:'words',t:'Word builder',d:'Learn this unit’s eight core words, then practise them as cards.',run:o=>wordBuilder(o)},
@@ -420,8 +421,8 @@ function modView(m){
 const isGameAct=id=>GAMES.some(g=>g.id===id);
 function openAct(m,id,from){
   const a=MODS[m].acts.find(x=>x.id===id);if(!a||!$('#stage'))return;run++;
-  $('#list').style.display='none';$('#app').classList.add('acting');setIngame(true);
-  const s=$('#stage');s.className='stage';s.innerHTML=`<button class="back">‹ Back to ${m==='mind'?'all games':(m==='es'?esTitle():MODS[m].n)}</button><h2 style="margin:.4rem 0 .2rem" tabindex="-1" id="acth">${a.t}</h2>${isGameAct(id)?'':`<p class="note" style="margin:0 0 .7rem">${a.d}</p>`}<div id="body"></div>`;
+  $('#list').style.display='none';$('#app').classList.add('acting');setIngame(true);document.body.classList.toggle('bare',isGameAct(id)||id==='trail'||id==='speed');
+  const s=$('#stage');s.className='stage';s.innerHTML=`<div class="acthd"><button class="back" aria-label="Back to ${m==='mind'?'all games':(m==='es'?esTitle():MODS[m].n)}">‹ Back</button><h2 tabindex="-1" id="acth">${a.t}</h2></div>${isGameAct(id)||id==='trail'||id==='speed'?'':`<p class="note" style="margin:0 0 .7rem">${a.d}</p>`}<div id="body"></div>`;
   s.querySelector('.back').onclick=()=>guardLeave(()=>{run++;endPlay();modView(m);focusHeading()});
   a.run({el:$('#body'),m,id,tok:run,from:from||'list'});window.scrollTo(0,0);$('#acth').focus({preventScroll:true});
 }
@@ -442,7 +443,7 @@ function nextStep(o){
 function finish(o,score,xp,msg){if(!alive(o))return;quietNow=false;record(o.m,o.id,score,xp);
   if(o.onDone){o.el.insertAdjacentHTML('beforeend',`<div class="acts"><button class="gbtn solid cont">Continue workout</button></div>`);o.el.querySelector('.cont').onclick=o.onDone;return}
   const nx=nextStep(o),brain=o.m==='mind';
-  o.el.insertAdjacentHTML('beforeend',`<p class="note savednote" role="status">${msg?`<b${o.msgLang?` lang="${o.msgLang}"`:''}>${esc(msg)}</b> `:''}✓ Saved on this phone.</p><div class="acts">${nx.label?(nx.href?`<a class="btn cta nextb" href="${nx.href}">${esc(nx.label)}</a>`:`<button class="cta nextb">${esc(nx.label)}</button>`):`<span class="note">${esc(nx.none)}</span>`}<button class="again">Go again</button><a class="btn" href="${brain?'#brain':'#learn'}">${brain?'Back to Brain':'Back to Learn'}</a></div>`);
+  o.el.insertAdjacentHTML('beforeend',`<p class="note savednote" role="status">${msg?`<b${o.msgLang?` lang="${o.msgLang}"`:''}>${esc(msg)}</b> `:''}✓ Saved on this phone.</p><div class="acts fin">${nx.label?(nx.href?`<a class="btn cta nextb" href="${nx.href}">${esc(nx.label)}</a>`:`<button class="cta nextb">${esc(nx.label)}</button>`):`<span class="note">${esc(nx.none)}</span>`}<button class="again">Go again</button><a class="btn" href="${brain?'#brain':'#learn'}">${brain?'All games':'Back to Learn'}</a></div>`);
   o.el.querySelector('.again').onclick=()=>openAct(o.m,o.id,o.from);
   const nb=o.el.querySelector('button.nextb');if(nb)nb.onclick=()=>goAct(nx.m,nx.id,o.from);
   (o.el.firstElementChild||o.el).scrollIntoView({block:'start'})}
@@ -454,10 +455,11 @@ const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 function checkView(){
   setIngame(false);
   const d=dayKey(),ks=Object.keys(st.tests).sort(),today=st.tests[d];
-  $('#app').innerHTML=`<a class="crumb" href="#brain">‹ Brain</a><h1>Daily warm-up</h1>${why('check')}<p class="sub">Six short tests to get your mind going: reaction, speed of seeing, memory, focus, switching and words. About 5 minutes. There is no score to beat, and it is not compared with other days. Your starting point and monthly check-ins are the way to follow your progress.</p>
+  $('#app').innerHTML=`<a class="crumb" href="#brain">‹ Brain</a><h1>Daily warm-up</h1><p class="sub">Six short tests to get going. About 5 minutes. There is no score to beat.</p>
   <div id="stage"></div>
-  <div id="cv"><div class="stage" style="margin-top:0">${today?`<h2>Warm-up done for today</h2><p class="note">Nice work. You can do it again for practice; only the first one each day is kept.</p><div class="acts"><button id="go">Practise again</button></div>`:`<h2>Today’s warm-up is ready</h2><p class="note">${ks.length?ks.length+' warm-up'+(ks.length>1?'s':'')+' so far.':'Take your time. Nothing here is a test you can fail.'}</p><div class="acts"><button class="cta" id="go">Start the warm-up</button></div>`}</div>
-  <p class="note" style="margin-top:1.2rem">Sleep, coffee, stress and time of day change how you feel on any one day. This is a practice activity, not a medical test. If you are ever worried about your memory, talk to your doctor.</p>
+  <div id="cv"><div class="stage" style="margin-top:0">${today?`<h2>Warm-up done for today</h2><p class="note">Nice work. Do it again for practice if you like. Only the first one each day counts.</p><div class="acts"><button id="go">Practise again</button></div>`:`<h2>Today’s warm-up is ready</h2><p class="note">${ks.length?ks.length+' warm-up'+(ks.length>1?'s':'')+' so far.':'Take your time. Nothing here is a test you can fail.'}</p><div class="acts"><button class="cta" id="go">Start the warm-up</button></div>`}</div>
+  <p class="note" style="margin-top:1rem">You will do: reaction, quick look, number memory, arrow focus, rule switch and words. For your progress, use your starting point and monthly check-ins.</p>${why('check')}
+  <p class="note">This is practice, not a medical test. If you are ever worried about your memory, talk to your doctor.</p>
   <p><a class="btn" href="#checkup">Starting point and monthly check-ins</a></p></div>`;
   $('#go').onclick=runCheck;
 }
@@ -472,34 +474,34 @@ function numPad(host,o){return new Promise(res=>{
   inp.focus({preventScroll:true})})}
 async function runCheck(){
   const tok=++run;$('#cv').style.display='none';const s=$('#stage');s.className='stage playing';startPlay({check:true});$('#app').classList.add('acting');quietNow=true;s.scrollIntoView({block:'start'});
-  s.innerHTML='<button class="back">← Cancel</button><div id="body"></div>';s.querySelector('.back').onclick=()=>guardLeave(()=>{run++;endPlay();checkView()});
+  s.innerHTML='<div class="acthd"><button class="back">← Cancel</button></div><div id="body"></div>';s.querySelector('.back').onclick=()=>guardLeave(()=>{run++;endPlay();checkView()});
   const el=$('#body'),ok=()=>tok===run,R={};
   const head=(n,t)=>`<div class="prog"><span>Warm-up ${n} of 6</span><span>${t}</span></div>`;
   const intro=(n,title,txt)=>new Promise(r=>{el.innerHTML=`<div class="prog"><span>Warm-up ${n} of 6</span></div><h2>${title}</h2><p>${txt}</p><div class="acts"><button class="cta" id="rdy">I’m ready</button></div>`;$('#rdy').onclick=()=>r();$('#rdy').focus()});
-  const pick=(q,opts)=>new Promise(r=>{el.innerHTML=q+`<div class="opts">${opts.map((o,k)=>`<button data-k="${k}">${o}</button>`).join('')}</div>`;el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>r(+b.dataset.k))});
-  await intro(1,'Reaction','A box will say <b>Wait…</b>. When the word changes to <b>Tap!</b>, tap the box as fast as you can. You do this 5 times. If you tap too early, just try again.');if(!ok())return;
+  const pick=(q,opts,two)=>new Promise(r=>{el.innerHTML=q+`<div class="opts${two?' two':''}">${opts.map((o,k)=>`<button data-k="${k}">${o}</button>`).join('')}</div><p class="fbline"></p>`;el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>r(+b.dataset.k))});
+  await intro(1,'Reaction','Wait for the box to say <b>Tap!</b> Then tap it fast. You do this 5 times. Tapped too soon? Just try again.');if(!ok())return;
   // 1 reaction
   const rts=[];
   for(let i=0;i<5;i++){if(!ok())return;
-    el.innerHTML=head(1,'Reaction '+(i+1)+' / 5')+`<p class="note">Tap as soon as the box says <b>Tap!</b></p><button class="rx" id="rx">Wait…</button>`;
+    el.innerHTML=head(1,'Reaction '+(i+1)+' / 5')+`<p class="note pr">Tap when it says <b>Tap!</b></p><button class="rx" id="rx">Wait…</button>`;
     const v=await new Promise(res=>{let go=false,t0=0;const b=$('#rx');const tm=setTimeout(()=>{go=true;b.classList.add('go');b.textContent='Tap!';t0=performance.now()},rnd(1200,3200));
-      b.onclick=()=>{if(!go){clearTimeout(tm);b.textContent='A little early. Wait for the word Tap.';b.onclick=null;setTimeout(()=>res(null),1000);return}b.onclick=null;res(performance.now()-t0)}});
+      b.onclick=()=>{if(!go){clearTimeout(tm);b.textContent='A little early. Wait for Tap!';b.onclick=null;setTimeout(()=>res(null),1000);return}b.onclick=null;res(performance.now()-t0)}});
     if(v==null)i--;else rts.push(v)}
   rts.sort((a,b)=>a-b);R.rtMs=Math.round(rts[2]);R.rt=cl((600-R.rtMs)/3.5);
-  await intro(2,'Quick look','A shape flashes in the middle, and a star flashes somewhere around it. Then both disappear. First choose the shape you saw. Then tap the square where the star was. You do this 8 times, and the flashes get quicker as you do well.');if(!ok())return;
+  await intro(2,'Quick look','A shape and a star flash for a moment. Pick the shape, then tap where the star was. You do this 8 times.');if(!ok())return;
   // 2 speed
   let ms=500;const POS=[0,1,2,3,5,6,7,8];
   for(let i=0;i<8;i++){if(!ok())return;const sh=Math.random()<.5?'●':'◆',star=POS[rnd(0,7)];
-    el.innerHTML=head(2,'Quick look '+(i+1)+' / 8')+`<div class="sg">${Array.from({length:9},(_,k)=>`<div>${k===4?'+':''}</div>`).join('')}</div>`;
+    el.innerHTML=head(2,'Quick look '+(i+1)+' / 8')+`<p class="gq pr">Look at the middle.</p><div class="gzone"><div class="sg">${Array.from({length:9},(_,k)=>`<div>${k===4?'+':''}</div>`).join('')}</div></div>`;
     await sleep(600);if(!ok())return;el.querySelector('.sg').innerHTML=Array.from({length:9},(_,k)=>`<div>${k===4?sh:k===star?'★':''}</div>`).join('');
     await sleep(ms);if(!ok())return;el.querySelector('.sg').innerHTML=Array.from({length:9},()=>'<div class="mask"></div>').join('');await sleep(250);if(!ok())return;
-    const c=await pick(head(2,'Centre shape?'),['● Circle','◆ Diamond']);if(!ok())return;
-    el.innerHTML=head(2,'Where was the star?')+`<div class="sg">${Array.from({length:9},(_,k)=>k===4?'<div></div>':`<button data-p="${k}" aria-label="Position ${k+1}"></button>`).join('')}</div>`;
+    el.innerHTML=head(2,'Quick look '+(i+1)+' / 8')+`<p class="gq pr">Which shape was it?</p><div class="gzone"><div class="opts two"><button data-k="0">● Circle</button><button data-k="1">◆ Diamond</button></div></div>`;const c=await new Promise(r=>el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>r(+b.dataset.k)));if(!ok())return;
+    el.innerHTML=head(2,'Quick look '+(i+1)+' / 8')+`<p class="gq pr">Where was the star?</p><div class="gzone"><div class="sg">${Array.from({length:9},(_,k)=>k===4?'<div></div>':`<button data-p="${k}" aria-label="Position ${k+1}"></button>`).join('')}</div></div>`;
     const p=await new Promise(r=>el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>r(+b.dataset.p)));
     ms=(['●','◆'][c]===sh&&p===star)?Math.max(40,ms*.8):Math.min(1000,ms*1.2)}
   R.speedMs=Math.round(ms);R.speed=cl((600-ms)/5.4);
   quietNow=false;
-  await intro(3,'Number memory','Numbers will show one at a time in the middle of the screen. Watch them and remember the order. Then type them in the same order on the number pad. The lists get longer as you do well.');if(!ok())return;
+  await intro(3,'Number memory','Watch the numbers, one at a time. Then type them in the same order.');if(!ok())return;
   // 3 memory
   let len=3,best=2,miss=0;
   while(miss<2&&len<=10){if(!ok())return;const ds=Array.from({length:len},()=>rnd(0,9));
@@ -507,29 +509,29 @@ async function runCheck(){
     for(const x of ds){if(!ok())return;$('#dig').textContent=x;await sleep(750);$('#dig').textContent='';await sleep(200)}
     if(!ok())return;
     el.innerHTML=head(3,len+' digits')+'<div id="np"></div>';
-    const a=await numPad($('#np'),{label:'Type the digits in order',max:12});if(!ok())return;
+    const a=await numPad($('#np'),{label:'Type the numbers in order',max:12});if(!ok())return;
     if(a===ds.join('')){best=len;len++;miss=0}else miss++}
   R.span=best;R.mem=cl((best-3)/6*100);
-  await intro(4,'Arrow focus','You will see a row of five arrows. Look only at the <b>middle</b> arrow and tap which way it points, Left or Right. Ignore the others. You do this 12 times.');if(!ok())return;
+  await intro(4,'Arrow focus','Look at the <b>middle</b> arrow only. Tap Left or Right to show which way it points. You do this 12 times.');if(!ok())return;
   // 4 attention, 5 flexibility
   let hit=0,tm=[];
   const respond=async(k,right,msg,nextTxt)=>{el.querySelectorAll('[data-k]').forEach(b=>{b.disabled=true;if(+b.dataset.k===right)b.classList.add('right')});
     const good=k===right;if(!good)el.querySelector(`[data-k="${k}"]`).classList.add('wrong');showFb(el,good,msg,nextTxt);await sleep(good?FB_RIGHT:FB_WRONG);return good};
   for(let i=0;i<12;i++){if(!ok())return;const left=Math.random()<.5,dir=left?'←':'→',fl=Math.random()<.5?dir:(left?'→':'←');
-    fadeIn(el);el.innerHTML=head(4,'Arrow focus '+(i+1)+' / 12')+`<p class="note" style="text-align:center">Which way does the <b>middle</b> arrow point?</p><div class="flank">${fl}${fl}${dir}${fl}${fl}</div><div class="opts"><button data-k="0">← Left</button><button data-k="1">Right →</button></div>`;
+    fadeIn(el);el.innerHTML=head(4,'Arrow focus '+(i+1)+' / 12')+`<p class="note pr" style="text-align:center">Which way is the <b>middle</b> arrow?</p><div class="flank">${fl}${fl}${dir}${fl}${fl}</div><div class="opts two"><button data-k="0">← Left</button><button data-k="1">Right →</button></div><p class="fbline"></p>`;
     const t0=performance.now();const k=await new Promise(r=>el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>r(+b.dataset.k)));tm.push(performance.now()-t0);if(await respond(k,left?0:1,'it was '+(left?'Left ←':'Right →'),i<11?'Next: question '+(i+2)+' of 12':'Next: warm-up 5 of 6'))hit++;if(!ok())return}
   R.attMs=Math.round(avg(tm));R.att=cl(hit/12*100*Math.min(1,Math.max(0,(1600-R.attMs)/1000)));
-  await intro(5,'Rule switch','You will see a number. The words above it tell you the question: <b>Odd or even?</b> or <b>Low or high?</b> Low is 1 to 4 and high is 6 to 9. The question changes, so read it each time. You do this 12 times.');if(!ok())return;
+  await intro(5,'Rule switch','Read the question above the number, then answer it. It changes, so read it each time. Low is 1 to 4. High is 6 to 9.');if(!ok())return;
   hit=0;tm=[];
-  for(let i=0;i<12;i++){if(!ok())return;const par=Math.random()<.5,n=[1,2,3,4,6,7,8,9][rnd(0,7)],L=par?['Odd','Even']:['Low (1–4)','High (6–9)'],right=par?(n%2?0:1):(n<5?0:1);
-    fadeIn(el);el.innerHTML=head(5,'Rule switch '+(i+1)+' / 12')+`<p style="text-align:center;font-weight:600;color:${par?'var(--c1)':'var(--c2)'};margin:8px 0 0">${par?'Odd or even?':'Low or high?'}</p><div class="big">${n}</div><div class="opts">${L.map((t,k)=>`<button data-k="${k}">${t}</button>`).join('')}</div>`;
+  for(let i=0;i<12;i++){if(!ok())return;const par=Math.random()<.5,n=[1,2,3,4,6,7,8,9][rnd(0,7)],L=par?['Odd','Even']:['Low','High'],right=par?(n%2?0:1):(n<5?0:1);
+    fadeIn(el);el.innerHTML=head(5,'Rule switch '+(i+1)+' / 12')+`<p class="pr pr2" style="text-align:center;font-weight:700;color:${par?'var(--c1)':'var(--c2)'};margin:8px 0 0">${par?'Odd or even?':'Low (1–4) or high (6–9)?'}</p><div class="big">${n}</div><div class="opts two">${L.map((t,k)=>`<button data-k="${k}">${t}</button>`).join('')}</div><p class="fbline"></p>`;
     const t0=performance.now();const k=await new Promise(r=>el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>r(+b.dataset.k)));tm.push(performance.now()-t0);if(await respond(k,right,'it was '+L[right],i<11?'Next: question '+(i+2)+' of 12':'Next: warm-up 6 of 6'))hit++;if(!ok())return}
   R.flexMs=Math.round(avg(tm));R.flex=cl(hit/12*100*Math.min(1,Math.max(0,(2200-R.flexMs)/1300)));
-  await intro(6,'Words','You will answer 4 short questions about words. Choose the answer you think is right. If you are not sure, take your best guess.');if(!ok())return;
+  await intro(6,'Words','Four short questions about words. Pick the answer you think is right. A good guess is fine.');if(!ok())return;
   // 6 language
   const lq=lg=>{const ps=UNITS[lg].slice(0,st.units[lg]+1).flatMap(u=>u.p),all=UNITS[lg].flatMap(u=>u.p),p=ps[rnd(0,ps.length-1)];const q=mkq(`${LG[lg].name}: what does “${p[1]}” mean?`,p[0],shuffle(all.filter(x=>x[0]!==p[0])).slice(0,2).map(x=>x[0]));q.html=`${LG[lg].name}: what does “<span lang="${lg}">${esc(p[1])}</span>” mean?`;return q};
   const qs=[...myLangs().map(lq),...shuffle(PRECISE).slice(0,4-myLangs().length).map(p=>mkq(p[0],p[1][p[2]],p[1].filter((_,k)=>k!==p[2])))];
-  hit=0;for(const[i,q]of qs.entries()){if(!ok())return;const k=await pick(head(6,'Language '+(i+1)+' / 4')+`<p style="font-size:1.1rem;font-weight:700">${q.html||esc(q.q)}</p>`,q.o.map(esc));if(!ok())return;if(await respond(k,q.a,'it was '+q.o[q.a],i<3?'Next: question '+(i+2)+' of 4':'Your results are next'))hit++}
+  hit=0;for(const[i,q]of qs.entries()){if(!ok())return;const k=await pick(head(6,'Words '+(i+1)+' / 4')+`<p class="qbox">${q.html||esc(q.q)}</p>`,q.o.map(esc));if(!ok())return;if(await respond(k,q.a,'it was '+q.o[q.a],i<3?'Next: question '+(i+2)+' of 4':'Your results are next'))hit++}
   R.lang=cl(hit/4*100);
   if(!ok())return;
   R.total=cl(avg(DOM.map(([k])=>R[k])));
@@ -543,7 +545,7 @@ async function runCheck(){
 const CHECK_GAME={memory:'shop',shortmem:'snap',reasoning:'next',spatial:'turn',attention:'crowd',wordfind:'find',maths:'sums'};
 const SPEED_TRIAL={trial(el,lvl,S,done){const sh=['●','▲','■','◆'],t=rnd(0,3);el.innerHTML='<div class="sym">+</div>';
   setTimeout(()=>{el.innerHTML=`<div class="sym">${sh[t]}</div>`;setTimeout(()=>{el.innerHTML='<div class="sym">…</div>';setTimeout(()=>{
-    el.innerHTML=`<p class="gq">Which shape did you see?</p><div class="opts" style="width:100%;max-width:24rem">${sh.map((x,i)=>`<button data-i="${i}" aria-label="${['circle','triangle','square','diamond'][i]}">${x}</button>`).join('')}</div>`;
+    el.innerHTML=`<p class="gq">Which shape did you see?</p><div class="opts ans2">${sh.map((x,i)=>`<button data-i="${i}" aria-label="${['circle','triangle','square','diamond'][i]}">${x}</button>`).join('')}</div>`;
     el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const ok=+b.dataset.i===t;el.querySelectorAll('[data-i]').forEach(x=>{x.disabled=true;if(+x.dataset.i===t)x.classList.add('right')});if(!ok)b.classList.add('wrong');done(ok,undefined,'it was the '+['circle','triangle','square','diamond'][t])})},250)},130)},700)}};
 const CHECK_LVL=3,BAND=20;
 const sameDays=()=>{const l=st.checks.length?st.checks[st.checks.length-1].d:st.base?st.base.d:'';return l};
@@ -563,40 +565,42 @@ function skillRows(sk,isB){return AREAS.map(([k,n])=>{const v=sk[k]||0;return`<d
 function checkupView(){
   setIngame(false);
   const S=checkupState(),done=st.base,pc=partCount(),name=S.kind==='base'?'starting point':'check-in';
-  let h=`<a class="crumb" href="#brain">‹ Brain</a><h1>Starting point and check-ins</h1><p class="sub">A starting point is how you do today, across all 8 thinking skills. Once a month, a short check-in shows how you are doing compared with your own starting point. It is never compared with anyone else, and it is not a medical test.</p><div id="stage"></div><div id="cv">`;
+  let h=`<a class="crumb" href="#brain">‹ Brain</a><h1>Starting point and check-ins</h1><div id="stage"></div><div id="cv">`;
   if(S.kind==='base'||S.kind==='month'){
     h+=`<div class="stage" style="margin-top:0"><h2>${S.kind==='base'?'Your starting point':'Your monthly check-in is ready'}</h2>`;
-    if(pc)h+=`<p><b>✓ ${pc} of 8 sections are done and saved.</b> Pick up at the next one, or start again.</p><div class="acts"><button class="cta" id="cu">Continue where I was</button><button id="cs">Start again</button></div>`;
-    else h+=`<p>${S.kind==='base'?'About 10 minutes. First a short practice that doesn’t count, then 8 short sections, one for each skill. There is no pass or fail. ':'About 5 minutes, with fresh questions each time. '}You can stop at any time with “Stop for now”. Your finished sections are saved, and next time you choose “Continue where I was”.</p><div class="acts"><button class="cta" id="cu">${S.kind==='base'?'Start':'Start the check-in'}</button></div>`;
-    h+='</div>'}
+    if(pc)h+=`<p><b>✓ ${pc} of 8 sections are done and saved.</b></p><div class="acts"><button class="cta" id="cu">Continue where I was</button><button id="cs">Start again</button></div>`;
+    else h+=`<p>${S.kind==='base'?'About 10 minutes. No pass or fail.':'About 5 minutes, with fresh questions.'}</p><div class="acts"><button class="cta" id="cu">${S.kind==='base'?'Start':'Start the check-in'}</button></div>`;
+    h+=`<p class="note">${S.kind==='base'?'First a short practice, then 8 short sections. ':''}You can stop any time. Finished sections are saved.</p></div>`}
   else h+=`<div class="stage" style="margin-top:0"><h2>All up to date</h2><p>Your next check-in opens on ${nextCheckText()} (in ${S.days} day${S.days===1?'':'s'}). There is no need to do more.</p></div>`;
+  h+=`<p class="sub">Your starting point shows where you are today. Once a month, a short check-in compares you only with yourself. It is not a medical test.</p>`;
   if(done){const all=[{d:done.d,skills:done.skills,b:1},...st.checks];
     h+=`<section><h2>Your results so far</h2>${all.slice().reverse().map(c=>{const isB=!!c.b;return`<div class="stage" style="margin-top:.6rem"><b>${isB?'Starting point':'Check-in'} · ${niceDate(c.d)}</b>${skillRows(c.skills,isB)}${isB?'':`<p><b>All together, compared with your starting point: ${overallLabel(c,done)}</b></p>`}</div>`}).join('')}
     <p class="note">One answer either way is normal. “Steady” means within the normal ups and downs of any day. Results change with sleep, mood and health, and a short check can vary a lot. This is not a medical test. If you are ever worried about your memory, talk to your doctor.</p></section>`;
     const n=st.checks.length;if(n>=2&&lowerCheck(st.checks[n-1],done)&&lowerCheck(st.checks[n-2],done))h+=`<div class="banner"><h2>A gentle note</h2><p>Scores go up and down with sleep, mood and health. If you are ever worried about your memory, it is a good idea to talk to your doctor.</p></div>`}
   h+='</div>';$('#app').innerHTML=h;const b=$('#cu');if(b)b.onclick=()=>runCheckup(S.kind,false);const c2=$('#cs');if(c2)c2.onclick=()=>askDlg('Start again?','Your '+pc+' finished section'+(pc===1?' is':'s are')+' saved on this phone. If you start again, they will be removed.','Start again','Keep what I have',()=>runCheckup(S.kind,true))}
-const SECTION_LINE={speed:'A shape will flash very quickly. Watch the middle.',memory:'A short shopping list will show for a few seconds. Try to remember it.',shortmem:'Shapes appear one at a time. Say whether each is the same as the one before.',reasoning:'Numbers follow a pattern. Pick the number that comes next.',spatial:'Is the right-hand letter the same one turned round, or a mirror image?',attention:'Find the one character that is different, and tap it.',wordfind:'Read a clue and pick the word it describes.',maths:'Is the answer to each sum right? Tap Yes or No.'};
+const SECTION_LINE={speed:'A shape flashes in the middle. Pick the shape you saw.',memory:'Remember a short shopping list. Then say if an item was on it.',shortmem:'Shapes appear one at a time. Is each the same as the last?',reasoning:'Numbers follow a pattern. Pick the one that comes next.',spatial:'Is the right-hand one just turned round? Or is it a mirror image?',attention:'One character is different. Tap it.',wordfind:'Read the clue. Tap the word that fits.',maths:'Is the answer to each sum right? Tap Yes or No.'};
+/* One question box: the question area on top and a feedback line that always keeps its place. */
+const mkHolder=()=>{const h=document.createElement('div');h.innerHTML='<div class="trialhost"></div><p class="fbline"></p>';return h};
 const fbDone=(holder,res,nextTxt)=>(v,pts,msg)=>{if(v==null){res(null);return}showFb(holder,v,msg,nextTxt);setTimeout(()=>res(v),v?FB_RIGHT:FB_WRONG)};
 async function runCheckup(kind,fresh){
   const tok=++run;$('#cv').style.display='none';const s=$('#stage');s.className='stage playing';startPlay({checkup:true});$('#app').classList.add('acting');s.scrollIntoView({block:'start'});
-  s.innerHTML='<button class="back">← Stop for now</button><div id="body"></div>';
+  s.innerHTML='<div class="acthd"><button class="back">← Stop for now</button></div><div id="body"></div>';
   s.querySelector('.back').onclick=()=>guardLeave(()=>{run++;endPlay();checkupView();if(partCount())toast('Your finished sections are saved.')});
   const el=$('#body'),ok=()=>tok===run,N=kind==='base'?8:5;
   if(fresh||!partCount()||st.part.kind!==kind){st.part={kind,d:dayKey(),skills:{}};save()}
   const skills=Object.assign({},st.part.skills);
   const cont=(h,label)=>new Promise(r=>{el.innerHTML=h+`<div class="acts"><button class="cta" id="cc">${label||'Continue'}</button></div>`;fadeIn(el);$('#cc').onclick=r;$('#cc').focus({preventScroll:true})});
   if(kind==='base'&&!Object.keys(skills).length){
-    await cont('<h2>First, a short practice</h2><p>These next few questions don’t count. They just show you how it works.</p>');if(!ok())return;
-    const play=document.createElement('div');el.innerHTML='';el.appendChild(play);
-    for(let i=0;i<3;i++){const G=GAMES.find(g=>g.id==='sums');play.innerHTML='';fadeIn(play);await new Promise(res=>G.trial(play,1,{},fbDone(play,res,i<2?'Next practice question':'Now the first section')));if(!ok())return}
+    await cont('<h2>First, a short practice</h2><p>These three questions do not count. They just show you how it works.</p>');if(!ok())return;
+    for(let i=0;i<3;i++){const G=GAMES.find(g=>g.id==='sums'),h=mkHolder();el.innerHTML='<div class="prog"><span>Practice</span><span>'+(i+1)+' of 3</span></div>';el.appendChild(h);fadeIn(h);await new Promise(res=>G.trial(h.firstChild,1,{},fbDone(h,res,i<2?'Next practice question':'Now the first section')));if(!ok())return}
   }
   let idx=0;
   for(const [k,name] of AREAS){idx++;if(k in skills)continue;
     quietNow=k==='speed';
-    await cont(`<div class="prog"><span>Part ${idx} of 8</span><span>${name}</span></div><h2>${name}</h2><p>${SECTION_LINE[k]}</p><p class="note">${N} short questions. Take your time and do your best.</p>`,'I’m ready');if(!ok())return;
+    await cont(`<div class="prog"><span>Part ${idx} of 8</span><span>${name}</span></div><h2>${name}</h2><p>${SECTION_LINE[k]}</p><p class="note">${N} short questions. Take your time.</p>`,'I’m ready');if(!ok())return;
     const G=k==='speed'?SPEED_TRIAL:GAMES.find(g=>g.id===CHECK_GAME[k]),S={};let right=0,n=0;
-    while(n<N){if(!ok())return;const holder=document.createElement('div');el.innerHTML=`<div class="prog"><span>${name}</span><span>${n+1} of ${N}</span></div>`;el.appendChild(holder);fadeIn(holder);
-      const r=await new Promise(res=>G.trial(holder,CHECK_LVL,S,fbDone(holder,res,n+1<N?`Next: question ${n+2} of ${N}`:'Section done')));if(!ok())return;
+    while(n<N){if(!ok())return;const holder=mkHolder();el.innerHTML=`<div class="prog"><span>${name}</span><span>${n+1} of ${N}</span></div>`;el.appendChild(holder);fadeIn(holder);
+      const r=await new Promise(res=>G.trial(holder.firstChild,CHECK_LVL,S,fbDone(holder,res,n+1<N?`Next: question ${n+2} of ${N}`:'Section done')));if(!ok())return;
       if(r==null)continue;n++;if(r)right++}
     skills[k]=Math.round(right/N*100);st.part.skills=Object.assign({},skills);save()}
   endPlay();
@@ -631,23 +635,28 @@ function wordTrail(o,practice){
   const gs=st.games.trail=st.games.trail||{lvl:1,best:0,hist:[]};const away=awayAdjust(gs,dayKey());if(away)save();
   const today=dayKey(),playedToday=gs.hist.some(h=>h.d===today);
   const [word,clue]=trailWord(gs.lvl,practice||playedToday),W=word.length,MAX=6;
-  let guesses=[],hinted=false,over=false;
+  let guesses=[],hinted=false,over=false,note='';startPlay({m:'mind',id:'trail'});
+  const cells=(g,r)=>[...g].map((c,i)=>`<span class="tc t${r[i]}"><b>${c.toUpperCase()}</b><i aria-hidden="true">${r[i]==='r'?'✓':r[i]==='e'?'○':'✗'}</i><span class="sr">${c.toUpperCase()}: ${r[i]==='r'?'right place':r[i]==='e'?'in the word, wrong place':'not in the word'}. </span></span>`).join('');
+  const LEG='✓ right place · ○ wrong place · ✗ not in the word';
+  /* The six rows are always on screen, so the board and the typing box never move. */
   const draw=()=>{
-    const rows=guesses.map(g=>{const r=trailFeedback(word,g),a=r.filter(x=>x==='r').length,e=r.filter(x=>x==='e').length;
-      return`<div class="trow"><div class="tl">${[...g].map((c,i)=>`<span class="tc t${r[i]}"><b>${c.toUpperCase()}</b><i aria-hidden="true">${r[i]==='r'?'✓':r[i]==='e'?'○':'✗'}</i><span class="sr">${r[i]==='r'?'right place':r[i]==='e'?'in the word, wrong place':'not in the word'}</span></span>`).join('')}</div><p class="note">${a} letter${a===1?'':'s'} in the right place${e?', '+e+' in the word but in the wrong place':''}.</p></div>`}).join('');
-    o.el.innerHTML=`${away?'<p class="note">Welcome back. We started a bit easier.</p>':''}<p class="note">Level ${gs.lvl} · ${practice||playedToday?'Practice word':'Today’s word'} · ${W} letters · guess ${Math.min(guesses.length+1,MAX)} of ${MAX}</p><p class="gq" style="text-align:left"><b>Clue:</b> ${esc(clue)}</p>${hinted?`<p class="note">Hint: it starts with <b>${word[0].toUpperCase()}</b>.</p>`:''}<div class="trail">${rows}</div>
-    <form id="tf" autocomplete="off"><label for="tg">Type a ${W}-letter word</label><input id="tg" maxlength="${W}" autocapitalize="none" spellcheck="false" inputmode="text" style="text-transform:uppercase"><div class="acts"><button class="pri">Guess</button>${hinted?'':'<button type="button" id="th">Show the first letter</button>'}</div><p class="note" id="tm" role="status"></p></form>
-    <p class="note">✓ right letter in the right place · ○ right letter, wrong place · ✗ not in the word</p>`;
+    const rows=Array.from({length:MAX},(_,ri)=>{const g=guesses[ri];
+      return g?`<div class="tl">${cells(g,trailFeedback(word,g))}</div>`:`<div class="tl" aria-hidden="true">${Array.from({length:W},()=>`<span class="tc tn${ri===guesses.length?' cur':''}"></span>`).join('')}</div>`}).join('');
+    const lg=guesses.length?trailFeedback(word,guesses[guesses.length-1]):null,a=lg?lg.filter(x=>x==='r').length:0,e=lg?lg.filter(x=>x==='e').length:0;
+    o.el.innerHTML=`${away?'<p class="note">Welcome back. We started a bit easier.</p>':''}<div class="prog"><span>Try ${Math.min(guesses.length+1,MAX)} of ${MAX} · ${W} letters</span>${hinted?`<span>Starts with <b>${word[0].toUpperCase()}</b></span>`:'<button type="button" class="link" id="th">Hint</button>'}</div><p class="gq clue tr"><b>${practice||playedToday?'Practice clue':'Clue'}:</b> ${esc(clue)}</p><div class="trail" role="group" aria-label="Your guesses">${rows}</div><span class="sr" role="status">${lg?`Last guess: ${a} in the right place, ${e} in the word but in the wrong place.`:''}</span>
+    <form id="tf" autocomplete="off"><label for="tg" class="sr">Your guess, ${W} letters</label><div class="trow2"><input id="tg" maxlength="${W}" autocapitalize="none" spellcheck="false" inputmode="text" placeholder="Your guess" style="text-transform:uppercase"><button class="pri">Guess</button></div><p class="note" id="tm" role="status">${note||LEG}</p></form>`;
+    note='';
     const f=$('#tf');$('#tg').focus({preventScroll:true});
     const th=$('#th');if(th)th.onclick=()=>{hinted=true;draw()};
     f.onsubmit=e=>{e.preventDefault();const g=$('#tg').value.trim().toLowerCase();
       if(g.length!==W||!/^[a-z]+$/.test(g)){$('#tm').textContent=`Please type ${W} letters, a to z.`;return}
       guesses.push(g);const win=g===word;
       if(win||guesses.length>=MAX)return fin(win);draw()}};
-  const fin=win=>{if(over)return;over=true;draw();$('#tf').remove();
+  const fin=win=>{if(over)return;over=true;endPlay();
     const n=guesses.length,acc=win?Math.max(.65,1-(n-1)*.07):.4,dl=applyLevel(gs,acc,10,dayKey());
     gs.hist.push({d:dayKey(),score:win?(MAX+1-n)*10:0,acc:+acc.toFixed(2),lvl:gs.lvl-dl});gs.hist=gs.hist.slice(-20);gs.best=Math.max(gs.best||0,win?(MAX+1-n)*10:0);
-    o.el.insertAdjacentHTML('beforeend',`<div class="tip" role="status"><b>${win?'You found it in '+n+' '+(n===1?'guess':'guesses')+'. Well done.':'The word was '+word.toUpperCase()+'. Nicely tried.'}</b><br>${levelNote(gs,dl)}</div>`);
+    /* Result: the finished word (right letters marked), a short line, then the buttons. */
+    o.el.innerHTML=`<div class="trail"><div class="tl">${cells(word,Array(W).fill('r'))}</div></div><div class="tip" role="status"><b>${win?'You found it in '+n+' '+(n===1?'try':'tries')+'. Well done.':'The word was '+word.toUpperCase()+'. Nicely tried.'}</b><br>${levelNote(gs,dl)}</div>`;
     finish(o,win?(MAX+1-n)*10:0,10+Math.round(acc*15),win?'Word found.':'Good effort.');
     const ag=o.el.querySelector('.again');if(ag){ag.textContent='One more word';ag.onclick=()=>{wordTrail(o,true)}}};
   draw()}
@@ -671,25 +680,28 @@ function skillsProfile(){
 
 /* ---------- speed booster ---------- */
 function speedDrill(o){
-  let ms=st.adj.speed||500,i=0,ok=0;const N=16,POS=[0,1,2,3,5,6,7,8];
+  let ms=st.adj.speed||500,i=0,ok=0,last='',lastOk=true;const N=16,POS=[0,1,2,3,5,6,7,8];
   const grid=f=>`<div class="sg">${Array.from({length:9},(_,k)=>f(k)).join('')}</div>`;
+  /* Every screen of a round has the same parts in the same places: counter, prompt, grid area, result of the last round. */
+  const frame=(r,prompt,body)=>`<div class="prog"><span>Round ${i+1} of ${N}</span><span>${r}</span></div><p class="gq pr">${prompt}</p><div class="gzone">${body}</div><p class="fbline ${last?lastOk?'okl':'badl':''}">${last}</p>`;
   const next=async()=>{if(!alive(o))return;
-    if(i>=N){st.adj.speed=Math.round(ms);{const gq=st.games.speed=st.games.speed||{lvl:0,best:0,hist:[]};gq.hist.push({d:dayKey(),score:0,acc:+(ok/N).toFixed(2),lvl:0});gq.hist=gq.hist.slice(-20)}save();o.el.innerHTML=`<div class="big">${secs(ms)} s</div><p style="text-align:center">${ok} of ${N} fully right. Your flash time is now ${secs(ms)} seconds; shorter means you’re seeing faster. Next time starts here.</p>`;finish(o,Math.round(ms),12+ok,'Quick look done.');return}
-    const sh=Math.random()<.5?'●':'◆',star=POS[rnd(0,7)];
-    o.el.innerHTML=`<div class="prog"><span>${i+1} / ${N}</span><span>Flash: ${secs(ms)} seconds</span></div>`+grid(k=>`<div>${k===4?'+':''}</div>`);
+    if(i>=N){endPlay();st.adj.speed=Math.round(ms);{const gq=st.games.speed=st.games.speed||{lvl:0,best:0,hist:[]};gq.hist.push({d:dayKey(),score:0,acc:+(ok/N).toFixed(2),lvl:0});gq.hist=gq.hist.slice(-20)}save();o.el.innerHTML=`<div class="big sm">${secs(ms)} s</div><p style="text-align:center">${ok} of ${N} fully right. Your flash time is now ${secs(ms)} seconds. Shorter means faster.</p>`;finish(o,Math.round(ms),12+ok,'Quick look done.');return}
+    const sh=Math.random()<.5?'●':'◆',star=POS[rnd(0,7)],fl=`Flash: ${secs(ms)} s`;
+    o.el.innerHTML=frame(fl,'Look at the middle.',grid(k=>`<div>${k===4?'+':''}</div>`));
     await sleep(700);if(!alive(o))return;
     o.el.querySelector('.sg').innerHTML=Array.from({length:9},(_,k)=>`<div>${k===4?sh:k===star?'★':''}</div>`).join('');
     await sleep(ms);if(!alive(o))return;
     o.el.querySelector('.sg').innerHTML=Array.from({length:9},()=>'<div class="mask"></div>').join('');
     await sleep(250);if(!alive(o))return;
-    o.el.innerHTML=`<div class="prog"><span>${i+1} / ${N}</span><span>Step 1 of 2</span></div><p style="text-align:center;font-weight:600">Which shape was in the centre?</p><div class="opts"><button data-s="●">● Circle</button><button data-s="◆">◆ Diamond</button></div>`;
+    o.el.innerHTML=frame('Step 1 of 2','Which shape was in the middle?','<div class="opts two"><button data-s="●">● Circle</button><button data-s="◆">◆ Diamond</button></div>');
     const c=await new Promise(r=>o.el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>r(b.dataset.s)));if(!alive(o))return;
-    o.el.innerHTML=`<div class="prog"><span>${i+1} / ${N}</span><span>Step 2 of 2</span></div><p style="text-align:center;font-weight:600">Where was the star?</p>`+grid(k=>k===4?'<div></div>':`<button data-p="${k}" aria-label="Position ${k+1}"></button>`);
+    o.el.innerHTML=frame('Step 2 of 2','Where was the star?',grid(k=>k===4?'<div></div>':`<button data-p="${k}" aria-label="Position ${k+1}"></button>`));
     const p=await new Promise(r=>o.el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>r(+b.dataset.p)));if(!alive(o))return;
     const right=c===sh&&p===star;if(right){ok++;ms=Math.max(40,ms*.85)}else ms=Math.min(1000,ms*1.15);
-    toast(right?'✓ Both right':'✗ Not quite: '+(c!==sh&&p!==star?'shape and star':c!==sh?'check the shape':'check the star'));i++;next()};
-  o.el.innerHTML=`<p>A shape flashes in the middle and a star at the edge. Tell us the shape, then tap where the star was. 16 rounds, about 4 minutes.</p><div class="acts"><button class="pri" id="b">Begin</button></div><div class="tip">Why this one: speed-of-seeing practice has been studied in older adults, including in a large ten-year trial, with mixed but encouraging results. We suggest a few short sessions a week.</div>`;
-  quietNow=true;$('#b').onclick=next;
+    last=right?'✓ Both right':'✗ Not quite: '+(c!==sh&&p!==star?'shape and star':c!==sh?'check the shape':'check the star');lastOk=right;say(last);
+    i++;next()};
+  o.el.innerHTML=`<div class="intro plain"><p>A shape and a star flash for a moment. Name the shape, then tap where the star was.</p><p class="note">${N} rounds, about 4 minutes.</p><div class="acts"><button class="cta" id="b">Begin</button></div>${why('speed')}</div>`;
+  quietNow=true;$('#b').onclick=()=>{startPlay({m:'mind',id:'speed'});next()};
 }
 
 /* ---------- flashcards ---------- */

@@ -321,3 +321,100 @@ body.playing .arena.playing{min-height:calc(100dvh - 5.2rem)}
 /* 0.3.1 */
 .mutebtn{margin-left:.2rem}
 @media(max-width:30rem){body.ingame .brand-name{display:none}.stats{font-size:.8rem}}
+
+/* 0.3.4: every game, test and check fits one screen (no scrolling) at every text size, and boards keep their place from round to round.
+   Rules: top bar and tab bar are compact; boards are sized from the screen height; the feedback line and prompt keep reserved space. */
+:root{--tabbar:3.75rem;--gz:min(19rem,38vh)}
+.topbar .wrap{min-height:2.9rem}
+.mutebtn{width:44px;height:44px}
+.tabbar a{font-size:.8rem}.tabbar a svg{width:1.4rem;height:1.4rem}
+#app.acting{padding-bottom:calc(var(--tabbar) + .6rem + env(safe-area-inset-bottom))}
+body.no-tabs #app.acting{padding-bottom:calc(.6rem + env(safe-area-inset-bottom))}
+body.playing #app.acting{padding-bottom:calc(.6rem + env(safe-area-inset-bottom))}
+body.playing main.wrap{padding-bottom:calc(.6rem + env(safe-area-inset-bottom))}
+.acting .stage{padding:.6rem .7rem}
+body.playing .stage.playing{margin-top:0;padding:.5rem .6rem}
+.stage.playing,.arena.playing,body.playing .arena.playing,.acting .stage.playing{min-height:0}
+.acthd{display:flex;align-items:center;gap:.6rem;min-height:44px}
+.acthd h2{margin:0;font-size:1.15rem}
+.acthd .back{flex:none;min-height:44px;min-width:44px;padding:0 .3rem;margin:0}
+/* games: compact scoreboard, reserved feedback line, board sized from the screen height */
+.arena.playing{padding:.5rem .6rem}
+.hud{line-height:1.2}.hud b{font-size:1.1rem}
+.tbar{margin:.35rem 0}
+.gfb{min-height:2.6em;display:flex;align-items:center;justify-content:center;line-height:1.3;margin:0}
+.play,.trialhost{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:.5rem}
+.play{min-height:0;padding:.6rem}
+.arena.playing .play{min-height:0}
+.trialhost{width:100%}
+.gq{line-height:1.25}
+.gq.pr,.note.pr,p.pr{min-height:1.3em;text-align:center;margin:.3rem 0}
+.qbox{font-size:1.1rem;font-weight:700;margin:.4rem 0;min-height:3.9em}
+.sym{line-height:1.05;font-size:clamp(3.2rem,18vw,5.4rem)}
+.sym.eq{font-size:min(2.4rem,7.4vw);white-space:nowrap;min-height:1.2em}
+.sym.wd{font-size:min(3rem,10vw);min-height:1.2em}
+.tgrid{width:min(100%,19rem,44vh);flex:none}
+.sg{width:min(19rem,38vh,100%);max-width:none;margin:.4rem auto}
+.gzone{min-height:calc(min(19rem,38vh) + .8rem)}
+.opts.two{grid-template-columns:1fr 1fr}.opts.two button{text-align:center;min-height:3rem}
+.opts.ans2{width:100%;max-width:24rem;grid-template-columns:1fr 1fr;margin-top:.3rem}.opts.ans2 button{text-align:center;min-height:3rem;padding:.3rem .4rem}
+.yn{max-width:24rem}.yn button{min-height:3.4rem}
+.halves>div{min-height:min(4.6rem,11vh)}
+.halves b{font-size:2.1rem}
+.turn span{font-size:clamp(3rem,16vw,4.6rem)}.turn{gap:1.6rem}
+.wpair b{font-size:1.7rem}
+.shop{font-size:1.1rem;gap:.3rem .7rem}.shop li{padding:.25rem}
+.flank{padding:.5rem 0;font-size:clamp(2rem,10vw,3rem)}
+.fbline{min-height:2.6em;display:flex;align-items:center;justify-content:center;margin:.3rem 0 0;line-height:1.3}
+.stage.playing .big{padding:.5rem 0}.big.sm{padding:.3rem 0;font-size:clamp(2.2rem,10vw,3.4rem)}
+.rx{height:min(12rem,30vh)}
+.intro.plain{text-align:left;align-items:flex-start;padding:.4rem 0}
+.intro.plain p{max-width:none}
+.intro.plain .acts{margin-top:.2rem}
+.intro.slim p{max-width:none}
+/* Word Trail: six rows are always there, so the board and the typing box never move */
+.trail{margin:.3rem 0}.trow{margin:0}
+.trail .tl{justify-content:center;gap:.3rem;margin:.18rem 0}
+.tc{width:min(2.6rem,6.2vh,13vw);height:min(2.6rem,6.2vh,13vw);border-radius:.4rem}
+.tc b{font-size:min(1.3rem,3.6vh)}.tc i{font-size:.8rem;right:.12rem;bottom:0}
+.tc.tn{background:transparent;border-color:var(--line)}.tc.tn.cur{border-color:var(--edge)}
+.trow2{display:flex;gap:.5rem}.trow2 input{flex:1;min-width:0;max-width:none;font-size:1.3rem;min-height:3rem;padding:.2rem .6rem}.trow2 button{flex:none;min-height:3rem}
+#tf .note{margin:.4rem 0 0;min-height:2.6em;line-height:1.3}
+.prog button.link{min-height:44px;padding:0 .3rem}
+.prog{line-height:1.3;align-items:center}
+/* the finish screen: results above, buttons in a tidy block */
+.intro.res .count{font-size:2.2rem}
+.acts .nextb{flex:1 1 100%}
+.gq.clue{min-height:3.8em;display:flex;align-items:center;justify-content:center}
+.stage .gq.clue.tr{min-height:3.8em;text-align:left;justify-content:flex-start}
+.halves>div{min-height:0;padding:.15rem .6rem .25rem}.halves small{font-size:.8rem;line-height:1.2}.halves b{font-size:1.9rem;min-height:1.1em}
+.wpair b{font-size:1.5rem;min-height:2.2em;display:grid;align-items:center}.wpair span{min-height:2.6em}.wpair small{line-height:1.2}
+
+/* games, Quick look and Word Trail use the whole screen: no tab bar, one page */
+body.bare .tabbar{display:none}
+body.bare #app.acting{padding-bottom:calc(.6rem + env(safe-area-inset-bottom))}
+#app.acting{padding-left:max(3vw,.6rem);padding-right:max(3vw,.6rem)}
+.acting .stage{padding:.5rem}
+body.playing .stage.playing{padding:.5rem}
+.arena.playing{padding:.45rem}
+.play{padding:.5rem}
+.wpair span{font-size:1rem;min-height:2.6em}.wpair b{font-size:min(1.5rem,6.3vw);min-height:1.2em;display:block}
+.acts.fin{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}.acts.fin .nextb,.acts.fin>span{grid-column:1/-1}
+.acts.fin .btn,.acts.fin button{text-align:center;justify-content:center}
+.savednote{margin:.3rem 0 0}
+.intro.res{padding:.4rem .3rem;gap:.25rem}
+.stage .gq.clue.tr{display:block}
+#tg::placeholder{letter-spacing:0;text-transform:none;font-size:1rem}
+.tc{width:min(2.6rem,5.8vh,13vw);height:min(2.6rem,5.8vh,13vw)}
+.topbar .wrap{min-height:0;padding-top:.2rem;padding-bottom:.2rem}
+.mutebtn{min-width:44px;min-height:44px}
+.qbox{line-height:1.3;min-height:5.3em}
+.opts.two button,.opts.ans2 button{padding:.3rem .25rem}
+p.pr2{min-height:2.7em}
+.wpair span{line-height:1.3}
+.pr{line-height:1.3}p.pr2{min-height:2.6em}
+.trail .tl{margin:.13rem 0}
+.tc{width:min(2.6rem,5.4vh,13vw);height:min(2.6rem,5.4vh,13vw)}
+body.bare #app.acting,body.playing #app.acting{padding-bottom:calc(.4rem + env(safe-area-inset-bottom))}
+.acts.fin .btn,.acts.fin button{padding:.3rem .4rem}
+.stage.playing .opts:not(.two):not(.ans2) button{min-height:3.4rem}
