@@ -90,15 +90,15 @@ function mkSum(l){let a,b,x,t,c;
 function wordBank(){const b=ENV.map(x=>[x.w,x.m,'English']);
   for(const lg of myLangs())UNITS[lg].slice(0,st.units[lg]+1).forEach(u=>u.w.forEach(w=>b.push([w.w,w.m,LG[lg].name,lg])));return b}
 const FIND=[[
-['a place where books are kept','library'],['you use it to cut paper','scissors'],['it tells you the time','clock'],['you sleep in it','bed'],['it keeps food cold','fridge'],['you wear it on your head','hat'],['it falls from the sky when it is wet','rain'],['you cross a river on it','bridge'],['a person who treats sick animals','vet'],['the meal you eat in the morning','breakfast']],[
-['a person who fixes water pipes','plumber'],['a book of maps','atlas'],['a shop that sells medicine','pharmacy'],['a long seat for several people','bench'],['a cloth you dry dishes with','towel'],['a person who cuts hair','barber'],['a room under a house','cellar'],['a thin slice of cooked potato eaten as a snack','crisp'],['it measures how heavy you are','scales'],['a small boat with oars','rowboat']],[
+['a place where books are kept','library'],['you use it to cut paper','scissors'],['it hangs on a wall and tells you the time','clock'],['you sleep in it','bed'],['it keeps food cold','fridge'],['you wear it on your head','hat'],['water that falls from the sky as drops','rain'],['you cross a river on it','bridge'],['a person who treats sick animals','vet'],['the meal you eat in the morning','breakfast']],[
+['a person who fixes water pipes','plumber'],['a book of maps','atlas'],['a shop that sells medicine','pharmacy'],['a long seat for several people','bench'],['a cloth you dry dishes with','towel'],['a person who cuts hair','barber'],['a room under a house','cellar'],['a thin, crunchy slice of potato sold in a bag','crisp'],['it measures how heavy you are','scales'],['a small boat with oars','rowboat']],[
 ['a person who writes a book','author'],['a feeling of great happiness','delight'],['to move slowly and quietly','creep'],['a large, unfriendly crowd','mob'],['a short, funny story','anecdote'],['someone who gives money to a good cause','donor'],['a quarrel that goes on for years','feud'],['tidy and well organised','orderly'],['a promise to do something','pledge'],['to make something clear','clarify']]];
 const GAMES=[
-{id:'snap',t:'Snap Match',area:'shortmem',icon:'◆',secs:45,d:'Does this shape match the one before? Answer as fast as you can.',how:'A shape appears. For each new shape, answer: is it the same as the previous one? From level 6 it’s the shape two back. On a keyboard use ← No and → Yes.',
+{id:'snap',t:'Snap Match',area:'shortmem',icon:'◆',secs:45,d:'Does this shape match the one before? Answer as fast as you can.',how:'A shape appears. For each new shape, answer: is it the same as the previous one? From level 6, compare with the shape two before it. On a keyboard use ← No and → Yes.',
  trial(el,lvl,S,done){const sh=['●','▲','■','◆','★','✚','♥','♣'].slice(0,Math.min(8,2+lvl)),back=lvl>=6?2:1;S.h=S.h||[];
   let x;if(S.h.length>=back&&Math.random()<.45)x=S.h[S.h.length-back];else{do{x=sh[rnd(0,sh.length-1)]}while(S.h.length>=back&&x===S.h[S.h.length-back])}
   if(S.h.length<back){S.h.push(x);el.innerHTML=`<div class="sym">${x}</div><p class="gq">Remember this one</p>`;setTimeout(()=>done(null),900);return}
-  const truth=x===S.h[S.h.length-back];S.h.push(x);yn(el,`<div class="sym pop">${x}</div>`,truth,done,back===1?'Same as the previous shape?':'Same as the shape two back?')}},
+  const truth=x===S.h[S.h.length-back];S.h.push(x);yn(el,`<div class="sym pop">${x}</div>`,truth,done,back===1?'Same as the previous shape?':'Same as the shape two before?')}},
 {id:'tiles',t:'Tile Recall',area:'shortmem',icon:'▦',secs:75,d:'Tiles light up for a moment. Tap them all back. The board grows as you succeed.',how:'Watch which tiles light up, then tap the same tiles. Get them all and the next board has one more tile; miss and it has one fewer.',
  trial(el,lvl,S,done){S.k=S.k||Math.min(12,2+lvl);const k=S.k,g=k<=4?3:k<=7?4:k<=11?5:6,cells=shuffle([...Array(g*g).keys()]).slice(0,k);
   el.innerHTML=`<p class="gq">Remember ${k} tiles</p><div class="tgrid" style="grid-template-columns:repeat(${g},minmax(0,1fr))">${Array.from({length:g*g},(_,i)=>`<button data-i="${i}" class="${cells.includes(i)?'lit':''}" disabled aria-label="Tile ${i+1}"></button>`).join('')}</div>`;
@@ -106,28 +106,28 @@ const GAMES=[
    bs.forEach(b=>b.onclick=()=>{const i=+b.dataset.i;b.disabled=true;
     if(cells.includes(i)){b.classList.add('lit');if(++got===k){S.k=Math.min(16,k+1);setTimeout(()=>done(true,k*5),250)}}
     else{b.classList.add('miss');bs.forEach(x=>{x.disabled=true;if(cells.includes(+x.dataset.i))x.classList.add('lit')});S.k=Math.max(2,k-1);setTimeout(()=>done(false),800)}})},900+k*120)}},
-{id:'crowd',t:'Odd One Out',area:'attention',icon:'◎',secs:45,d:'Find the one character that’s different in a crowd of look-alikes.',how:'A grid of near-identical characters appears. Tap the one that is different. Grids get bigger as you level up.',
+{id:'crowd',t:'Odd One Out',area:'attention',icon:'◎',secs:45,d:'Find the one character that’s different in a crowd of look-alikes.',how:'A grid of near-identical characters appears. Tap the one that is different. Grids get bigger as you improve.',
  trial(el,lvl,S,done){const g=Math.min(6,3+Math.ceil(lvl/2)),p=shuffle(PAIRS[rnd(0,PAIRS.length-1)]),odd=rnd(0,g*g-1);
   el.innerHTML=`<p class="gq">Tap the odd one</p><div class="tgrid crowd" style="grid-template-columns:repeat(${g},minmax(0,1fr))">${Array.from({length:g*g},(_,i)=>`<button data-i="${i}">${i===odd?p[1]:p[0]}</button>`).join('')}</div>`;
   el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const r=+b.dataset.i===odd;if(!r){b.classList.add('miss');el.querySelector(`[data-i="${odd}"]`).classList.add('lit')}else b.classList.add('hit');el.querySelectorAll('[data-i]').forEach(x=>x.disabled=true);setTimeout(()=>done(r,10+g),r?0:500)})}},
 {id:'flip',t:'Rule Flip',area:'attention',icon:'⇅',secs:45,d:'Top half: is the number even? Bottom half: is the letter a vowel?',how:'A number-letter pair lands in the top or bottom half. Top: is the number even? Bottom: is the letter a vowel? The rule depends on where it lands.',
  trial(el,lvl,S,done){const top=Math.random()<.5,n=rnd(1,9),v=Math.random()<.5,l=v?'AEIOU'[rnd(0,4)]:'BGKMPRST'[rnd(0,7)],card=lvl>=4&&Math.random()<.5?l+n:n+l;
   yn(el,`<div class="halves"><div class="${top?'on':''}"><small>Number even?</small><b>${top?card:''}</b></div><div class="${top?'':'on'}"><small>Letter a vowel?</small><b>${top?'':card}</b></div></div>`,top?n%2===0:v,done,top?'Is the number even?':'Is the letter a vowel?')}},
-{id:'sums',t:'Quick Sums',area:'maths',icon:'±',secs:45,d:'True or false: check each equation at speed. Harder maths as you level up.',how:'An equation appears. Is it correct? Levels move from addition to subtraction, times tables and order of operations.',
+{id:'sums',t:'Quick Sums',area:'maths',icon:'±',secs:45,d:'Is the answer to each sum right? Answer quickly. The sums get harder as you improve.',how:'A sum appears with an answer. Is the answer right? Sums move from adding and taking away to times tables, then mixed sums like 4 + 3 × 2.',
  trial(el,lvl,S,done){const q=mkSum(lvl),tr=Math.random()<.5;let sh=q.c;if(!tr){const d=[-10,-2,-1,1,2,10][rnd(0,5)];sh=q.c+d<0?q.c+Math.abs(d):q.c+d}
-  yn(el,`<div class="sym" style="font-size:clamp(1.7rem,9vw,2.6rem)">${q.t} = ${sh}</div>`,sh===q.c,done,'Is it correct?')}},
-{id:'turn',t:'Turn Around',area:'spatial',icon:'↻',secs:45,d:'Is the right letter the same one rotated, or a mirror image?',how:'Compare the two characters. If the right one is the left one just rotated, answer Yes. If it is flipped like a mirror image, answer No.',
+  yn(el,`<div class="sym" style="font-size:clamp(1.7rem,9vw,2.6rem)">${q.t} = ${sh}</div>`,sh===q.c,done,'Is the answer right?')}},
+{id:'turn',t:'Turn Around',area:'spatial',icon:'↻',secs:45,d:'Is the right-hand letter or number the same one turned round, or a mirror image?',how:'Compare the two. If the right one is the left one just turned round, answer Yes. If it is flipped like a mirror image, answer No.',
  trial(el,lvl,S,done){const gl='FRGJPL47Qe2'[rnd(0,10)],step=lvl<=2?90:lvl<=5?45:30,ang=rnd(1,360/step-1)*step,mir=Math.random()<.5;
-  yn(el,`<div class="turn"><span>${gl}</span><span style="transform:rotate(${ang}deg) scaleX(${mir?-1:1})">${gl}</span></div>`,!mir,done,'Same character, just rotated?')}},
+  yn(el,`<div class="turn"><span>${gl}</span><span style="transform:rotate(${ang}deg) scaleX(${mir?-1:1})">${gl}</span></div>`,!mir,done,'Same one, just turned round?')}},
 {id:'words',t:'Word Pairs',area:'wordfind',icon:'Aa',secs:45,d:'Does the word match the meaning? Mixes advanced English with words from your language lessons.',how:'A word and a meaning appear. Answer Yes if they match. English words are advanced vocabulary; language words come from the units you have unlocked.',
  trial(el,lvl,S,done){const b=wordBank(),it=b[rnd(0,b.length-1)],tr=Math.random()<.5,same=b.filter(x=>x[2]===it[2]&&x[1]!==it[1]),m=tr||!same.length?it[1]:same[rnd(0,same.length-1)][1];
   yn(el,`<div class="wpair"><small>${esc(it[2])}</small><b${it[3]?` lang="${it[3]}"`:''}>${esc(it[0])}</b><span>${esc(m)}</span></div>`,m===it[1],done,'Does it mean this?')}},
-{id:'shop',t:'Shopping List',area:'memory',icon:'🛒',secs:75,d:'Remember a short list, then say whether an item was on it.',how:'A short shopping list appears for a few seconds, then disappears. After a short pause you are asked about one item: was it on the list? Lists get longer as you level up.',
+{id:'shop',t:'Shopping List',area:'memory',icon:'🛒',secs:75,d:'Remember a short list, then say whether an item was on it.',how:'A short shopping list appears for a few seconds, then disappears. After a short pause you are asked about one item: was it on the list? Lists get longer as you improve.',
  trial(el,lvl,S,done){const pool=['bread','milk','eggs','apples','soap','tea','rice','butter','stamps','batteries','candles','soup','cheese','coffee','carrots','towels','honey','flour','onions','pasta','fish','jam','oranges','salt'];
   const k=Math.min(8,2+Math.ceil(lvl*.7)),L=shuffle(pool).slice(0,k),rest=pool.filter(x=>!L.includes(x)),truth=Math.random()<.5,q=truth?L[rnd(0,k-1)]:rest[rnd(0,rest.length-1)];
   el.innerHTML=`<p class="gq">Remember this list</p><ul class="shop">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`;
   setTimeout(()=>{el.innerHTML='<p class="gq">Wait a moment…</p>';setTimeout(()=>{yn(el,`<div class="sym" style="font-size:clamp(2rem,10vw,3rem)">${q}</div>`,truth,done,'Was it on the list?')},1500)},Math.max(2200,k*750))}},
-{id:'next',t:'What Comes Next',area:'reasoning',icon:'…?',secs:60,d:'Find the pattern and pick the number that comes next.',how:'A row of numbers follows a pattern. Pick the number that comes next. Patterns get trickier as you level up.',
+{id:'next',t:'What Comes Next',area:'reasoning',icon:'…?',secs:60,d:'Find the pattern and pick the number that comes next.',how:'A row of numbers follows a pattern. Pick the number that comes next. Patterns get trickier as you improve.',
  trial(el,lvl,S,done){let a=rnd(1,9),seq=[],ans;const step=rnd(2,4+Math.floor(lvl/2));
   if(lvl<=2){seq=[0,1,2,3].map(i=>a+i*step);ans=a+4*step}
   else if(lvl<=4){const r=rnd(2,3);seq=[0,1,2,3].map(i=>a*Math.pow(r,i));ans=a*Math.pow(r,4)}
@@ -180,7 +180,7 @@ function applyLevel(gs,acc,n,today){
   if(dayDiff(gs.since,today)>=14)gs.pers=Math.max(gs.pers||1,gs.lvl);
   return gs.lvl-old}
 function levelNote(gs,d,streak){
-  if(d>0)return 'Level up: now level '+gs.lvl+'. Well done.';
+  if(d>0)return 'Moving up to level '+gs.lvl+'. Well done.';
   if(d<0)return 'We moved you to level '+gs.lvl+' so it feels about right. It will rise again as you go.';
   return gs.hi===1?'Level '+gs.lvl+'. One more good session at this level and you move up.':'Staying at level '+gs.lvl+'. Steady practice is what counts.'}
 
@@ -280,7 +280,7 @@ function home(){
   const active=Array.from({length:28},(_,k)=>{const x=st.days[dayKey(27-k)];return x?Object.values(x).reduce((a,b)=>a+b,0):0});
   $('#app').innerHTML=`<h1>${nm?'Hello, '+esc(nm):'Today'}</h1>
   <p class="sub">${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})} · ${done} of ${total} done today. One activity from each area takes about ${P().minutes} minutes.</p>
-  ${(()=>{const r=getResume();return r&&!isPlaying()?`<div class="banner" id="resume"><h2>Pick up where you left off?</h2><p>You were in the middle of ${r.checkup?'your starting point check':r.check?'the daily warm-up':esc((findAct(r.id)||{a:{t:'a game'}}).a.t)}. It will start again from the beginning.</p><div class="acts"><button class="pri" id="rsc">Continue</button><button id="rsf">Start fresh</button></div></div>`:''})()}
+  ${(()=>{const r=getResume();return r&&!isPlaying()?`<div class="banner" id="resume"><h2>Pick up where you left off?</h2><p>You were in the middle of ${r.checkup?'your starting point':r.check?'the daily warm-up':esc((findAct(r.id)||{a:{t:'a game'}}).a.t)}. It will start again from the beginning.</p><div class="acts"><button class="pri" id="rsc">Continue</button><button id="rsf">Start fresh</button></div></div>`:''})()}
   ${(()=>{const n=nudgeFor();return n?`<div class="banner" id="nudge"><h2>This week, try something new: ${esc(n.it[0])}</h2><p>${esc(n.it[1])} Learning new things keeps your mind adapting at any age.</p><div class="acts"><a class="btn cta" href="${n.it[2]}">Try it</a><button id="nudgex">Not now</button></div></div>`:''})()}
   ${(()=>{const k=checkupState().kind;if(!me.firstDone||k==='wait')return'';return`<div class="banner"><h2>${k==='base'?'Take your starting point':'Your monthly check-in is ready'}</h2><p>${k==='base'?'About 10 minutes. It shows where you begin, so you can follow your own progress.':'About 5 minutes, with fresh questions.'}</p><div class="acts"><a class="btn cta" href="#checkup">${k==='base'?'Start':'Start the check-in'}</a></div></div>`})()}
   ${needBackup()?`<div class="banner"><h2>Back up your progress</h2><p>${me.lastBackup?'It has been '+daysAgo(me.lastBackup)+' since your last backup.':'You have not made a backup yet.'} It takes a few seconds and keeps your progress safe if you change phone.</p><div class="acts"><a class="btn cta" href="#backup">Back up now</a></div></div>`:''}
@@ -464,8 +464,8 @@ async function runCheckup(kind){
 
 /* ---------- Word Trail (MG-22): an original daily word game ---------- */
 const TRAIL=[
-[['bake','to cook bread or cakes in an oven'],['bell','it rings to get your attention'],['bird','it has feathers and wings'],['boat','you sail on water in it'],['book','you read it'],['cake','a sweet treat for a birthday'],['coat','you wear it when it is cold'],['door','you open it to enter a room'],['farm','where crops grow and animals live'],['fish','it swims in the sea'],['gate','it opens into a garden'],['hill','a small mountain'],['lamp','it gives light on a table'],['moon','it shines in the night sky'],['nest','where a bird lays eggs'],['rain','water falling from clouds'],['road','cars drive along it'],['ship','a large boat'],['soup','a warm meal in a bowl'],['tree','it has a trunk and leaves']],
-[['apple','a round fruit, red or green'],['bread','you slice it for toast'],['brush','you use it to tidy your hair'],['chair','you sit on it'],['clock','it tells you the time'],['cloud','it floats in the sky and brings rain'],['dance','move to music'],['dream','what you see while asleep'],['earth','the planet we live on'],['field','a large open area of grass'],['fruit','an orange is one'],['glass','you drink from it'],['grape','small, round and grows in bunches'],['heart','it pumps blood'],['house','a place to live'],['lemon','a sour yellow fruit'],['mouse','a small animal that likes cheese'],['music','you hear it from a radio'],['plate','you eat dinner from it'],['river','water flowing to the sea'],['smile','it shows you are happy'],['table','you eat dinner at it'],['uncle','your parent’s brother'],['water','you drink it every day']],
+[['bake','to cook bread or cakes in an oven'],['bell','it rings to get your attention'],['bird','it has feathers and wings'],['boat','a small craft with oars or a sail'],['book','pages bound together that you read'],['cake','a sweet treat for a birthday'],['coat','a warm outer garment you wear when it is cold'],['door','you open it to enter a room'],['farm','where crops grow and animals live'],['fish','it has fins and gills and swims'],['gate','a door in a fence or wall outside'],['hill','a small mountain'],['lamp','it gives light on a table'],['moon','it shines in the night sky'],['nest','where a bird lays eggs'],['rain','water falling from clouds'],['road','cars drive along it'],['ship','a large boat'],['soup','a warm meal in a bowl'],['tree','it has a trunk and leaves']],
+[['apple','a crunchy fruit that grows on trees and is baked in pies'],['bread','you slice it for toast'],['brush','you use it to tidy your hair'],['chair','you sit on it'],['clock','it ticks on a wall and tells you the time'],['cloud','it floats in the sky and brings rain'],['dance','move to music'],['dream','what you see while asleep'],['earth','the planet we live on'],['field','a large open area of grass'],['fruit','an orange is one'],['glass','you drink from it'],['grape','small, round and grows in bunches'],['heart','it pumps blood'],['house','a place to live'],['lemon','a sour yellow fruit'],['mouse','a small animal that likes cheese'],['music','songs and tunes you listen to'],['plate','a flat dish you eat dinner from'],['river','water flowing to the sea'],['smile','it shows you are happy'],['table','a flat top on legs, where you sit to eat'],['uncle','your parent’s brother'],['water','the clear liquid that comes from a tap']],
 [['bridge','you cross a river on it'],['butter','you spread it on bread'],['candle','it gives light and melts as it burns'],['carpet','it covers a floor'],['garden','where flowers and vegetables grow'],['ginger','a spicy root used in cooking'],['island','land with water all around it'],['jacket','a short coat'],['kitten','a baby cat'],['ladder','you climb it to reach high places'],['market','where people buy fruit and vegetables'],['orange','a fruit with the same name as a colour'],['pencil','you write with it, and can rub it out'],['pillow','you rest your head on it in bed'],['pocket','a small bag sewn into clothes'],['rabbit','it has long ears and hops'],['spring','the season after winter'],['summer','the warmest season'],['teapot','you pour tea from it'],['window','you look through it and it lets in light']]];
 function trailWord(lvl,practice){
   const T=TRAIL[lvl<=3?0:lvl<=7?1:2];
@@ -665,7 +665,7 @@ function readForm(f,p){const fd=new FormData(f);
 /* Daily calendar event (.ics), floating local time, repeats daily. */
 
 /* ---------- weekly "try something new" nudge (MG-12) ---------- */
-const NUDGE_ITEMS={es:['Spanish words','A few Spanish words take about two minutes.','#es'],fr:['French words','A few French words take about two minutes.','#es'],en:['Advanced English','One short English exercise takes about two minutes.','#en'],coach:['Speaking practice','One short speaking drill takes about two minutes.','#coach']};
+const NUDGE_ITEMS={es:['Spanish words','A few Spanish words take about two minutes.','#es'],fr:['French words','A few French words take about two minutes.','#es'],en:['Advanced English','One short English exercise takes about two minutes.','#en'],coach:['Speaking practice','One short speaking exercise takes about two minutes.','#coach']};
 function nudgeFor(){
   const t=dayKey();if(me.nudgeHide&&me.nudgeHide>t)return null;
   if(!me.firstUse||Math.round((new Date(t+'T00:00')-new Date(me.firstUse+'T00:00'))/864e5)<7)return null;
@@ -685,7 +685,7 @@ function getResume(){const r=load(RESUME_KEY);if(!r||Date.now()-r.at>864e5){try{
 function confirmLeave(onLeave){
   const old=document.getElementById('leaveDlg');if(old)old.remove();
   const d=document.createElement('dialog');d.id='leaveDlg';d.setAttribute('aria-labelledby','leaveH');
-  d.innerHTML='<h2 id="leaveH" style="margin-top:0">Leave this one?</h2><p>Your score so far won’t count.</p><div class="acts"><button class="pri" id="keep">Keep playing</button><button id="lv">Leave</button></div>';
+  d.innerHTML='<h2 id="leaveH" style="margin-top:0">Leave this one?</h2><p>What you’ve done so far in this one won’t count.</p><div class="acts"><button class="pri" id="keep">Keep playing</button><button id="lv">Leave</button></div>';
   document.body.appendChild(d);d.showModal();
   d.querySelector('#keep').onclick=()=>{d.close();d.remove()};
   d.querySelector('#lv').onclick=()=>{d.close();d.remove();onLeave()};
@@ -723,7 +723,7 @@ function applyRestore(o){
 function backupView(){
   const undo=load(UNDO_KEY);
   $('#app').innerHTML=`<a class="crumb" href="#me">‹ Me</a><h1>Keep my progress safe</h1>
-  <p class="sub">Your progress lives on this phone only. A backup is a small file you can keep, or send to yourself, so you can get everything back if you change phone or clear your browser.</p>
+  <p class="sub">Your progress lives on this phone only. A backup is a small file you can keep, or send to yourself, so you can get everything back if you change phone or clear your browser’s data.</p>
   <p class="note" id="lastb">${me.lastBackup?'Last backup: '+daysAgo(me.lastBackup)+'.':'You have not made a backup yet.'}</p>
   <div class="acts"><button class="pri" id="bk">Back up now</button><button id="rs">Restore from a backup</button></div>
   <input type="file" id="rf" accept="application/json,.json" hidden>

@@ -134,13 +134,13 @@ const PRECISE=[
 ['The two reports are ___: they cannot both be true.',['different','contradictory','divergent'],1,'Contradictory means one excludes the other; divergent only means they differ.'],
 ['Existing delays were ___ by a snowstorm.',['caused','exacerbated','precipitated'],1,'The delays already existed, so the storm made them worse: exacerbated.'],
 ['Her explanation was ___: short, with nothing missing.',['brief','concise','curt'],1,'Concise means short and complete; curt adds rudeness; brief may leave things out.'],
-['The seller’s claims were ___ by the inspection.',['agreed','corroborated','proved'],1,'Corroborated means independent evidence confirmed them.'],
-['The regulation is ___: it supports two distinct readings.',['vague','ambiguous','unclear'],1,'Ambiguous means several specific meanings; vague means imprecise.'],
+['The seller’s claims were ___ by the inspection.',['agreed','corroborated','argued'],1,'Corroborated means independent evidence confirmed them.'],
+['The regulation is ___: it supports two distinct readings.',['vague','ambiguous','strict'],1,'Ambiguous means several specific meanings; vague means imprecise.'],
 ['The committee was ___ to approve the plan without more detail.',['reticent','reluctant','resistant'],1,'Reluctant means unwilling to act; reticent means unwilling to speak.'],
-['The city will ___ the old power station in stages.',['delete','decommission','remove'],1,'Power stations and ships are decommissioned: formally taken out of service.'],
-['His comments ___ that the deadline would slip.',['inferred','implied','insinuated'],1,'Speakers imply; listeners infer. Insinuate suggests something unpleasant.'],
+['The city will ___ the old power station in stages.',['delete','decommission','rename'],1,'Power stations and ships are decommissioned: formally taken out of service.'],
+['His comments ___ that the deadline would slip.',['inferred','implied','denied'],1,'Speakers imply; listeners infer.'],
 ['The team’s morale was ___ by the reorganization.',['effected','affected','infected'],1,'Affect is the verb for influence; effect as a verb means to bring about.'],
-['This signature is ___; nothing goes ahead without it.',['relevant','indispensable','important'],1,'Indispensable says it literally cannot be done without.'],
+['This signature is ___; nothing goes ahead without it.',['relevant','indispensable','helpful'],1,'Indispensable says it literally cannot be done without.'],
 ['Please ___ the cause of the leak before fixing it.',['notice','pinpoint','see'],1,'Pinpoint conveys precise identification.']];
 const SHARPEN=[
 ['We should maybe look into potentially improving some of the processes going forward.','Let’s cut the three manual steps in the monthly report by the end of June.'],
