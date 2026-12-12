@@ -112,8 +112,8 @@ const GAMES=[
  trial(el,lvl,S,done){const b=wordBank(),it=b[rnd(0,b.length-1)],tr=Math.random()<.5,same=b.filter(x=>x[2]===it[2]&&x[1]!==it[1]),m=tr||!same.length?it[1]:same[rnd(0,same.length-1)][1];
   yn(el,`<div class="wpair"><small>${esc(it[2])}</small><b${it[3]?` lang="${it[3]}"`:''}>${esc(it[0])}</b><span>${esc(m)}</span></div>`,m===it[1],done,'Does it mean this?')}}];
 function playGame(o,G){
-  const gs=st.games[G.id]=st.games[G.id]||{lvl:1,best:0,hist:[]};
-  o.el.innerHTML=`<div class="arena" style="--gc:${AREAC[G.area]}"><div class="intro"><div class="gicon" aria-hidden="true">${G.icon}</div><h2>${G.t}</h2><p>${G.how}</p><p class="gmeta">${AREAN[G.area]} · Level ${gs.lvl}${gs.best?' · Best '+gs.best:''} · ${G.secs} seconds</p><button class="gbtn" id="pl">Play</button></div></div>`;
+  const gs=st.games[G.id]=st.games[G.id]||{lvl:1,best:0,hist:[]};const wasAway=awayAdjust(gs,dayKey());if(wasAway)save();
+  o.el.innerHTML=`<div class="arena" style="--gc:${AREAC[G.area]}"><div class="intro"><div class="gicon" aria-hidden="true">${G.icon}</div><h2>${G.t}</h2><p>${G.how}</p><p class="gmeta">${AREAN[G.area]} · Level ${gs.lvl}${gs.best?' · Best '+gs.best:''} · ${G.secs} seconds</p>${wasAway?'<p class="gmeta">Welcome back. We started a bit easier.</p>':''}<button class="gbtn" id="pl">Play</button></div></div>`;
   $('#pl').onclick=async()=>{const ar=o.el.querySelector('.arena');
     ar.classList.add('playing');document.body.classList.add('playing');ar.scrollIntoView({block:'start'});for(const c of[3,2,1]){if(!alive(o))return;ar.innerHTML=`<div class="intro"><div class="count">${c}</div></div>`;await sleep(650)}
     if(!alive(o))return;
@@ -124,11 +124,34 @@ function playGame(o,G){
       n++;if(ok){right++;streak++;mult=Math.min(5,1+Math.floor(streak/3));score+=Math.round((pts||10)*mult*(1+(gs.lvl-1)*.1))}else{streak=0;mult=1}
       $('#gsc').textContent=score;$('#gm').textContent='Bonus ×'+mult;pa.classList.remove('fok','fbad');void pa.offsetWidth;pa.classList.add(ok?'fok':'fbad');$('#gfb').textContent=ok?'✓ Right':'✗ Not quite';setTimeout(next,ok?120:450)})};
     const end=()=>{if(over)return;over=true;if(!alive(o))return;document.body.classList.remove('playing');const acc=n?right/n:0,nb=score>gs.best,old=gs.lvl;if(nb)gs.best=score;
-      if(n>=5&&acc>=.85)gs.lvl=Math.min(10,gs.lvl+1);else if(n>=5&&acc<.6)gs.lvl=Math.max(1,gs.lvl-1);
+      const dl=applyLevel(gs,acc,n,dayKey());
       gs.hist.push({d:dayKey(),score,acc:+acc.toFixed(2),lvl:old});gs.hist=gs.hist.slice(-20);const stars=acc>=.9?3:acc>=.75?2:acc>=.5?1:0;
-      ar.innerHTML=`<div class="intro"><div class="stars" aria-label="${stars} of 3 stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><div class="count">${score}</div><p>${nb?'New personal best. ':''}${right} of ${n} right.</p><p class="gmeta">${gs.lvl>old?'Level up: now level '+gs.lvl+'.':gs.lvl<old?'Moved to level '+gs.lvl+' so it feels about right. It will rise again as you go.':'Staying at level '+gs.lvl+'. Get about 9 in 10 right to move up.'}</p></div>`;
+      ar.innerHTML=`<div class="intro"><div class="stars" aria-label="${stars} of 3 stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><div class="count">${score}</div><p>${nb?'New personal best. ':''}${right} of ${n} right.</p><p class="gmeta">${levelNote(gs,dl)}</p></div>`;
       finish(o,score,10+Math.round(acc*15),nb?'New best score.':'Game complete.')};
     next()}}
+/* ---------- level rule (MG-09, approved Dec 11) ---------- */
+const dayDiff=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);
+function awayAdjust(gs,today){
+  gs.hi=gs.hi||0;gs.lo=gs.lo||0;
+  const last=gs.hist.length?gs.hist[gs.hist.length-1].d:'';
+  if(last&&dayDiff(last,today)>=7&&gs.lvl>1){gs.lvl--;gs.hi=0;gs.lo=0;gs.since=today;return true}
+  return false}
+function applyLevel(gs,acc,n,today){
+  gs.hi=gs.hi||0;gs.lo=gs.lo||0;gs.since=gs.since||today;
+  const old=gs.lvl;
+  if(n>=5){
+    if(acc<.6){gs.lvl=Math.max(1,gs.lvl-1);gs.hi=0;gs.lo=0}
+    else if(acc<.7){gs.hi=0;gs.lo++;if(gs.lo>=2){gs.lvl=Math.max(1,gs.lvl-1);gs.lo=0}}
+    else if(acc>=.85){gs.lo=0;gs.hi++;if(gs.hi>=2){gs.lvl=Math.min(10,gs.lvl+1);gs.hi=0}}
+    else{gs.hi=0;gs.lo=0}}
+  if(gs.lvl!==old)gs.since=today;
+  if(dayDiff(gs.since,today)>=14)gs.pers=Math.max(gs.pers||1,gs.lvl);
+  return gs.lvl-old}
+function levelNote(gs,d,streak){
+  if(d>0)return 'Level up: now level '+gs.lvl+'. Well done.';
+  if(d<0)return 'We moved you to level '+gs.lvl+' so it feels about right. It will rise again as you go.';
+  return gs.hi===1?'Level '+gs.lvl+'. One more good session at this level and you move up.':'Staying at level '+gs.lvl+'. Steady practice is what counts.'}
+
 function gIndex(id){if(id==='speed'){const h=st.log.find(l=>l.act==='speed');return h?cl((600-(st.adj.speed||500))/5.4):null}
   const g=st.games[id];if(!g||!g.hist.length)return null;return cl((g.lvl-1)*11+avg(g.hist.slice(-5).map(h=>h.acc))*45)}
 function areaIdx(a){const v=MODS.mind.acts.filter(x=>x.area===a).map(x=>gIndex(x.id)).filter(x=>x!=null);return v.length?Math.round(avg(v)):null}
