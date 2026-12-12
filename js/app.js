@@ -460,6 +460,23 @@ async function runCheckup(kind){
   if(kind==='base')st.base={d:dayKey(),skills};else{st.checks.push({d:dayKey(),skills});st.checks=st.checks.slice(-24)}
   record('mind','checkup',null,30);save();checkupView();window.scrollTo(0,0);toast(kind==='base'?'Your starting point is saved.':'Check-in saved.')}
 
+/* ---------- skills profile (MG-20) ---------- */
+function skillHist(k){return GAMES.filter(g=>g.area===k).flatMap(g=>((st.games[g.id]||{}).hist||[])).sort((a,b)=>a.d.localeCompare(b.d))}
+function skillStatus(k){
+  const h=skillHist(k);
+  if(st.checks.length&&st.base){const c=st.checks[st.checks.length-1],l=skillLabel(c.skills[k],st.base.skills[k]);return l==='A little higher'?'Improving':'Holding steady'}
+  if(h.length<4)return'Just getting started';
+  const f=avg(h.slice(0,3).map(x=>x.acc)),l=avg(h.slice(-3).map(x=>x.acc));
+  return l-f>=.1?'Improving':l-f<=-.1?'Keep practising':'Holding steady'}
+function sparkline(k){
+  const h=skillHist(k).slice(-12),W=240,H=56,P=6,bs=st.base?st.base.skills[k]/100:null;
+  if(h.length<2&&bs==null)return'';
+  const x=i=>P+(h.length<2?0:i*(W-2*P)/(h.length-1)),y=v=>H-P-v*(H-2*P);
+  return`<svg viewBox="0 0 ${W} ${H}" class="spark" role="img" aria-label="Your recent sessions${bs!=null?', with your starting point as a dotted line':''}">${bs!=null?`<line x1="${P}" x2="${W-P}" y1="${y(bs)}" y2="${y(bs)}" stroke="currentColor" stroke-dasharray="4 4" opacity=".6"/>`:''}${h.length>1?`<polyline fill="none" stroke="var(--accent)" stroke-width="3" points="${h.map((v,i)=>x(i)+','+y(v.acc)).join(' ')}"/>${h.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v.acc)}" r="3" fill="var(--accent)"/>`).join('')}`:''}</svg>`}
+function skillsProfile(){
+  return`<section><h2>Your skills profile</h2><p class="note">Your results are only ever compared with your own. There is no brain age and no score against other people.</p>${AREAS.map(([k,n])=>{const st2=skillStatus(k);return`<div class="skill"><div class="prog"><span style="color:var(--ink);font-weight:700">${n}</span><span><b>${st2}</b></span></div>${sparkline(k)}</div>`}).join('')}
+  <p class="note">Solid line: your recent game sessions. Dotted line: your starting point. <a href="#checkup">Starting point and check-ins</a></p></section>`}
+
 /* ---------- speed booster ---------- */
 function speedDrill(o){
   let ms=st.adj.speed||500,i=0,ok=0;const N=16,POS=[0,1,2,3,5,6,7,8];
@@ -579,7 +596,8 @@ function meView(){
   const nm=P().name.trim(),sessions=st.log.length,checks=Object.keys(st.tests).length;
   $('#app').innerHTML=`<h1>${nm?esc(nm):'Me'}</h1>
   <div class="kpis"><div class="kpi"><b>${streakNow()}</b>Days in a row</div><div class="kpi"><b>${sessions}</b>Activities done</div><div class="kpi"><b>${checks}</b>Daily checks</div></div>
-  <ul class="list" style="margin-top:1.5rem"><li><a href="#settings">Settings: text size, reminders, goals</a></li><li><a href="#install">${isStandalone()?'Installed on this phone ✓':'Install on your phone'}</a></li><li><a href="#check">Daily check and trend</a></li></ul>
+  ${skillsProfile()}
+  <ul class="list" style="margin-top:1.5rem"><li><a href="#settings">Settings: text size, reminders, goals</a></li><li><a href="#install">${isStandalone()?'Installed on this phone ✓':'Install on your phone'}</a></li><li><a href="#check">Daily warm-up</a></li></ul>
   <section><h2>Your progress stays on this phone</h2><p>Cerebral Dojo has no account and no server. Your scores are kept in this browser on this device only. Nobody else can see them, including us.</p><p><a class="btn" href="#backup">Keep my progress safe</a></p><p class="note">${me.lastBackup?'Last backup: '+daysAgo(me.lastBackup):'You have not made a backup yet.'}</p></section>
   <section><h2>Recent</h2>${st.log.length?`<ul class="log">${st.log.slice(0,8).map(l=>`<li><span>${esc(actName(l.mod,l.act))}</span><span>${l.score==null?'':esc(l.score)}</span><span>${niceDate(l.d)}</span></li>`).join('')}</ul>`:'<p class="note">Nothing yet. Start any activity and your progress saves by itself.</p>'}</section>
   <p class="note" style="margin-top:2rem">Cerebral Dojo version ${APP_VERSION}. Free, no ads, works offline.</p>`}

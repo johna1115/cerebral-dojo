@@ -245,3 +245,4 @@ body.playing main.wrap{padding-bottom:calc(2rem + env(safe-area-inset-bottom))}
 #rmsg{margin-top:1.2rem}
 button.hear{min-height:3rem;font-weight:400}button.hear[hidden]{display:none}
 .shop{list-style:none;padding:0;margin:.5rem 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem .9rem;font-size:1.3rem;font-weight:700;text-align:center}.shop li{background:var(--panel);border-radius:.5rem;padding:.4rem}
+.skill{margin:.9rem 0;padding-bottom:.6rem;border-bottom:1px solid var(--line)}.spark{width:100%;max-width:20rem;height:3.5rem;color:var(--ink);display:block}
