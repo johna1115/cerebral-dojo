@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.3.5';
+const APP_VERSION='0.3.6';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'',                       /* set at launch (Sprint 3), e.g. 'cerebraldojo.example' */
@@ -569,7 +569,7 @@ function checkupView(){
   let h=`<a class="crumb" href="#brain">‹ Brain</a><h1>Starting point and check-ins</h1><div id="stage"></div><div id="cv">`;
   if(S.kind==='base'||S.kind==='month'){
     h+=`<div class="stage" style="margin-top:0"><h2>${S.kind==='base'?'Your starting point':'Your monthly check-in is ready'}</h2>`;
-    if(pc)h+=`<p><b>✓ ${pc} of 8 sections are done and saved.</b></p><div class="acts"><button class="cta" id="cu">Continue where I was</button><button id="cs">Start again</button></div>`;
+    if(pc)h+=`<p><b>✓ ${pc} of 8 sections ${pc===1?'is':'are'} done and saved.</b></p><div class="acts"><button class="cta" id="cu">Continue where I was</button><button id="cs">Start again</button></div>`;
     else h+=`<p>${S.kind==='base'?'About 10 minutes. No pass or fail.':'About 5 minutes, with fresh questions.'}</p><div class="acts"><button class="cta" id="cu">${S.kind==='base'?'Start':'Start the check-in'}</button></div>`;
     h+=`<p class="note">${S.kind==='base'?'First a short practice, then 8 short sections. ':''}You can stop any time. Finished sections are saved.</p></div>`}
   else h+=`<div class="stage" style="margin-top:0"><h2>All up to date</h2><p>Your next check-in opens on ${nextCheckText()} (in ${S.days} day${S.days===1?'':'s'}). There is no need to do more.</p></div>`;
@@ -645,7 +645,7 @@ function wordTrail(o,practice){
     const rows=Array.from({length:MAX},(_,ri)=>{const g=guesses[ri];
       return g?`<div class="tl">${cells(g,trailFeedback(word,g))}</div>`:`<div class="tl" aria-hidden="true">${Array.from({length:W},()=>`<span class="tc tn${ri===guesses.length?' cur':''}"></span>`).join('')}</div>`}).join('');
     const lg=guesses.length?trailFeedback(word,guesses[guesses.length-1]):null,a=lg?lg.filter(x=>x==='r').length:0,e=lg?lg.filter(x=>x==='e').length:0;
-    o.el.innerHTML=`${away?'<p class="note">Welcome back. We started a bit easier.</p>':''}<div class="prog"><span>Try ${Math.min(guesses.length+1,MAX)} of ${MAX} · ${W} letters</span>${hinted?`<span class="hv">Starts with <b>${word[0].toUpperCase()}</b></span>`:'<button type="button" class="link" id="th">Hint</button>'}</div><p class="gq clue tr"><b>${practice||playedToday?'Practice clue':'Clue'}:</b> ${esc(clue)}</p><div class="trail" role="group" aria-label="Your guesses">${rows}</div><span class="sr" role="status">${lg?`Last guess: ${a} in the right place, ${e} in the word but in the wrong place.`:''}</span>
+    o.el.innerHTML=`${away?'<p class="note">Welcome back. We started a bit easier.</p>':''}<div class="prog"><span>Try ${Math.min(guesses.length+1,MAX)} of ${MAX} · ${W} letters</span>${hinted?`<span class="hv">Starts with&nbsp;<b>${word[0].toUpperCase()}</b></span>`:'<button type="button" class="link" id="th">Hint</button>'}</div><p class="gq clue tr"><b>${practice||playedToday?'Practice clue':'Clue'}:</b> ${esc(clue)}</p><div class="trail" role="group" aria-label="Your guesses">${rows}</div><span class="sr" role="status">${lg?`Last guess: ${a} in the right place, ${e} in the word but in the wrong place.`:''}</span>
     <form id="tf" autocomplete="off"><label for="tg" class="sr">Your guess, ${W} letters</label><div class="trow2"><input id="tg" maxlength="${W}" autocapitalize="none" spellcheck="false" inputmode="text" placeholder="Your guess" style="text-transform:uppercase"><button class="pri">Guess</button></div><p class="note" id="tm" role="status">${note||LEG}</p></form>`;
     note='';
     const f=$('#tf');$('#tg').focus({preventScroll:true});
