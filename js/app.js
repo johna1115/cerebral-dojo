@@ -53,7 +53,14 @@ function applySettings(){const r=document.documentElement,s=me.settings;
   if(s.theme==='auto')delete r.dataset.theme;else r.dataset.theme=s.theme}
 
 /* Read-aloud returns in Sprint 2 (MG-10) through the phone's own voice; until then no button shows. */
-function speakBtn(){return ''}
+/* ---------- hear it (MG-10): the phone's own voice, hidden when none ---------- */
+const VOICE_LANG={es:'es',fr:'fr'};
+function voiceFor(lg){if(!('speechSynthesis' in window))return null;const c=VOICE_LANG[lg]||lg,vs=speechSynthesis.getVoices();return vs.find(v=>v.lang&&v.lang.toLowerCase().startsWith(c))||null}
+function speakBtn(text,lg){if(!text||!('speechSynthesis' in window))return'';return`<button type="button" class="hear" hidden data-say="${esc(text)}" data-lang="${esc(lg||'es')}" aria-label="Hear it: ${esc(text)}">🔊 Hear it</button>`}
+function refreshHear(){document.querySelectorAll('button.hear[hidden]').forEach(b=>{if(voiceFor(b.dataset.lang))b.hidden=false})}
+if('speechSynthesis' in window){try{speechSynthesis.addEventListener('voiceschanged',refreshHear)}catch(e){}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button.hear');if(!b)return;const v=voiceFor(b.dataset.lang);if(!v)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(b.dataset.say);u.voice=v;u.lang=v.lang;u.rate=.85;speechSynthesis.speak(u)});
+new MutationObserver(refreshHear).observe(document.getElementById('app'),{childList:true,subtree:true});
 const secs=ms=>(Math.round(ms/100)/10).toFixed(1);
 const niceDate=k=>new Date(k+'T12:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short'});
 /* Short, modest notes on why each area is worth doing (copywriter, checked against the research wording rules). */
