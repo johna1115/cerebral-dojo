@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.5.0';
+const APP_VERSION='0.5.1';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'',                       /* set at launch (Sprint 3), e.g. 'cerebraldojo.example' */
@@ -49,7 +49,7 @@ function cleanMe(m,b){
     minutes:m.timeV===2?normMinutes(p.minutes):legacyMinutes(p.minutes)};
   out.timeV=2;out.timeNote=m.timeV===2?m.timeNote===true:m.onboarded===true;
   const se=m.settings&&typeof m.settings==='object'?m.settings:{};
-  out.settings={theme:['auto','light','dark'].includes(se.theme)?se.theme:'auto',sound:se.sound===true,buzz:se.buzz===true};
+  out.settings={text:['l','xl'].includes(se.text)?'l':'m',theme:['auto','light','dark'].includes(se.theme)?se.theme:'auto',sound:se.sound===true,buzz:se.buzz===true};
   ['onboarded','firstDone','installDismissed','soundHint'].forEach(k=>out[k]=!!m[k]);
   ['lastBackup','firstUse','nudgeHide'].forEach(k=>out[k]=typeof m[k]==='string'&&DATE_RE.test(m[k])?m[k]:'');
   return out}
@@ -129,7 +129,8 @@ function fitUI(){const r=document.documentElement,fs=parseFloat(getComputedStyle
   const f=document.getElementById('obf');if(f)f.classList.toggle('compact',!!c||f.dataset.step==='time'||f.dataset.step==='remind')}
 window.addEventListener('resize',fitUI);window.addEventListener('orientationchange',fitUI);
 if(window.visualViewport){visualViewport.addEventListener('resize',fitUI)}
-function applySettings(){const r=document.documentElement,s=me.settings;fitUI();
+function applySettings(){const r=document.documentElement,s=me.settings;
+  if(s.text==='l')r.dataset.text='l';else delete r.dataset.text;fitUI();
   if(s.theme==='auto')delete r.dataset.theme;else r.dataset.theme=s.theme}
 
 /* Read-aloud returns in Sprint 2 (MG-10) through the phone's own voice; until then no button shows. */
@@ -834,7 +835,7 @@ function meView(){
   const nm=P().name.trim(),sessions=st.log.filter(l=>l.act!=='workout').length,checks=Object.keys(st.tests).length,se=me.settings;
   $('#app').innerHTML=`<h1>${nm?esc(nm):'Me'}</h1><p class="sub">Your skills profile, settings and backup.</p>
   <p class="sumline"><b>${streakNow()}</b> ${streakNow()===1?'day':'days'} in a row · <b>${sessions}</b> ${sessions===1?'activity':'activities'} · <b>${checks}</b> ${checks===1?'warm-up':'warm-ups'}</p>
-  <ul class="biglist"><li><a class="biglink" href="#settings">Name and appearance</a></li><li><a class="biglink" href="#backup">Keep my progress safe</a></li><li><a class="biglink" href="#settings-remind">Reminders and goals</a></li><li><a class="biglink" href="#about">About Cerebral Dojo</a></li></ul>
+  <ul class="biglist"><li><a class="biglink" href="#settings-text">Text size</a></li><li><a class="biglink" href="#settings">Name and appearance</a></li><li><a class="biglink" href="#backup">Keep my progress safe</a></li><li><a class="biglink" href="#settings-remind">Reminders and goals</a></li><li><a class="biglink" href="#about">About Cerebral Dojo</a></li></ul>
   <section><h2>Game sounds and buzz</h2><p class="note" style="margin:.2rem 0 .4rem">Both are off until you switch them on. They only add to the mark and words, never replace them. You can also mute with the speaker button on any game screen.</p>
    <div class="setrow">${choice('checkbox','sound','1','Soft game sounds',se.sound)}</div>
    <div class="setrow">${canBuzz()?choice('checkbox','buzz','1','Buzz on answers (Android phones only)',se.buzz):`<label class="choice"><input type="checkbox" name="buzz" disabled><span>Buzz on answers (Android phones only)<small>Not available on this phone</small></span></label>`}</div></section>
@@ -1012,6 +1013,7 @@ function settingsView(v){
   $('#app').innerHTML=`<a class="crumb" href="#me">‹ Me</a><h1>Settings</h1><p class="sub">Changes save as soon as you make them.</p>
   <form id="setf" novalidate>
    <div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="given-name" maxlength="40" value="${esc(p.name)}"></div>
+   <fieldset id="textsize"><legend>Text size</legend>${[['m','Match my phone'],['l','Larger']].map(([k,t])=>choice('radio','text',k,t,s.text===k)).join('')}<p class="note">Match my phone follows the size set on your phone. Choose Larger if text is still small.</p></fieldset>
    <fieldset><legend>Appearance</legend>${[['auto','Match my phone'],['light','Light'],['dark','Dark']].map(([k,t])=>choice('radio','theme',k,t,s.theme===k)).join('')}</fieldset>
    ${goalsField(p)}${langField(p)}${workField(p)}${timeFields(p)}${remindFields(p)}
   </form>
@@ -1021,7 +1023,8 @@ function settingsView(v){
    <div class="acts"><button id="dno" class="pri" autofocus>Cancel</button><button id="dyes" class="warn">Yes, reset progress</button></div></dialog>`;
   const f=$('#setf');
   f.addEventListener('change',e=>{const t=e.target;
-    if(t.name==='theme'){s.theme=t.value;applySettings()}
+    if(t.name==='text'){s.text=t.value==='l'?'l':'m';applySettings()}
+    else if(t.name==='theme'){s.theme=t.value;applySettings()}
     else{readForm(f,p);if(t.name==='minutes'){const r=syncWorkout(),n=$('#dtn');if(n)n.textContent=dtNow(r)}}
     if(myLangs().length&&!myLangs().includes(st.lang)){st.lang=myLangs()[0];save()}
     saveMe();toast('Saved')});
@@ -1032,7 +1035,7 @@ function settingsView(v){
   $('#reset').onclick=()=>{if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','')};
   $('#dno').onclick=()=>{dlg.close();$('#reset').focus()};
   $('#dyes').onclick=()=>{try{localStorage.removeItem(UNDO_KEY)}catch(e){}st=blank();save();showStreak();dlg.close();toast('Progress reset');$('#reset').focus()};
-  const tgt=v==='settings-remind'?$('#remind'):null;if(tgt)setTimeout(()=>tgt.scrollIntoView({block:'start'}),0);
+  const tgt=v==='settings-remind'?$('#remind'):v==='settings-text'?$('#textsize'):null;if(tgt)setTimeout(()=>tgt.scrollIntoView({block:'start'}),0);
 }
 
 /* ---------- install guide (MG-05) ---------- */

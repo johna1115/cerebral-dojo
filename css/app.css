@@ -8,7 +8,9 @@
 @font-face{font-family:"Atkinson Hyperlegible";src:url(../fonts/atkinson-400.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"Atkinson Hyperlegible";src:url(../fonts/atkinson-700.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap}
 
-:root{color-scheme:light dark;font-size:112.5%;
+:root{color-scheme:light dark;font-size:112.5%}
+:root[data-text="l"]{font-size:125%}
+:root{
 --bg:light-dark(#fbfaf5,#0e1b18);--ink:light-dark(#17201d,#eef2f0);--mute:light-dark(#4f5963,#b4c2cb);
 --panel:light-dark(#e6f1ea,#17302a);--line:light-dark(#c5d8cc,#30564c);--edge:light-dark(#6b7780,#8596a0);
 --accent:light-dark(#00695c,#6fd9c4);--on-accent:light-dark(#ffffff,#0b1a24);
