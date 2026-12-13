@@ -1,6 +1,7 @@
 /* Cerebral Dojo styles.
-   Text size: 1rem follows the Text size setting (18, 20 or 22 px). Everything is sized in rem
-   so tap targets and layout grow with the text.
+   Text size: one fixed root size (18 px). The phone's own text size or zoom scales everything on top of it, so sizes are
+   in rem and boards are sized from the screen (dvh, clamp). :root[data-compact] (set by fitUI in app.js from the space left,
+   measured in rem) tightens layouts: 1 = tight, 2 = very tight.
    Colours: one palette that is colour-blind safe (based on Okabe-Ito) and meets WCAG 2.2 AA.
    Right and wrong are never shown by colour alone: a mark and words always go with them. */
 
@@ -18,8 +19,6 @@
 --g-speed:#a34a00;--g-memory:#0a5ea8;--g-attention:#a8201a;--g-flex:#00704f;--g-problem:#7a3d8f;--g-language:#5e5200;
 --fs-h1:1.75rem;--fs-h2:1.35rem;--fs-h3:1.1rem;--fs-small:.89rem;
 --tap:2.75rem;--tabbar:4.25rem}
-:root[data-text="l"]{font-size:125%}
-:root[data-text="xl"]{font-size:137.5%}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 html{scroll-padding-top:6.5rem;scroll-padding-bottom:calc(var(--tabbar) + 1rem);-webkit-text-size-adjust:100%}
 *{box-sizing:border-box;min-width:0}
@@ -51,7 +50,8 @@ label{font-weight:700}
 .brand img{width:1.8rem;height:1.8rem;border-radius:.4rem}
 .stats{margin-left:auto;font-size:var(--fs-small);color:var(--mute);white-space:nowrap}
 .brand-name{white-space:nowrap}
-@media(max-width:30rem){:root[data-text] .brand-name{display:none}}
+@media(max-width:21rem){.brand-name{display:none}}
+:root[data-compact] .brand-name{display:none}
 .stats b{color:var(--ink);font-size:1rem}
 
 /* bottom tab bar */
@@ -274,12 +274,12 @@ button.hear{min-height:3rem;font-weight:400}button.hear[hidden]{display:none}
 .yn button.wrong::before,.opts button.wrong::before{content:"✗ ";font-weight:700;color:var(--bad)}
 .yn button:disabled{opacity:1}
 .right,.wrong{border-width:3px}
-/* built-in number pad: keys stay 56 to 64 px at every text size */
+/* built-in number pad: keys scale with the screen height */
 .padf{max-width:21rem;margin:0 auto}
 .padf label{display:block;margin:.2rem 0 .3rem}
-.padans{height:56px;min-height:56px;font-size:1.7rem;font-weight:700;letter-spacing:.25em;text-align:center;padding:0 .4rem}
-.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
-.pad button{min-height:56px;height:60px;padding:0;font-size:1.5rem;font-weight:700}
+.padans{font-size:1.7rem;font-weight:700;letter-spacing:.25em;text-align:center;padding:0 .4rem}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.pad button{padding:0;font-size:1.5rem;font-weight:700}
 .pad button.kw{font-size:1rem}
 .pad button:active{background:var(--ink);color:var(--bg)}
 body.playing .stage.playing{margin-top:.5rem}
@@ -329,7 +329,6 @@ body.playing .arena.playing{min-height:calc(100dvh - 5.2rem)}
    Rules: top bar and tab bar are compact; boards are sized from the screen height; the feedback line and prompt keep reserved space. */
 :root{--tabbar:3.75rem;--gz:min(19rem,38vh)}
 .topbar .wrap{min-height:2.9rem}
-.mutebtn{width:44px;height:44px}
 .tabbar a{font-size:.8rem}.tabbar a svg{width:1.4rem;height:1.4rem}
 #app.acting{padding-bottom:calc(var(--tabbar) + .6rem + env(safe-area-inset-bottom))}
 body.no-tabs #app.acting{padding-bottom:calc(.6rem + env(safe-area-inset-bottom))}
@@ -338,9 +337,9 @@ body.playing main.wrap{padding-bottom:calc(.6rem + env(safe-area-inset-bottom))}
 .acting .stage{padding:.6rem .7rem}
 body.playing .stage.playing{margin-top:0;padding:.5rem .6rem}
 .stage.playing,.arena.playing,body.playing .arena.playing,.acting .stage.playing{min-height:0}
-.acthd{display:flex;align-items:center;gap:.6rem;min-height:44px}
+.acthd{display:flex;align-items:center;gap:.6rem;min-height:2.5rem}
 .acthd h2{margin:0;font-size:1.15rem}
-.acthd .back{flex:none;min-height:44px;min-width:44px;padding:0 .3rem;margin:0}
+.acthd .back{flex:none;min-height:2.5rem;min-width:2.5rem;padding:0 .3rem;margin:0}
 /* games: compact scoreboard, reserved feedback line, board sized from the screen height */
 .arena.playing{padding:.5rem .6rem}
 .hud{line-height:1.2}.hud b{font-size:1.1rem}
@@ -383,7 +382,7 @@ body.playing .stage.playing{margin-top:0;padding:.5rem .6rem}
 .tc.tn{background:transparent;border-color:var(--line)}.tc.tn.cur{border-color:var(--edge)}
 .trow2{display:flex;gap:.5rem}.trow2 input{flex:1;min-width:0;max-width:none;font-size:1.3rem;min-height:3rem;padding:.2rem .6rem}.trow2 button{flex:none;min-height:3rem}
 #tf .note{margin:.4rem 0 0;min-height:2.6em;line-height:1.3}
-.prog button.link{min-height:44px;padding:0 .3rem}
+.prog button.link{min-height:2.5rem;padding:0 .3rem}
 .prog{line-height:1.3;align-items:center}
 /* the finish screen: results above, buttons in a tidy block */
 .intro.res .count{font-size:2.2rem}
@@ -410,7 +409,6 @@ body.playing .stage.playing{padding:.5rem}
 #tg::placeholder{letter-spacing:0;text-transform:none;font-size:1rem}
 .tc{width:min(2.6rem,5.8vh,13vw);height:min(2.6rem,5.8vh,13vw)}
 .topbar .wrap{min-height:0;padding-top:.2rem;padding-bottom:.2rem}
-.mutebtn{min-width:44px;min-height:44px}
 .qbox{line-height:1.3;min-height:5.3em}
 .opts.two button,.opts.ans2 button{padding:.3rem .25rem}
 p.pr2{min-height:2.7em}
@@ -421,14 +419,14 @@ p.pr2{min-height:2.7em}
 body.bare #app.acting,body.playing #app.acting{padding-bottom:calc(.4rem + env(safe-area-inset-bottom))}
 .acts.fin .btn,.acts.fin button{padding:.3rem .4rem}
 .stage.playing .opts:not(.two):not(.ans2) button{min-height:3.4rem}
-/* 0.3.5: Word Trail tiles 44px with the mark under the letter; hint never moves the board; workout games fit one screen */
-.tc{width:44px;height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1}
-.tc b{font-size:20px;line-height:1.05}
-.tc i{position:static;font-size:15px;line-height:1;right:auto;bottom:auto}
+/* 0.3.5: Word Trail tiles 2.5rem with the mark under the letter; hint never moves the board; workout games fit one screen */
+.tc{width:2.5rem;height:2.5rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1}
+.tc b{font-size:1.1rem;line-height:1.05}
+.tc i{position:static;font-size:.85rem;line-height:1;right:auto;bottom:auto}
 .trail .tl{gap:.3rem}
-.prog .hv{min-height:44px;display:flex;align-items:center}
+.prog .hv{min-height:2.5rem;display:flex;align-items:center}
 .stage.wkst .actnote{display:none}
-#tf .trow2 input,#tf .trow2 button{min-height:46px;height:46px}
+#tf .trow2 input,#tf .trow2 button{min-height:2.6rem;height:2.6rem}
 #tf .note{font-size:.8rem;min-height:3.9em;margin:.3rem 0 0}
 .stage .gq.clue,.stage .gq.clue.tr{font-size:.88rem;min-height:3.75em}
 body.trailing #app.acting{padding-top:.2rem}
@@ -436,3 +434,156 @@ body.trailing .acting .stage{padding-top:.1rem;padding-bottom:.1rem}
 body.trailing .trail{margin:.15rem 0}body.trailing .trail .tl{margin:.1rem 0}
 body.trailing #tf .note{font-size:.76rem;min-height:3.7em;margin:.2rem 0 0}
 body.trailing .prog{line-height:1.2}
+
+/* ===== 0.5.0: one fixed 18 px root. The phone's own text size or zoom scales everything, so layouts adapt to the space left. =====
+   Controls scale in rem (never fixed px). :root[data-compact] comes from fitUI() in app.js: 1 = tight, 2 = very tight
+   (viewport height or width measured in rem). Secondary text (.sec, hints) is hidden when tight; primary actions never are. */
+.mutebtn{width:2.5rem;height:2.5rem;min-width:2.5rem;min-height:2.5rem}
+.acthd{min-height:2.5rem}.acthd .back{min-height:2.5rem;min-width:2.5rem}
+.prog button.link,.prog .hv{min-height:2.5rem}
+.padans{height:clamp(2.6rem,8vh,3.1rem);height:clamp(2.6rem,8dvh,3.1rem);min-height:0}
+.pad{gap:clamp(.3rem,1vh,.45rem);gap:clamp(.3rem,1dvh,.45rem);margin-top:clamp(.3rem,1vh,.45rem);margin-top:clamp(.3rem,1dvh,.45rem)}
+.pad button{min-height:clamp(2.6rem,8.2vh,3.4rem);min-height:clamp(2.6rem,8.2dvh,3.4rem);height:clamp(2.6rem,8.2vh,3.4rem);height:clamp(2.6rem,8.2dvh,3.4rem)}
+.tc{width:clamp(1.8rem,5.6vh,2.5rem);width:clamp(1.8rem,5.6dvh,2.5rem);height:clamp(1.8rem,5.6vh,2.5rem);height:clamp(1.8rem,5.6dvh,2.5rem)}
+.tc b{font-size:clamp(.95rem,3.2vh,1.1rem);font-size:clamp(.95rem,3.2dvh,1.1rem)}.tc i{font-size:clamp(.7rem,2.3vh,.85rem);font-size:clamp(.7rem,2.3dvh,.85rem)}
+#tf .trow2 input,#tf .trow2 button{min-height:2.6rem;height:2.6rem}
+.stats{min-width:0;white-space:normal;line-height:1.15;text-align:right}
+.topbar .wrap{gap:.5rem}
+.row .done{white-space:normal}
+img,svg{max-width:100%}
+/* tight: one-screen games and tests */
+:root[data-compact] .sec,:root[data-compact] .actnote,:root[data-compact] .ob .note,:root[data-compact] .ob .hint,:root[data-compact] .choice small{display:none}
+:root[data-compact] body.ingame .topbar{position:fixed;top:0;right:0;left:auto;width:auto;border:0;background:transparent;z-index:7}
+:root[data-compact] body.ingame .topbar .wrap{padding:.1rem .25rem;min-height:0;display:block}
+:root[data-compact] body.ingame .topbar .brand,:root[data-compact] body.ingame .topbar .stats{display:none}
+:root[data-compact] body.ingame .mutebtn{margin:0;background:var(--bg)}
+:root[data-compact] body.ingame #app.acting{padding-top:.1rem}
+:root[data-compact] body.ingame .acthd{padding-right:2.8rem}
+:root[data-compact] .acthd h2{font-size:1rem;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
+:root[data-compact] .acting .stage{padding:.3rem .4rem}
+:root[data-compact] body.playing .stage.playing{padding:.25rem .35rem}
+:root[data-compact] .arena.playing{padding:.3rem .4rem}
+:root[data-compact] .hud{font-size:.85rem}:root[data-compact] .hud b{font-size:1rem}
+:root[data-compact] .mult{padding:0 .5rem}
+:root[data-compact] .tbar{margin:.2rem 0}
+:root[data-compact] .gfb{min-height:2.4em;font-size:.85rem;line-height:1.2}
+:root[data-compact] .play{padding:.35rem;gap:.3rem}
+:root[data-compact] .gq{font-size:.95rem}
+:root[data-compact] .yn button{min-height:2.8rem;font-size:1rem}
+:root[data-compact] .sym{font-size:clamp(2.4rem,14vw,4rem)}
+:root[data-compact] .stage.playing .opts:not(.two):not(.ans2) button{min-height:2.8rem}
+:root[data-compact] .opts.two button,:root[data-compact] .opts.ans2 button{min-height:2.6rem}
+:root[data-compact] .fbline{min-height:2.2em;font-size:.88rem;margin:.1rem 0 0}
+:root[data-compact] .qbox{min-height:0;font-size:1rem;margin:.2rem 0}
+:root[data-compact] .big{padding:.2rem 0}
+:root[data-compact] .rx{height:min(8rem,28vh);height:min(8rem,28dvh)}
+:root[data-compact="2"] .gfb{min-height:2.2em;font-size:.8rem}
+:root[data-compact] .acthd h2{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+:root[data-compact] .intro.res{padding:.2rem}
+:root[data-compact] .intro.res .stars{font-size:1.4rem;letter-spacing:2px}
+:root[data-compact] .intro.res .count{font-size:1.9rem}
+:root[data-compact] .intro.res .rrow{gap:.6rem}
+:root[data-compact] .intro.res p{font-size:.92rem;line-height:1.3}
+:root[data-compact] .acts.fin button,:root[data-compact] .acts.fin .btn{min-height:2.6rem;font-size:.92rem}
+:root[data-compact] .savednote{margin:.2rem 0 0;font-size:.85rem}
+:root[data-compact] .acts{margin-top:.4rem;gap:.4rem}
+:root[data-compact] .gq:has(+.tgrid),:root[data-compact] .gq:has(+.shop){min-height:2.4em;display:flex;align-items:center;justify-content:center}
+:root[data-compact] .acthd{flex-wrap:wrap;row-gap:0}
+:root[data-compact] .acthd h2{flex:1 0 100%;order:3;-webkit-line-clamp:2;padding-right:0}
+:root[data-compact] body.playing .acthd h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);flex:none}
+:root[data-compact] body{line-height:1.35}
+:root[data-compact] .stage details.why{display:none}
+:root[data-compact] .stage .gq.clue,:root[data-compact] .stage .gq.clue.tr{min-height:0;font-size:.82rem;line-height:1.25;margin:.15rem 0}
+:root[data-compact] .tc{width:clamp(1.4rem,5.4vh,2.5rem);width:clamp(1.4rem,5.4dvh,2.5rem);height:clamp(1.4rem,5.4vh,2.5rem);height:clamp(1.4rem,5.4dvh,2.5rem)}
+:root[data-compact] body.trailing #tf .note{min-height:2.4em;font-size:.75rem;margin:.15rem 0 0}
+:root[data-compact] body.trailing .prog{font-size:.8rem}
+:root[data-compact] .prog{font-size:.8rem}
+:root[data-compact] body.trailing #app.acting{padding-top:.1rem}
+:root[data-compact] .acthd .back{flex:0 1 auto;min-width:0;max-width:100%;line-height:1.15;text-align:left;padding:0 .2rem}
+:root[data-compact] .acthd{align-items:center}
+:root[data-compact] .gq.pr,:root[data-compact] .note.pr,:root[data-compact] p.pr,:root[data-compact] p.pr2{min-height:2.5em;line-height:1.2;font-size:.9rem;margin:.15rem 0}
+:root[data-compact] .fbline,:root[data-compact] .gfb{min-height:2.5em;line-height:1.2;font-size:.84rem}
+:root[data-compact] .qbox{min-height:3.75em;font-size:.92rem;line-height:1.25}
+:root[data-compact] .stage .gq.clue:not(.tr){min-height:3.75em}
+:root[data-compact] .opts button{position:relative;padding-left:1.45rem}
+:root[data-compact] .opts button.right::before,:root[data-compact] .opts button.wrong::before{position:absolute;left:.35rem;top:.5rem}
+:root[data-compact] .opts button{padding-top:.1rem;padding-bottom:.1rem;font-size:.92rem;line-height:1.2}
+:root[data-compact] .opts{gap:.35rem;margin-top:.3rem}
+:root[data-compact] .yn button{padding:.2rem .15rem;white-space:nowrap}
+:root[data-compact] .yn{gap:.4rem}
+:root[data-compact] .wpair span{min-height:3.7em;font-size:.9rem;line-height:1.2}
+:root[data-compact] .wpair b{min-height:1.3em;font-size:min(1.4rem,8vw)}
+
+/* onboarding: the main button is always on screen (sticky); the compact variant is applied automatically when space is tight */
+.ob .nav{position:sticky;bottom:0;z-index:4;background:var(--bg);padding:.55rem 0 calc(.55rem + env(safe-area-inset-bottom));box-shadow:0 -.5rem .5rem -.1rem var(--bg)}
+.ob.compact .nav{margin-top:.5rem}
+:root[data-compact] .ob .logo{display:none}
+:root[data-compact] .ob h1{font-size:1.3rem;margin:.1rem 0 .4rem}
+:root[data-compact] .ob .stepno{margin:0 0 .1rem;font-size:.8rem}
+:root[data-compact] .ob .field{margin-top:.5rem}
+:root[data-compact] .ob label{line-height:1.25}
+:root[data-compact] fieldset{margin-top:.4rem}
+:root[data-compact] legend{margin-bottom:.2rem;font-size:1rem}
+:root[data-compact] .choice{min-height:2.6rem;padding:.25rem .6rem;margin:.25rem 0;gap:.6rem;line-height:1.25}
+:root[data-compact] .choice.tight{padding:.2rem .6rem}
+:root[data-compact] .ob .nav .cta{min-height:2.75rem}
+:root[data-compact] .ob .nav{gap:.4rem}
+:root[data-compact] .ob p{margin:.3rem 0}
+:root[data-compact] .tour li{padding:.35rem 0;gap:.5rem;grid-template-columns:2rem 1fr}
+:root[data-compact] .tour svg{width:1.8rem;height:1.8rem}
+/* tight pages: Today, Brain, Learn, Me, Settings */
+:root[data-compact]{--fs-h1:1.45rem;--fs-h2:1.15rem;--tabbar:3.3rem}
+:root[data-compact] .sub{display:none}
+:root[data-compact] main.wrap{padding-top:.8rem}
+:root[data-compact] .tabbar a{font-size:.75rem;gap:0}
+:root[data-compact] .tabbar a svg{width:1.3rem;height:1.3rem}
+:root[data-compact] .maincard{padding:.7rem .8rem}
+:root[data-compact] .maincard .t{font-size:1.05rem}
+:root[data-compact] .topbar .wrap{padding-top:.1rem;padding-bottom:.1rem}
+:root[data-compact] section{margin-top:1.2rem}
+:root[data-compact] body.no-tabs .topbar{display:none}
+:root[data-compact] body.no-tabs main.wrap{padding-top:.5rem}
+:root[data-compact] .choice{font-size:.92rem}
+:root[data-compact] .choice input{width:1.2rem;height:1.2rem}
+:root[data-compact] .choice{padding:.15rem .5rem;min-height:2.5rem;gap:.5rem;margin:.2rem 0}
+:root[data-compact] .ob legend{font-size:.95rem;line-height:1.2}
+:root[data-compact] .ob button.link{font-size:.8rem;min-height:2.2rem;padding:.1rem .2rem;line-height:1.2}
+:root[data-compact] .ob p:last-child{margin:0;text-align:center}
+:root[data-compact="2"] .choice .hintin{display:none}
+:root[data-compact="2"] .ob .nav{padding-top:.3rem;padding-bottom:.3rem}
+.ob fieldset{margin-top:.8rem}
+.ob .nav{margin-top:1rem}
+:root[data-compact] .ob[data-step=goals] h1,:root[data-compact] .ob[data-step=lang] h1,:root[data-compact] .ob[data-step=work] h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);margin:0}
+:root[data-compact] .choice{min-height:2.4rem}
+:root[data-compact] .choice{min-height:2.3rem;margin:.15rem 0}
+:root[data-compact] .ob .nav button{padding:.3rem .5rem;overflow-wrap:anywhere}
+:root[data-compact] .ob.compact .nav{flex-wrap:nowrap}
+:root[data-compact] .ob.compact .nav .cta{flex:1 1 auto;min-width:0}
+:root[data-compact] .ob.compact .nav #obback{flex:0 0 auto}
+.mcq{font-size:1.1rem;font-weight:700;margin:.6rem 0}
+.phq{font-size:1.2rem;font-weight:700;margin:.2rem 0 .7rem}
+.phs{margin:10px 0 0}
+.cp{font-size:1.05rem}
+/* Learn activities when space is tight: no tab bar (Back is always there), smaller text, the main button stays in view */
+:root[data-compact] body.ingame .tabbar{display:none}
+:root[data-compact] body.ingame #app.acting{padding-bottom:calc(.6rem + env(safe-area-inset-bottom))}
+:root[data-compact] .mcq{font-size:.98rem;margin:.3rem 0;line-height:1.25}
+:root[data-compact] .phq{font-size:1rem;margin:.1rem 0 .3rem}
+:root[data-compact] .phs{margin:.2rem 0 0}
+:root[data-compact] .cp{font-size:.92rem;line-height:1.3;margin:.3rem 0}
+:root[data-compact] .tip{margin:.4rem 0;padding:.25rem .5rem;font-size:.9rem}
+:root[data-compact] .stage:not(.playing) .qbox{min-height:0}
+:root[data-compact] .stage:not(.playing) .acts:has(#ck),:root[data-compact] .stage:not(.playing) #nx:not(:empty),:root[data-compact] .stage .acts:has(#go){position:sticky;bottom:0;background:var(--panel);padding:.35rem 0;margin:0;z-index:2}
+:root[data-compact] .fb{margin-top:.4rem;font-size:.88rem;line-height:1.3}
+:root[data-compact] .tile{font-size:.92rem}
+:root[data-compact] .ans{min-height:2.6rem;padding:.2rem 0}
+:root[data-compact] .tiles{gap:.3rem;margin-top:.4rem}
+:root[data-compact] .flash{min-height:7rem;padding:.8rem .5rem}
+:root[data-compact] .flash .w{font-size:1.4rem}
+:root[data-compact] .stage h3{font-size:1rem}
+:root[data-compact] .stage p{margin:.3rem 0}
+:root[data-compact] .wkc .chips{display:none}
+:root[data-compact] .crumb{min-height:2rem;margin:0 0 .2rem}
+:root[data-compact] .back.crumb{min-height:2rem}
+:root[data-compact] #cv>.stage>h2:first-child,:root[data-compact] #cv>.stage>.note{display:none}
+:root[data-compact] #cv>.stage{padding:.6rem .8rem}

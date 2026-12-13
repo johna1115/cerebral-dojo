@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.4.1';
+const APP_VERSION='0.5.0';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'',                       /* set at launch (Sprint 3), e.g. 'cerebraldojo.example' */
@@ -49,7 +49,7 @@ function cleanMe(m,b){
     minutes:m.timeV===2?normMinutes(p.minutes):legacyMinutes(p.minutes)};
   out.timeV=2;out.timeNote=m.timeV===2?m.timeNote===true:m.onboarded===true;
   const se=m.settings&&typeof m.settings==='object'?m.settings:{};
-  out.settings={text:['m','l','xl'].includes(se.text)?se.text:'m',theme:['auto','light','dark'].includes(se.theme)?se.theme:'auto',sound:se.sound===true,buzz:se.buzz===true};
+  out.settings={theme:['auto','light','dark'].includes(se.theme)?se.theme:'auto',sound:se.sound===true,buzz:se.buzz===true};
   ['onboarded','firstDone','installDismissed','soundHint'].forEach(k=>out[k]=!!m[k]);
   ['lastBackup','firstUse','nudgeHide'].forEach(k=>out[k]=typeof m[k]==='string'&&DATE_RE.test(m[k])?m[k]:'');
   return out}
@@ -116,12 +116,20 @@ function setIngame(v){document.body.classList.toggle('ingame',!!v);if(!v){$('#ap
 function say(t){const l=$('#live');if(l){l.textContent='';setTimeout(()=>{l.textContent=t},30)}}
 /* Mark + words, shown the moment an answer is tapped (well inside 0.1 s). Right stays about 0.6 s, wrong about 1.5 s with the answer. */
 const FB_RIGHT=600,FB_WRONG=1500;
-const fbText=(ok,msg)=>ok?'✓ Right':'✗ Not quite'+(msg?': '+msg:'');
+/* When space is tight the right answer is already marked on its button (✓), so the line under it need not repeat "it was ...". Screen readers still hear it (say). */
+const fbText=(ok,msg)=>ok?'✓ Right':'✗ Not quite'+(msg&&!(document.documentElement.dataset.compact==='2'&&/^(it was|the answer was) /.test(msg))?': '+msg:'');
 function showFb(host,ok,msg,nextTxt){let l=host.querySelector(':scope>.fbline');if(!l){l=document.createElement('p');l.className='fbline';host.appendChild(l)}
   l.className='fbline '+(ok?'okl':'badl');l.textContent=fbText(ok,msg);cue(ok);say((ok?'Right. ':'Not quite. '+(msg?msg+'. ':''))+(nextTxt||''))}
 function fadeIn(el){el.classList.remove('fadein');void el.offsetWidth;el.classList.add('fadein');SFX.chime()}
-function applySettings(){const r=document.documentElement,s=me.settings;
-  if(s.text==='m')delete r.dataset.text;else r.dataset.text=s.text;
+/* The phone's own text size or zoom shrinks the room we have, measured in our own rem. fitUI turns that into data-compact (1 = tight, 2 = very tight)
+   so CSS can hide secondary text and tighten spacing. It runs again whenever the window or visual viewport changes. */
+function fitUI(){const r=document.documentElement,fs=parseFloat(getComputedStyle(r).fontSize)||18,vv=window.visualViewport,
+  w=(vv&&vv.width||innerWidth)/fs,h=(vv&&vv.height||innerHeight)/fs,c=(h<=27||w<=14)?'2':(h<=40||w<=19)?'1':'';
+  if(c)r.dataset.compact=c;else delete r.dataset.compact;
+  const f=document.getElementById('obf');if(f)f.classList.toggle('compact',!!c||f.dataset.step==='time'||f.dataset.step==='remind')}
+window.addEventListener('resize',fitUI);window.addEventListener('orientationchange',fitUI);
+if(window.visualViewport){visualViewport.addEventListener('resize',fitUI)}
+function applySettings(){const r=document.documentElement,s=me.settings;fitUI();
   if(s.theme==='auto')delete r.dataset.theme;else r.dataset.theme=s.theme}
 
 /* Read-aloud returns in Sprint 2 (MG-10) through the phone's own voice; until then no button shows. */
@@ -143,7 +151,7 @@ const niceDate=k=>new Date(k+'T12:00:00').toLocaleDateString(undefined,{day:'num
 /* Short, modest notes on why each area is worth doing (copywriter, checked against the research wording rules). */
 const WHY={
  mind:'Games that get a little harder as you improve keep you stretching. A mix of games works a mix of skills.',
- check:'A few short tests get your mind going. Sleep, stress and time of day change any one day, so look at the pattern, not one result.',
+ check:'A few quick activities get your mind going. Sleep, stress and time of day change any one day, so look at the pattern, not one result.',
  es:'Learning a language uses listening, memory and quick thinking together. It is good mental exercise at any age.',
  en:'Looking for the exact word and reading closely keep your vocabulary active. Cards that come back over several days help words stick.',
  coach:'Saying your thoughts out loud, in order, is useful practice. It can make real conversations feel easier.',
@@ -226,7 +234,7 @@ function playGame(o,G){
   const hint=!me.soundHint;if(hint){me.soundHint=true;saveMe()}
   const gs=st.games[G.id]=st.games[G.id]||{lvl:1,best:0,hist:[]};const wasAway=awayAdjust(gs,dayKey());if(wasAway)save();
   /* Intro: the game name is shown once (in the panel heading above), then a short how-to and Play, all in the first view. */
-  o.el.innerHTML=`<div class="arena" style="--gc:${AREAC[G.area]}"><div class="intro slim"><p>${G.how}${G.more&&G.more(gs.lvl)?' '+G.more(gs.lvl):''}</p><p class="gmeta">Level ${gs.lvl}${gs.best?' · Best '+gs.best:''} · ${G.secs} seconds</p>${wasAway?'<p class="gmeta">Welcome back. We started a bit easier.</p>':''}<button class="gbtn" id="pl">Play</button>${hint?'<p class="gmeta">Soft sounds: tap the speaker button, top right.</p>':''}</div></div>`;
+  o.el.innerHTML=`<div class="arena" style="--gc:${AREAC[G.area]}"><div class="intro slim"><p>${G.how}${G.more&&G.more(gs.lvl)?' '+G.more(gs.lvl):''}</p><p class="gmeta">Level ${gs.lvl}${gs.best?' · Best '+gs.best:''} · ${G.secs} seconds</p>${wasAway?'<p class="gmeta">Welcome back. We started a bit easier.</p>':''}<button class="gbtn" id="pl">Play</button>${hint?'<p class="gmeta sec">Soft sounds: tap the speaker button, top right.</p>':''}</div></div>`;
   
   $('#pl').onclick=async()=>{const ar=o.el.querySelector('.arena');$('#toast').classList.remove('show');
     ar.classList.add('playing');startPlay({m:'mind',id:G.id});ar.scrollIntoView({block:'start'});for(const c of[3,2,1]){if(!alive(o))return;ar.innerHTML=`<div class="intro"><div class="count" role="status">${c}</div></div>`;await sleep(650)}
@@ -241,7 +249,7 @@ function playGame(o,G){
     const end=()=>{if(over)return;over=true;if(!alive(o))return;endPlay();ar.classList.remove('playing');const acc=n?right/n:0,nb=score>gs.best,old=gs.lvl;if(nb)gs.best=score;
       const dl=applyLevel(gs,acc,n,dayKey());
       gs.hist.push({d:dayKey(),score,acc:+acc.toFixed(2),lvl:old});gs.hist=gs.hist.slice(-20);const stars=acc>=.9?3:acc>=.75?2:acc>=.5?1:0;
-      ar.innerHTML=`<div class="intro res"><div class="rrow"><div class="stars" role="img" aria-label="${stars} of 3 stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><div class="count"><span class="sr">Score </span>${score}</div></div><p><b>✓ Finished. ${nb?'New best! ':''}${right} of ${n} right.</b></p><p class="gmeta">${levelNote(gs,dl)}</p></div>`;
+      ar.innerHTML=`<div class="intro res"><div class="rrow"><div class="stars" role="img" aria-label="${stars} of 3 stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><div class="count"><span class="sr">Score </span>${score}</div></div><p><b>✓ Finished. ${nb?'New best! ':''}${right} of ${n} right.</b></p><p class="gmeta sec">${levelNote(gs,dl)}</p></div>`;
       finish(o,score,10+Math.round(acc*15),'')};
     next()}}
 /* ---------- level rule (MG-09, approved Dec 11) ---------- */
@@ -372,7 +380,7 @@ function home(){
   const d=dayKey(),td=st.days[d]||{},desks=myDesks(),withCheck=hasGoal('brain')||!P().goals.length,nm=P().name.trim();
   const items=[];
   const short=P().minutes===5;
-  const warm={label:short?'Daily warm-up (optional)':'Daily warm-up · 5 minutes',t:st.tests[d]?'Done for today. Nice work':short?'Six quick tests, if you have time':'Six quick tests to get going',done:!!st.tests[d],href:'#check',ico:'c0',icon:ICONS.today,opt:short};
+  const warm={label:short?'Daily warm-up (optional)':'Daily warm-up · 5 minutes',t:st.tests[d]?'Done for today. Nice work':short?'Six quick activities, if you have time':'Six quick activities to get going',done:!!st.tests[d],href:'#check',ico:'c0',icon:ICONS.today,opt:short};
   if(withCheck&&!short)items.push(warm);
   desks.forEach(m=>{const a=suggest(m);let t=a.t;if(a.id==='workout'){const s=wkState();t=s.all?'Daily workout: all '+wkText(s.N)+' played':s.dn?'Daily workout: '+s.dn+' of '+s.N+' games played':'Daily workout: '+wkText(s.N)}
     items.push({label:m2n(m),t,done:deskDone(m,a),go:m+'|'+a.id,ico:MODS[m].c,icon:MOD_ICON[m]})});
@@ -388,7 +396,7 @@ function home(){
   else if(todo.length){const x=todo[0];rest=[...todo.slice(1),...optTodo];main=`<div class="maincard"><div class="k">${esc(x.label)}</div><div class="t">${esc(x.t)}</div>${act(x)}</div>`}
   else main=`<div class="maincard"><div class="t">All done for today</div><p>Nice work. See you tomorrow.</p><a class="btn gbtn" href="#brain">Play a brain game</a></div>`;
   const row=x=>`<div class="row"><span class="ico ${x.ico}" aria-hidden="true">${x.icon}</span><div><div class="k">${esc(x.label)}</div><div class="t">${esc(x.t)}</div></div>${x.done?`<span class="done">✓ Done</span>`:x.href?`<a class="btn cta" href="${x.href}" aria-label="Start ${esc(x.label)}">Start</a>`:`<button class="pri" data-go="${x.go}" aria-label="Start ${esc(x.t)}">Start</button>`}</div>`;
-  const nSm=me.settings.text==='m'?2:1,small=rest.slice(0,nSm),later=rest.slice(nSm),doneItems=items.filter(x=>x.done);
+  const nSm=2,small=rest.slice(0,nSm),later=rest.slice(nSm),doneItems=items.filter(x=>x.done);
   $('#app').innerHTML=`<h1>${nm?'Hello, '+esc(nm):'Today'}</h1>
   <p class="sub">What to do now: start with the first card.</p>
   ${me.timeNote?`<div class="banner" id="timenote" role="status"><p><b>Your daily time is now ${normMinutes(P().minutes)} minutes: ${wkCount()} games a day.</b> Change it on <a href="#me">Me</a>.</p><div class="acts"><button id="timeok">OK</button></div></div>`:''}
@@ -467,7 +475,7 @@ function nextStep(o){
 function finish(o,score,xp,msg){if(!alive(o))return;quietNow=false;record(o.m,o.id,score,xp);
   if(o.onDone){o.el.insertAdjacentHTML('beforeend',`<div class="acts"><button class="gbtn solid cont">Continue workout</button></div>`);o.el.querySelector('.cont').onclick=o.onDone;return}
   const nx=nextStep(o),brain=o.m==='mind';
-  o.el.insertAdjacentHTML('beforeend',`<p class="note savednote" role="status">${msg?`<b${o.msgLang?` lang="${o.msgLang}"`:''}>${esc(msg)}</b> `:''}✓ Saved on this phone.</p><div class="acts fin">${nx.label?(nx.href?`<a class="btn cta nextb" href="${nx.href}">${esc(nx.label)}</a>`:`<button class="cta nextb">${esc(nx.label)}</button>`):`<span class="note">${esc(nx.none)}</span>`}<button class="again">Go again</button><a class="btn" href="${brain?'#brain':'#learn'}">${brain?'Back to Brain':'Back to Learn'}</a></div>`);
+  o.el.insertAdjacentHTML('beforeend',`<p class="note savednote" role="status">${msg?`<b${o.msgLang?` lang="${o.msgLang}"`:''}>${esc(msg)}</b> `:''}<span class="sec">✓ Saved on this phone.</span></p><div class="acts fin">${nx.label?(nx.href?`<a class="btn cta nextb" href="${nx.href}">${esc(nx.label)}</a>`:`<button class="cta nextb">${esc(nx.label)}</button>`):`<span class="note">${esc(nx.none)}</span>`}<button class="again">Go again</button><a class="btn" href="${brain?'#brain':'#learn'}">${brain?'Back to Brain':'Back to Learn'}</a></div>`);
   o.el.querySelector('.again').onclick=()=>openAct(o.m,o.id,o.from);
   const nb=o.el.querySelector('button.nextb');if(nb)nb.onclick=()=>goAct(nx.m,nx.id,o.from);
   (o.el.firstElementChild||o.el).scrollIntoView({block:'start'})}
@@ -479,9 +487,9 @@ const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 function checkView(){
   setIngame(false);
   const d=dayKey(),ks=Object.keys(st.tests).sort(),today=st.tests[d];
-  $('#app').innerHTML=`<a class="crumb" href="#brain">‹ Brain</a><h1>Daily warm-up</h1><p class="sub">Six short tests to get going. About 5 minutes. There is no score to beat.</p>
+  $('#app').innerHTML=`<a class="crumb" href="#brain">‹ Brain</a><h1>Daily warm-up</h1><p class="sub">Six quick activities to get going. About 5 minutes. There is no score to beat.</p>
   <div id="stage"></div>
-  <div id="cv"><div class="stage" style="margin-top:0">${today?`<h2>Warm-up done for today</h2><p class="note">Nice work. Do it again for practice if you like. Only the first one each day counts.</p><div class="acts"><button id="go">Practise again</button></div>`:`<h2>Today’s warm-up is ready</h2><p class="note">${ks.length?ks.length+' warm-up'+(ks.length>1?'s':'')+' so far.':'Take your time. Nothing here is a test you can fail.'}</p><div class="acts"><button class="cta" id="go">Start the warm-up</button></div>`}</div>
+  <div id="cv"><div class="stage" style="margin-top:0">${today?`<h2>Warm-up done for today</h2><p class="note">Nice work. Do it again for practice if you like. Only the first one each day counts.</p><div class="acts"><button id="go">Practise again</button></div>`:`<h2>Today’s warm-up is ready</h2><p class="note">${ks.length?ks.length+' warm-up'+(ks.length>1?'s':'')+' so far.':'Take your time. Nothing here can be failed.'}</p><div class="acts"><button class="cta" id="go">Start the warm-up</button></div>`}</div>
   <p class="note" style="margin-top:1rem">You will do: reaction, quick look, number memory, arrow focus, rule switch and words. For your progress, use your starting point and monthly check-ins.</p>${why('check')}
   <p class="note">This is practice, not a medical test. If you are ever worried about your memory, talk to your doctor.</p>
   <p><a class="btn" href="#checkup">Starting point and monthly check-ins</a></p></div>`;
@@ -662,13 +670,13 @@ function wordTrail(o,practice){
   const [word,clue]=trailWord(gs.lvl,practice||playedToday),W=word.length,MAX=6;
   let guesses=[],hinted=false,over=false,note='';startPlay({m:'mind',id:'trail'});document.body.classList.add('trailing');
   const cells=(g,r)=>[...g].map((c,i)=>`<span class="tc t${r[i]}"><b>${c.toUpperCase()}</b><i aria-hidden="true">${r[i]==='r'?'✓':r[i]==='e'?'○':'✗'}</i><span class="sr">${c.toUpperCase()}: ${r[i]==='r'?'right place':r[i]==='e'?'in the word, wrong place':'not in the word'}. </span></span>`).join('');
-  const LEG=`Guess the word from the clue. You have ${MAX} tries. ✓ right place · ○ wrong place · ✗ not in the word`;
+  const LEG=document.documentElement.dataset.compact?'✓ right place · ○ wrong place · ✗ not in the word':`Guess the word from the clue. You have ${MAX} tries. ✓ right place · ○ wrong place · ✗ not in the word`;
   /* The six rows are always on screen, so the board and the typing box never move. */
   const draw=()=>{
     const rows=Array.from({length:MAX},(_,ri)=>{const g=guesses[ri];
       return g?`<div class="tl">${cells(g,trailFeedback(word,g))}</div>`:`<div class="tl" aria-hidden="true">${Array.from({length:W},()=>`<span class="tc tn${ri===guesses.length?' cur':''}"></span>`).join('')}</div>`}).join('');
     const lg=guesses.length?trailFeedback(word,guesses[guesses.length-1]):null,a=lg?lg.filter(x=>x==='r').length:0,e=lg?lg.filter(x=>x==='e').length:0;
-    o.el.innerHTML=`${away?'<p class="note">Welcome back. We started a bit easier.</p>':''}<div class="prog"><span>Try ${Math.min(guesses.length+1,MAX)} of ${MAX} · ${W} letters</span>${hinted?`<span class="hv">Starts with&nbsp;<b>${word[0].toUpperCase()}</b></span>`:'<button type="button" class="link" id="th">Hint</button>'}</div><p class="gq clue tr"><b>${practice||playedToday?'Practice clue':'Clue'}:</b> ${esc(clue)}</p><div class="trail" role="group" aria-label="Your guesses">${rows}</div><span class="sr" role="status">${lg?`Last guess: ${a} in the right place, ${e} in the word but in the wrong place.`:''}</span>
+    o.el.innerHTML=`${away?'<p class="note">Welcome back. We started a bit easier.</p>':''}<div class="prog"><span>Try ${Math.min(guesses.length+1,MAX)} of ${MAX}<span class="sec"> · ${W} letters</span></span>${hinted?`<span class="hv">Starts with&nbsp;<b>${word[0].toUpperCase()}</b></span>`:'<button type="button" class="link" id="th">Hint</button>'}</div><p class="gq clue tr"><b>${practice||playedToday?'Practice clue':'Clue'}:</b> ${esc(clue)}</p><div class="trail" role="group" aria-label="Your guesses">${rows}</div><span class="sr" role="status">${lg?`Last guess: ${a} in the right place, ${e} in the word but in the wrong place.`:''}</span>
     <form id="tf" autocomplete="off"><label for="tg" class="sr">Your guess, ${W} letters</label><div class="trow2"><input id="tg" maxlength="${W}" autocapitalize="none" spellcheck="false" inputmode="text" placeholder="Your guess" style="text-transform:uppercase"><button class="pri">Guess</button></div><p class="note" id="tm" role="status">${note||LEG}</p></form>`;
     note='';
     const f=$('#tf');$('#tg').focus({preventScroll:true});
@@ -681,7 +689,7 @@ function wordTrail(o,practice){
     const n=guesses.length,acc=win?Math.max(.65,1-(n-1)*.07):.4,dl=applyLevel(gs,acc,10,dayKey());
     gs.hist.push({d:dayKey(),score:win?(MAX+1-n)*10:0,acc:+acc.toFixed(2),lvl:gs.lvl-dl});gs.hist=gs.hist.slice(-20);gs.best=Math.max(gs.best||0,win?(MAX+1-n)*10:0);
     /* Result: the finished word (right letters marked), a short line, then the buttons. */
-    o.el.innerHTML=`<div class="trail"><div class="tl">${cells(word,Array(W).fill('r'))}</div></div><div class="tip" role="status"><b>${win?'You found it in '+n+' '+(n===1?'try':'tries')+'. Well done.':'The word was '+word.toUpperCase()+'. Nicely tried.'}</b><br>${levelNote(gs,dl)}</div>`;
+    o.el.innerHTML=`<div class="trail"><div class="tl">${cells(word,Array(W).fill('r'))}</div></div><div class="tip" role="status"><b>${win?'You found it in '+n+' '+(n===1?'try':'tries')+'. Well done.':'The word was '+word.toUpperCase()+'. Nicely tried.'}</b><span class="sec"><br>${levelNote(gs,dl)}</span></div>`;
     finish(o,win?(MAX+1-n)*10:0,10+Math.round(acc*15),win?'Word found.':'Good effort.');
     const ag=o.el.querySelector('.again');if(ag){ag.textContent='One more word';ag.onclick=()=>{wordTrail(o,true)}}};
   draw()}
@@ -744,7 +752,7 @@ function phraseBuilder(o){unitPicker(o,k=>{const lg=st.lang,U=UNITS[lg][k];let i
     if(i>=items.length){const pass=ok>=3;if(pass&&k===st.units[lg]&&k<UNITS[lg].length-1)st.units[lg]=k+1;
       o.el.innerHTML=`<div class="big">${ok}/${items.length}</div><p style="text-align:center">${pass?(k<UNITS[lg].length-1?'Unit passed. Unit '+(k+2)+' is unlocked.':'All six units done. Well done. Try Understand sentences and More vocabulary next.'):'Get 3 of 4 to pass. Review the words and try again.'}</p>`;o.msgLang=pass?lg:'';finish(o,ok,10+ok*3,pass?L().bravo:'Nearly there.');return}
     const [en,tg]=items[i],want=toks(tg),pool=shuffle([...want,...shuffle(U.p.filter(p=>p[1]!==tg).flatMap(p=>toks(p[1])).filter(w=>!want.includes(w))).slice(0,3)]);let built=[];
-    const draw=()=>{o.el.innerHTML=`<div class="prog"><span>Unit ${k+1} · ${i+1} / ${items.length}</span><span>Correct ${ok}</span></div><p class="note" style="margin:10px 0 0">Say in ${L().name}:</p><p style="font-size:1.2rem;font-weight:700;margin:.2rem 0 .7rem">${esc(en)}</p>
+    const draw=()=>{o.el.innerHTML=`<div class="prog"><span>Unit ${k+1} · ${i+1} / ${items.length}</span><span>Correct ${ok}</span></div><p class="note phs">Say in ${L().name}:</p><p class="phq">${esc(en)}</p>
       <div class="ans" lang="${lg}">${built.map((b,j)=>`<button class="tile on" data-r="${j}">${esc(pool[b])}</button>`).join('')||'<span class="note">Tap words below</span>'}</div>
       <div class="tiles" lang="${lg}">${pool.map((w,j)=>`<button class="tile" data-t="${j}" ${built.includes(j)?'disabled':''}>${esc(w)}</button>`).join('')}</div>
       <details class="note" style="margin-top:.6rem"><summary>Unit words</summary>${U.w.map(w=>`<span lang="${lg}">${esc(w.w)}</span> = ${esc(w.m)}`).join(' · ')}</details>
@@ -772,7 +780,7 @@ function flash(o,lang,custom,after){
 /* ---------- multiple choice runner ---------- */
 function mc(o,items,done){let i=0,ok=0;
   const next=()=>{if(!alive(o))return;if(i>=items.length){done(ok);return}const q=items[i];
-    o.el.innerHTML=`<div class="prog"><span>${i+1} / ${items.length}</span><span>Correct ${ok}</span></div><p style="font-size:1.1rem;font-weight:700;margin:.6rem 0"${q.lang?` lang="${q.lang}"`:''}>${esc(q.q)}</p>${q.extra||''}<div class="opts">${q.o.map((t,k)=>`<button data-k="${k}">${esc(t)}</button>`).join('')}</div><div class="fb" id="fb"></div><div class="acts" id="nx"></div>`;
+    o.el.innerHTML=`<div class="prog"><span>${i+1} / ${items.length}</span><span>Correct ${ok}</span></div><p class="mcq"${q.lang?` lang="${q.lang}"`:''}>${esc(q.q)}</p>${q.extra||''}<div class="opts">${q.o.map((t,k)=>`<button data-k="${k}">${esc(t)}</button>`).join('')}</div><div class="fb" id="fb"></div><div class="acts" id="nx"></div>`;
     o.el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;o.el.querySelectorAll('[data-k]').forEach(x=>{x.disabled=true;if(+x.dataset.k===q.a)x.classList.add('right')});
       if(k===q.a)ok++;else b.classList.add('wrong');$('#fb').textContent=(k===q.a?'✓ Right. ':'✗ Not quite. ')+(q.why||'');
       $('#nx').innerHTML='<button class="pri">Next</button>';$('#nx').firstChild.onclick=()=>{i++;next()};$('#nx').firstChild.focus({preventScroll:true});$('#nx').scrollIntoView({block:'nearest'})})};
@@ -800,15 +808,15 @@ function timerUI(o,secs){let left=secs,iv=0;const el=o.el.querySelector('.timer'
   b.onclick=()=>{if(iv){clearInterval(iv);iv=0;b.textContent='Start timer';return}b.textContent='Stop';iv=setInterval(()=>{if(!alive(o)){clearInterval(iv);return}left--;el.textContent=(left<0?'+':'')+Math.floor(Math.abs(left)/60)+':'+String(Math.abs(left)%60).padStart(2,'0');el.style.color=left<0?'var(--bad)':''},1000)};return()=>{if(iv){clearInterval(iv);iv=0;b.textContent='Start timer'}}}
 function coachForm(o,lead,label,secs,offline){
   o.el.innerHTML=lead+`<div class="acts"><span class="timer" role="timer" aria-label="Time">${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}</span><button class="tm">Start timer</button></div>
-   <p class="note">Say it out loud first. Then, if you like, type the main points.</p><label for="ta">${label} (optional)</label><textarea id="ta"></textarea>
+   <div class="sec"><p class="note">Say it out loud first. Then, if you like, type the main points.</p><label for="ta">${label} (optional)</label><textarea id="ta"></textarea></div>
    <div class="acts"><button class="pri" id="ck">Check myself</button></div><div class="fb" id="fb" role="status"></div>`;
   const stopT=timerUI(o,secs);
   $('#ck').onclick=()=>{stopT();$('#ck').disabled=true;$('#fb').textContent=offline;finish(o,null,10,'Well done. Saying it out loud is the hard part.')}}
 function coachDrill(o,c){
-  coachForm(o,`<p style="font-size:1.05rem">${esc(c[2])}</p><div class="tip"><b>A simple shape to follow:</b> ${esc(c[3])}</div>`,'Your answer',c[4],
+  coachForm(o,`<p class="cp">${esc(c[2])}</p><div class="tip"><b>A simple shape to follow:</b> ${esc(c[3])}</div>`,'Your answer',c[4],
     'Self-check:\n- Did your first sentence carry the point?\n- Did you follow the steps in order?\n- Could you cut a fifth of the words?\n- Did you end with a clear question, request or next step?')}
 function listenDrill(o,l){
-  coachForm(o,`<p class="note">${esc(l[0])} says:</p><blockquote class="tip" style="font-size:1.05rem">${esc(l[1])}</blockquote>
+  coachForm(o,`<p class="note">${esc(l[0])} says:</p><blockquote class="tip cp">${esc(l[1])}</blockquote>
    <div class="tip"><b>A simple shape to follow:</b> say back what you heard in your own words, name the feeling, check you’ve got it right, then ask one open question. Don’t try to fix it yet.</div>`,'Your response',60,
     'Self-check:\n- Did you restate their main point in your own words?\n- Did you name the feeling (worn out, worried)?\n- Did you ask an open question instead of fixing it?')}
 
@@ -826,7 +834,7 @@ function meView(){
   const nm=P().name.trim(),sessions=st.log.filter(l=>l.act!=='workout').length,checks=Object.keys(st.tests).length,se=me.settings;
   $('#app').innerHTML=`<h1>${nm?esc(nm):'Me'}</h1><p class="sub">Your skills profile, settings and backup.</p>
   <p class="sumline"><b>${streakNow()}</b> ${streakNow()===1?'day':'days'} in a row · <b>${sessions}</b> ${sessions===1?'activity':'activities'} · <b>${checks}</b> ${checks===1?'warm-up':'warm-ups'}</p>
-  <ul class="biglist"><li><a class="biglink" href="#settings-text">Text size</a></li><li><a class="biglink" href="#backup">Keep my progress safe</a></li><li><a class="biglink" href="#settings-remind">Reminders and goals</a></li><li><a class="biglink" href="#about">About Cerebral Dojo</a></li></ul>
+  <ul class="biglist"><li><a class="biglink" href="#settings">Name and appearance</a></li><li><a class="biglink" href="#backup">Keep my progress safe</a></li><li><a class="biglink" href="#settings-remind">Reminders and goals</a></li><li><a class="biglink" href="#about">About Cerebral Dojo</a></li></ul>
   <section><h2>Game sounds and buzz</h2><p class="note" style="margin:.2rem 0 .4rem">Both are off until you switch them on. They only add to the mark and words, never replace them. You can also mute with the speaker button on any game screen.</p>
    <div class="setrow">${choice('checkbox','sound','1','Soft game sounds',se.sound)}</div>
    <div class="setrow">${canBuzz()?choice('checkbox','buzz','1','Buzz on answers (Android phones only)',se.buzz):`<label class="choice"><input type="checkbox" name="buzz" disabled><span>Buzz on answers (Android phones only)<small>Not available on this phone</small></span></label>`}</div></section>
@@ -847,9 +855,8 @@ function aboutView(){
   <p class="note">Version ${APP_VERSION}.</p>`}
 
 /* ---------- forms shared by setup and settings ---------- */
-function textSizeField(){const t=me.settings.text;return`<fieldset><legend>Text size</legend>${[['m','Standard'],['l','Large'],['xl','Extra large']].map(([k,x])=>choice('radio','text',k,x,t===k)).join('')}<div class="preview" aria-hidden="true">Sample text: this is how words will look in Cerebral Dojo.</div></fieldset>`}
 const choice=(type,name,val,label,checked,hint)=>`<label class="choice"><input type="${type}" name="${name}" value="${val}"${checked?' checked':''}><span>${label}${hint?`<small>${hint}</small>`:''}</span></label>`;
-function goalsField(p){return`<fieldset><legend>What would you like to practise?</legend><p class="note" style="margin-top:0">We suggest trying them all, because a mix of new things gives your mind the most variety. Untick anything you don’t want.</p>${GOALS.map(g=>g[0]==='brain'?`<label class="choice"><input type="checkbox" checked disabled><input type="hidden" name="goals" value="brain"><span>${g[1]}<small>Quick games for 8 thinking skills. This is the heart of the app, so it is always on.</small></span></label>`:choice('checkbox','goals',g[0],g[1],p.goals.includes(g[0]),g[2])).join('')}<p class="note">Trying something new is a good workout for your mind. You can change this any time in Settings.</p></fieldset>`}
+function goalsField(p,ob){return`<fieldset><legend>What would you like to practise?</legend><p class="note" style="margin-top:0">We suggest trying them all, because a mix of new things gives your mind the most variety. Untick anything you don’t want.</p>${GOALS.map(g=>g[0]==='brain'?`<label class="choice"><input type="checkbox" checked disabled><input type="hidden" name="goals" value="brain"><span>${g[1]}<small>Quick games for 8 thinking skills. This is the heart of the app, so it is always on.</small></span></label>`:choice('checkbox','goals',g[0],g[1],p.goals.includes(g[0]),g[2])).join('')}${ob?'':'<p class="note">Trying something new is a good workout for your mind. You can change this any time in Settings.</p>'}</fieldset>`}
 function langField(p){const v=p.langs.length===2?'both':p.langs[0]||'none';
   return`<fieldset><legend>Which language would you like to learn?</legend>${[['es','Spanish'],['fr','French'],['both','Both'],['none','Not now']].map(([k,t])=>choice('radio','langs',k,t,v===k)).join('')}</fieldset>`}
 function workField(p){return`<fieldset><legend>Which best describes your day?</legend><p class="note" style="margin-top:0">We’ll add a few speaking exercises that suit it. Everyone also gets the everyday ones.</p>${WORK_TYPES.map(([k,t])=>choice('radio','work',k,t,p.work===k)).join('')}</fieldset>`}
@@ -965,7 +972,7 @@ function downloadIcs(p){
 
 /* ---------- onboarding (MG-02) ---------- */
 let ob=null;
-function obSteps(d){const s=['name','goals'];if(d.goals.includes('lang')||d.goals.includes('talk'))s.push('about');s.push('time','remind','tour');return s}
+function obSteps(d){const s=['name','goals'];if(d.goals.includes('lang'))s.push('lang');if(d.goals.includes('talk'))s.push('work');s.push('time','remind','tour');return s}
 function onboarding(){
   if(!ob){try{ob=JSON.parse(sessionStorage.getItem('cd-setup')||'null')}catch(e){}}
   if(!ob)ob={i:0,d:JSON.parse(JSON.stringify(me.profile))};if(!ob.d||typeof ob.d!=='object')ob={i:0,d:JSON.parse(JSON.stringify(me.profile))};ob.d.minutes=normMinutes(ob.d.minutes);
@@ -973,23 +980,24 @@ function onboarding(){
   const steps=obSteps(ob.d),k=steps[Math.min(ob.i,steps.length-1)],n=steps.indexOf(k)+1,last=k==='tour';
   document.title='Welcome · Cerebral Dojo';$('#tabs').innerHTML='';
   let body='';
-  if(k==='name')body=`<img class="logo" src="icons/icon-192.png" alt=""><h1>Welcome to Cerebral Dojo</h1><p>A few minutes a day of games, languages, reading and conversation practice, to keep your mind busy and curious.</p><p class="note">Free. No account. Your progress stays on this phone.</p>
-    <div class="field"><label for="name">What should we call you?</label><span class="hint" id="nameh">Optional. Only shown to you.</span><input id="name" name="name" autocomplete="given-name" maxlength="40" value="${esc(ob.d.name)}" aria-describedby="nameh"></div>${textSizeField()}`;
-  if(k==='goals')body=`<h1>Your goals</h1>${goalsField(ob.d)}`;
-  if(k==='about')body=`<h1>A little about you</h1>${ob.d.goals.includes('lang')?langField(ob.d):''}${ob.d.goals.includes('talk')?workField(ob.d):''}`;
+  if(k==='name')body=`<img class="logo" src="icons/icon-192.png" alt=""><h1>Welcome to Cerebral Dojo</h1><p class="sec">A few minutes a day of games, languages, reading and conversation practice, to keep your mind busy and curious.</p><p class="note">Free. No account. Your progress stays on this phone.</p>
+    <div class="field"><label for="name">What should we call you?</label><span class="hint" id="nameh">Optional. Only shown to you.</span><input id="name" name="name" autocomplete="given-name" maxlength="40" value="${esc(ob.d.name)}" aria-describedby="nameh"></div>`;
+  if(k==='goals')body=`<h1>Your goals</h1>${goalsField(ob.d,1)}`;
+  if(k==='lang')body=`<h1>Your language</h1>${langField(ob.d)}`;
+  if(k==='work')body=`<h1>Your day</h1>${workField(ob.d)}`;
   if(k==='time')body=`<h1>Your daily time</h1>${timeFields(ob.d,1)}`;
   if(k==='remind')body=`<h1>A daily reminder</h1>${remindFields(ob.d)}`;
-  if(k==='tour')body=`<h1>Find your way around</h1><p>Four buttons at the bottom of the screen take you anywhere in one tap.</p><ul class="tour">
-    <li>${ICONS.today}<div><b>Today</b><br>Your plan for today, the daily warm-up and healthy habits.</div></li>
-    <li>${ICONS.brain}<div><b>Brain</b><br>Quick games that get easier or harder to suit you, and a picture of your progress.</div></li>
-    <li>${ICONS.learn}<div><b>Learn</b><br>Spanish and French lessons, advanced English and speaking practice.</div></li>
-    <li>${ICONS.me}<div><b>Me</b><br>Your progress, settings, text size and the install guide.</div></li></ul>`;
-  $('#app').innerHTML=`<form class="ob${k==='time'||k==='remind'?' compact':''}" id="obf" novalidate><p class="stepno">Step ${n} of ${steps.length}</p>${body}
+  if(k==='tour')body=`<h1>Find your way around</h1><p class="sec">Four buttons at the bottom of the screen take you anywhere in one tap.</p><ul class="tour">
+    <li>${ICONS.today}<div><b>Today</b><span class="sec"><br>Your plan for today, the daily warm-up and healthy habits.</span></div></li>
+    <li>${ICONS.brain}<div><b>Brain</b><span class="sec"><br>Quick games that get easier or harder to suit you, and a picture of your progress.</span></div></li>
+    <li>${ICONS.learn}<div><b>Learn</b><span class="sec"><br>Spanish and French lessons, advanced English and speaking practice.</span></div></li>
+    <li>${ICONS.me}<div><b>Me</b><span class="sec"><br>Your progress, settings and the install guide.</span></div></li></ul>`;
+  $('#app').innerHTML=`<form class="ob${k==='time'||k==='remind'||document.documentElement.dataset.compact?' compact':''}" id="obf" data-step="${k}" novalidate><p class="stepno">Step ${n} of ${steps.length}</p>${body}
     <div class="nav"><button type="submit" class="cta">${last?'Start training':'Next'}</button>${n>1?'<button type="button" id="obback">Back</button>':''}</div>
     ${last?'':'<p><button type="button" class="link" id="obskip">Skip setup and start</button></p>'}</form>`;
   const f=$('#obf');
   f.onsubmit=e=>{e.preventDefault();readForm(f,ob.d);if(last){finishOnboarding();return}ob.i=obSteps(ob.d).indexOf(k)+1;onboarding()};
-  f.addEventListener('change',e=>{if(!ob)return;if(e.target.name==='text'){me.settings.text=e.target.value;applySettings();saveMe();return}readForm(f,ob.d);try{sessionStorage.setItem('cd-setup',JSON.stringify(ob))}catch(e){}});
+  f.addEventListener('change',e=>{if(!ob)return;readForm(f,ob.d);try{sessionStorage.setItem('cd-setup',JSON.stringify(ob))}catch(e){}});
   const bk=$('#obback');if(bk)bk.onclick=()=>{readForm(f,ob.d);ob.i=Math.max(0,obSteps(ob.d).indexOf(k)-1);onboarding()};
   const sk=$('#obskip');if(sk)sk.onclick=()=>{readForm(f,ob.d);finishOnboarding()};
   const ic=f.querySelector('.ics');if(ic)ic.onclick=()=>{readForm(f,ob.d);downloadIcs(ob.d)};
@@ -1004,7 +1012,6 @@ function settingsView(v){
   $('#app').innerHTML=`<a class="crumb" href="#me">‹ Me</a><h1>Settings</h1><p class="sub">Changes save as soon as you make them.</p>
   <form id="setf" novalidate>
    <div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="given-name" maxlength="40" value="${esc(p.name)}"></div>
-   ${textSizeField()}
    <fieldset><legend>Appearance</legend>${[['auto','Match my phone'],['light','Light'],['dark','Dark']].map(([k,t])=>choice('radio','theme',k,t,s.theme===k)).join('')}</fieldset>
    ${goalsField(p)}${langField(p)}${workField(p)}${timeFields(p)}${remindFields(p)}
   </form>
@@ -1014,8 +1021,7 @@ function settingsView(v){
    <div class="acts"><button id="dno" class="pri" autofocus>Cancel</button><button id="dyes" class="warn">Yes, reset progress</button></div></dialog>`;
   const f=$('#setf');
   f.addEventListener('change',e=>{const t=e.target;
-    if(t.name==='text'){s.text=t.value;applySettings()}
-    else if(t.name==='theme'){s.theme=t.value;applySettings()}
+    if(t.name==='theme'){s.theme=t.value;applySettings()}
     else{readForm(f,p);if(t.name==='minutes'){const r=syncWorkout(),n=$('#dtn');if(n)n.textContent=dtNow(r)}}
     if(myLangs().length&&!myLangs().includes(st.lang)){st.lang=myLangs()[0];save()}
     saveMe();toast('Saved')});
@@ -1026,7 +1032,7 @@ function settingsView(v){
   $('#reset').onclick=()=>{if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','')};
   $('#dno').onclick=()=>{dlg.close();$('#reset').focus()};
   $('#dyes').onclick=()=>{try{localStorage.removeItem(UNDO_KEY)}catch(e){}st=blank();save();showStreak();dlg.close();toast('Progress reset');$('#reset').focus()};
-  const tgt=v==='settings-text'?$('#setf fieldset'):v==='settings-remind'?$('#remind'):null;if(tgt)setTimeout(()=>tgt.scrollIntoView({block:'start'}),0);
+  const tgt=v==='settings-remind'?$('#remind'):null;if(tgt)setTimeout(()=>tgt.scrollIntoView({block:'start'}),0);
 }
 
 /* ---------- install guide (MG-05) ---------- */

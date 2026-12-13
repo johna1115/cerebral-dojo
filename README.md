@@ -17,7 +17,7 @@ Then open http://localhost:8080. (The offline service worker only runs on `https
 ## Layout
 
 - `index.html`: the page shell (strict Content Security Policy, no third-party requests)
-- `css/app.css`: styles. Sizes are in `rem`, so the Text size setting scales everything
+- `css/app.css`: styles. Sizes are in `rem` on a fixed 18 px root, so the phone's own text size or zoom scales everything; compact layouts (`data-compact`, set by `fitUI` in app.js) keep one-screen games usable at large sizes
 - `js/content.js`: word lists, sentences, drills
 - `js/app.js`: the app: setup, Today / Brain / Learn / Me tabs, games, settings, install guide
 - `sw.js`: service worker that keeps the app available offline. Bump `VERSION` on every release
