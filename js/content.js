@@ -90,7 +90,7 @@ malgré|despite
 avoir envie de|to feel like (doing)
 se rendre compte|to realize
 le rapport|the report`.split('\n').map(l=>{const[w,m]=l.split('|');return{w,m}});
-const UNIT=(n,w,p)=>({n,w:w.split(';').map(x=>{const[a,b]=x.split('|');return{w:a.trim(),m:b.trim()}}),p:p.split(';').map(x=>x.split('|').map(s=>s.trim()))});
+const UNIT=(n,w,p,o)=>Object.assign({n,w:w.split(';').map(x=>{const[a,b,c]=x.split('|');const r={w:a.trim(),m:b.trim()};if(c&&c.trim())r.r=c.trim();return r}),p:p.split(';').map(x=>x.split('|').map(s=>s.trim()))},o||{});
 const UNITS={es:[
 UNIT('Greetings','hola|hello;adiós|goodbye;por favor|please;gracias|thank you;sí|yes;no|no;buenos días|good morning;perdón|excuse me / sorry','Hello, good morning|Hola, buenos días;Thank you, goodbye|Gracias, adiós;Yes, please|Sí, por favor;Sorry, no thank you|Perdón, no gracias'),
 UNIT('People and me','yo|I;tú|you (informal);él / ella|he / she;nosotros|we;me llamo|my name is;soy|I am;amigo / amiga|friend;la familia|the family','My name is Ana|Me llamo Ana;I am from here|Soy de aquí;She is my friend|Ella es mi amiga;We are a family|Somos una familia'),
@@ -105,6 +105,47 @@ UNIT('Key verbs','être|to be;avoir|to have;vouloir (je veux)|to want (I want);a
 UNIT('At the café','le café|the coffee;l’eau|the water;le pain|the bread;l’addition|the bill;une table|a table;je voudrais|I would like;la carte|the menu;très bon|very good','I would like a coffee, please|Je voudrais un café, s’il vous plaît;The bill, please|L’addition, s’il vous plaît;A table for two|Une table pour deux;The bread is very good|Le pain est très bon'),
 UNIT('Getting around','où est ?|where is?;la gare|the train station;l’hôtel|the hotel;les toilettes|the toilets / restroom;à gauche|to the left;à droite|to the right;ici|here;près|near','Where is the station?|Où est la gare ?;The hotel is near here|L’hôtel est près d’ici;To the left|À gauche;The hotel is here|L’hôtel est ici'),
 UNIT('Time and numbers','aujourd’hui|today;demain|tomorrow;maintenant|now;un|one;deux|two;trois|three;à quelle heure ?|at what time?;plus tard|later','Not today, tomorrow|Pas aujourd’hui, demain;At what time?|À quelle heure ?;Two coffees, please|Deux cafés, s’il vous plaît;Not now, later|Pas maintenant, plus tard')]};
+/* Tagalog and Korean beginner units (MG-24). Written by Cerebral Dojo, not yet checked by a native speaker.
+   Words: native|meaning|romanisation (Korean only). Phrases: English|target|romanisation (Korean only; one romanised word per Hangul word). */
+UNITS.tl=[
+UNIT('Greetings','kumusta|hello, how are you;magandang umaga|good morning;magandang hapon|good afternoon;magandang gabi|good evening;paalam|goodbye;oo|yes;hindi|no;salamat|thank you','Good morning, how are you?|Magandang umaga, kumusta ka?;Thank you, goodbye|Salamat, paalam;Yes, thank you|Oo, salamat;Good evening|Magandang gabi'),
+UNIT('Everyday phrases','ako|I, me;ikaw|you;ito|this;ano|what;nasaan|where is;nandito|is here;banyo|bathroom;gusto ko|I want, I like','What is this?|Ano ito?;Where is the bathroom?|Nasaan ang banyo?;I am here|Nandito ako;I want this|Gusto ko ito'),
+UNIT('Numbers 1 to 10','isa|one;dalawa|two;tatlo|three;apat|four;lima|five;anim|six;pito|seven;walo|eight;siyam|nine;sampu|ten','One, two, three|Isa, dalawa, tatlo;Five and ten|Lima at sampu;Four, six, eight|Apat, anim, walo;Seven and nine|Pito at siyam'),
+UNIT('Family','nanay|mother;tatay|father;lola|grandmother;lolo|grandfather;kapatid|brother or sister;anak|son or daughter, child;pamilya|family;kaibigan|friend','This is my mother|Ito ang nanay ko;My grandmother is here|Nandito ang lola ko;He or she is my friend|Kaibigan ko siya;I have a brother or sister|May kapatid ako'),
+UNIT('Food','pagkain|food;tubig|water;kanin|cooked rice;kape|coffee;tinapay|bread;isda|fish;manok|chicken;masarap|delicious','I want water|Gusto ko ng tubig;Coffee and bread|Kape at tinapay;The chicken is delicious|Masarap ang manok;I am eating rice|Kumakain ako ng kanin'),
+UNIT('Polite phrases','po|word that adds respect;opo|yes (respectful);salamat po|thank you (respectful);walang anuman|you’re welcome;pasensya na|I’m sorry;paumanhin po|excuse me;kumusta po kayo|how are you (respectful);ingat|take care','Yes, thank you|Opo, salamat po;You’re welcome|Walang anuman po;I’m sorry|Pasensya na po;How are you? (respectful)|Kumusta po kayo?')];
+UNITS.ko=[
+UNIT('Hangul letters','ㅏ|“ah”, like a in “father”|a;ㅓ|“uh”, like u in “sun”|eo;ㅗ|“oh”, like o in “go”|o;ㅜ|“oo”, like oo in “moon”|u;ㅣ|“ee”, like ee in “see”|i;ㄱ|g, like g in “go” (can sound like k)|g;ㄴ|n, like n in “no”|n;ㅁ|m, like m in “me”|m;ㅅ|s, like s in “sun”|s;ㅇ|silent at the start of a block, “ng” at the end|ng','tree|나무|namu;milk|우유|uyu;child|아이|ai;meat|고기|gogi',{rd:1,tip:'Hangul letters join into blocks: ㄴ + ㅏ = 나 (na), and ㅁ + ㅜ = 무 (mu). So 나무 reads “na-mu”. A vowel alone gets a silent ㅇ in front: 아 (a), 어 (eo), 오 (o), 우 (u), 이 (i).'}),
+UNIT('Greetings','안녕하세요|hello|annyeonghaseyo;안녕히 가세요|goodbye (to someone leaving)|annyeonghi gaseyo;안녕히 계세요|goodbye (to someone staying)|annyeonghi gyeseyo;감사합니다|thank you|gamsahamnida;네|yes|ne;아니요|no|aniyo;죄송합니다|I’m sorry|joesonghamnida;실례합니다|excuse me|sillyehamnida','Hello, thank you|안녕하세요, 감사합니다|annyeonghaseyo gamsahamnida;Yes, thank you|네, 감사합니다|ne gamsahamnida;No, thank you|아니요, 감사합니다|aniyo gamsahamnida;Goodbye (to someone leaving)|안녕히 가세요|annyeonghi gaseyo'),
+UNIT('Everyday phrases','저|I (polite)|jeo;이름|name|ireum;이거|this|igeo;여기|here|yeogi;어디|where|eodi;화장실|bathroom|hwajangsil;얼마예요|how much is it?|eolmayeyo;있어요|there is, I am (at a place)|isseoyo','Where is the bathroom?|화장실이 어디예요?|hwajangsiri eodiyeyo?;How much is this?|이거 얼마예요?|igeo eolmayeyo?;I am Minsu|저는 민수예요|jeoneun minsuyeyo;I am here|저는 여기 있어요|jeoneun yeogi isseoyo'),
+UNIT('Numbers 1 to 10','일|one|il;이|two|i;삼|three|sam;사|four|sa;오|five|o;육|six|yuk;칠|seven|chil;팔|eight|pal;구|nine|gu;십|ten|sip','One, two, three|일, 이, 삼|il i sam;Four, five, six|사, 오, 육|sa o yuk;Seven, eight, nine|칠, 팔, 구|chil pal gu;Nine, ten|구, 십|gu sip',{tip:'These are the numbers Koreans use for phone numbers, dates and money. A second set is used for counting things. You will meet it later.'}),
+UNIT('Family','가족|family|gajok;어머니|mother|eomeoni;아버지|father|abeoji;할머니|grandmother|halmeoni;할아버지|grandfather|harabeoji;아들|son|adeul;딸|daughter|ttal;동생|younger brother or sister|dongsaeng','My mother is here|어머니는 여기 있어요|eomeonineun yeogi isseoyo;My grandmother is here|할머니는 여기 있어요|halmeonineun yeogi isseoyo;I have a son|아들이 있어요|adeuri isseoyo;I have a daughter|딸이 있어요|ttari isseoyo'),
+UNIT('Food','물|water|mul;밥|rice, a meal|bap;커피|coffee|keopi;빵|bread|ppang;생선|fish|saengseon;김치|kimchi|gimchi;맛있어요|it is delicious|masisseoyo;주세요|please give me|juseyo','Water, please|물 주세요|mul juseyo;Coffee, please|커피 주세요|keopi juseyo;The kimchi is delicious|김치가 맛있어요|gimchiga masisseoyo;Rice, please|밥 주세요|bap juseyo'),
+UNIT('Polite phrases','만나서 반갑습니다|nice to meet you|mannaseo bangapseumnida;천만에요|you’re welcome|cheonmaneyo;괜찮아요|it’s okay, I’m fine|gwaenchanayo;잠깐만요|just a moment|jamkkanmanyo;또 만나요|see you again|tto mannayo;안녕히 주무세요|good night|annyeonghi jumuseyo;잘 지내요|I’m doing well|jal jinaeyo;도와주세요|please help me|dowajuseyo','Nice to meet you|만나서 반갑습니다|mannaseo bangapseumnida;You’re welcome|천만에요|cheonmaneyo;It’s okay, thank you|괜찮아요, 감사합니다|gwaenchanayo gamsahamnida;Good night|안녕히 주무세요|annyeonghi jumuseyo')];
+/* Understand sentences: [level, sentence, right meaning, wrong 1, wrong 2, romanisation]. Beginner only. */
+const TLS=[
+['A1','Magandang umaga po.','Good morning.','Good night.','Goodbye.'],
+['A1','Nasaan ang banyo?','Where is the bathroom?','What is this?','Is the bathroom clean?'],
+['A1','Ito ang nanay ko.','This is my mother.','This is my sister.','My mother is here.'],
+['A1','Gusto ko ng kape.','I want coffee.','I have coffee.','I like cooking.'],
+['A1','Masarap ang isda.','The fish is delicious.','The fish is big.','I want fish.'],
+['A1','Kumakain ako ng kanin.','I am eating rice.','I want rice.','I am cooking rice.'],
+['A1','Nandito ang lola ko.','My grandmother is here.','My grandmother is a cook.','I am at my grandmother’s.'],
+['A1','Salamat po sa tubig.','Thank you for the water.','Please give me water.','I want water.'],
+['A1','Walang anuman.','You’re welcome.','Excuse me.','I’m sorry.'],
+['A1','Lima at sampu.','Five and ten.','Four and ten.','Five and nine.']];
+const KOS=[
+['A1','안녕하세요, 만나서 반갑습니다.','Hello, nice to meet you.','Goodbye, see you again.','Hello, thank you.','annyeonghaseyo, mannaseo bangapseumnida'],
+['A1','화장실이 어디예요?','Where is the bathroom?','How much is this?','Is the bathroom here?','hwajangsiri eodiyeyo?'],
+['A1','물 주세요.','Water, please.','I want to drink coffee.','The water is here.','mul juseyo'],
+['A1','저는 민수예요.','I am Minsu.','This is Minsu.','Minsu is here.','jeoneun minsuyeyo'],
+['A1','김치가 맛있어요.','The kimchi is delicious.','I want kimchi.','There is no kimchi.','gimchiga masisseoyo'],
+['A1','아들이 있어요.','I have a son.','I am a son.','My son is here.','adeuri isseoyo'],
+['A1','이거 얼마예요?','How much is this?','What is this?','Where is this?','igeo eolmayeyo?'],
+['A1','괜찮아요.','It’s okay.','I’m sorry.','Excuse me.','gwaenchanayo'],
+['A1','할머니는 여기 있어요.','My grandmother is here.','I have a grandmother.','My mother is here.','halmeonineun yeogi isseoyo'],
+['A1','안녕히 주무세요.','Good night.','Good morning.','Goodbye.','annyeonghi jumuseyo']];
+const TLV=UNITS.tl.flatMap(u=>u.w),KOV=UNITS.ko.flatMap(u=>u.w);
 const ENV=`cogent|clear, logical and convincing|She made a cogent case for selling the house in spring.
 salient|most noticeable or important|Mention only the salient points.
 obfuscate|to make unclear, often deliberately|The fine print obfuscates the real cost.

@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.5.1';
+const APP_VERSION='0.6.0';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'cerebraldojo.pages.dev',   /* the one official web address */
@@ -18,13 +18,14 @@ let run=0;
 /* ---------- state ----------
    Two records: "me" (profile and settings, kept on reset) and "st" (progress). */
 const KEY_ME='cerebral-dojo:me',KEY_PROGRESS='cerebral-dojo:progress';
-const GOALS=[['brain','Keep my mind active','Brain games and a daily warm-up'],['lang','Learn Spanish or French','Beginner lessons, step by step'],['en','Polish my English','Advanced words, reading and clear writing'],['talk','Speak with more confidence','Small talk, telling stories and listening well']];
+const GOALS=[['brain','Keep my mind active','Brain games and a daily warm-up'],['lang','Learn a new language','Spanish, French, Tagalog or Korean, step by step'],['en','Polish my English','Advanced words, reading and clear writing'],['talk','Speak with more confidence','Small talk, telling stories and listening well']];
 const LEVEL_NAMES={A1:'Beginner',A2:'Elementary',B1:'Intermediate',B2:'Upper-intermediate'};
 const SCHEMA=1;
+const LANGS=['es','fr','tl','ko'];
 const blankMe=()=>({onboarded:false,firstDone:false,installDismissed:false,lastBackup:'',firstUse:'',nudgeHide:'',fb:{n:0,off:false},
   profile:{name:'',goals:[],langs:[],work:'other',remind:'09:00',remindAt:'',minutes:10},
   settings:{text:'m',theme:'auto',sound:false,buzz:false},soundHint:false,timeV:2,timeNote:false});
-const blank=()=>({xp:0,streak:0,last:'',days:{},log:[],box:{es:{},en:{},fr:{}},esLevel:'',frLevel:'',lang:'es',units:{es:0,fr:0},best:{},adj:{span:4,speed:500},habits:{},review:null,tests:{},games:{},wk:null,base:null,checks:[],part:null});
+const blank=()=>({xp:0,streak:0,last:'',days:{},log:[],box:{es:{},en:{},fr:{},tl:{},ko:{}},esLevel:'',frLevel:'',lang:'es',units:{es:0,fr:0,tl:0,ko:0},best:{},adj:{span:4,speed:500},habits:{},review:null,tests:{},games:{},wk:null,base:null,checks:[],part:null});
 function load(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
 let me=blankMe(),st=blank(),storageOK=true;
 
@@ -43,7 +44,7 @@ function cleanMe(m,b){
   const ids=GOALS.map(g=>g[0]);
   out.profile={name:typeof p.name==='string'?p.name.slice(0,40):bp.name,
     goals:Array.isArray(p.goals)?p.goals.filter(x=>ids.includes(x)):bp.goals,
-    langs:Array.isArray(p.langs)?p.langs.filter(x=>x==='es'||x==='fr'):bp.langs,
+    langs:Array.isArray(p.langs)?p.langs.filter((x,i,a)=>LANGS.includes(x)&&a.indexOf(x)===i):bp.langs,
     work:WORK_TYPES.some(w=>w[0]===p.work)?p.work:bp.work,
     remind:/^([01]\d|2[0-3]):[0-5]\d$/.test(p.remind)?p.remind:bp.remind,
     remindAt:typeof p.remindAt==='string'&&DATE_RE.test(p.remindAt)?p.remindAt:'',
@@ -71,21 +72,21 @@ function cleanProgress(q,b){
   const isO=v=>v&&typeof v==='object'&&!Array.isArray(v),str=(v,n)=>typeof v==='string'?v.slice(0,n):'',idOK=v=>typeof v==='string'&&/^[a-z0-9]{2,12}$/.test(v);
   out.habits={};if(isO(q.habits))Object.keys(q.habits).filter(k=>DATE_RE.test(k)).slice(-60).forEach(k=>{if(Array.isArray(q.habits[k]))out.habits[k]=q.habits[k].filter(idOK).slice(0,12)});
   const numMap=(v,max)=>{const o={};if(isO(v))Object.keys(v).filter(k=>k.length<=80&&k!=='__proto__').forEach(k=>{const n=+v[k];if(v[k]!==null&&v[k]!==''&&Number.isFinite(n))o[k]=Math.max(-1e6,Math.min(max,n))});return o};
-  out.box={es:{},en:{},fr:{}};if(isO(q.box))['es','en','fr'].forEach(l=>{out.box[l]=numMap(q.box[l],99)});
-  out.best=numMap(q.best,1e7);out.adj=Object.assign({},b.adj,numMap(q.adj,1e4));out.units=Object.assign({},b.units,numMap(q.units,50));
-  out.lang=q.lang==='fr'?'fr':'es';out.esLevel=typeof q.esLevel==='string'?q.esLevel.slice(0,2):'';out.frLevel=typeof q.frLevel==='string'?q.frLevel.slice(0,2):'';
+  out.box={es:{},en:{},fr:{},tl:{},ko:{}};if(isO(q.box))['es','en','fr','tl','ko'].forEach(l=>{out.box[l]=numMap(q.box[l],99)});
+  out.best=numMap(q.best,1e7);out.adj=Object.assign({},b.adj,numMap(q.adj,1e4));out.units=Object.assign({},b.units,numMap(q.units,50));const un={};LANGS.forEach(l=>{const n=UNITS[l].length-1;un[l]=Math.max(0,Math.min(n,Math.floor(+out.units[l]||0)))});out.units=un;
+  out.lang=LANGS.includes(q.lang)?q.lang:'es';out.esLevel=typeof q.esLevel==='string'?q.esLevel.slice(0,2):'';out.frLevel=typeof q.frLevel==='string'?q.frLevel.slice(0,2):'';
   out.review=null;if(isO(q.review)){const r=q.review,plan={};if(isO(r.plan))['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d=>{if(Array.isArray(r.plan[d]))plan[d]=r.plan[d].filter(idOK).slice(0,12)});
     out.review={summary:str(r.summary,400),focus:str(r.focus,400),habits:str(r.habits,400),at:typeof r.at==='string'&&DATE_RE.test(r.at)?r.at:'',auto:!!r.auto,plan}}
   out.wk=null;if(isO(q.wk)&&typeof q.wk.d==='string'&&DATE_RE.test(q.wk.d)&&Array.isArray(q.wk.ids)&&Array.isArray(q.wk.done)){const ok=GAMES.map(g=>g.id).concat('speed','trail'),ids=q.wk.ids.filter(x=>ok.includes(x)).filter((x,i,a)=>a.indexOf(x)===i).slice(0,8);
     if(ids.length&&(ids.length===wkCount()||ids.length===3))out.wk={d:q.wk.d,ids,done:q.wk.done.filter(x=>ids.includes(x)),rec:q.wk.rec?1:0}}
   out.readIdx=Number.isInteger(q.readIdx)?q.readIdx:undefined;
   return out}
-const norm=()=>{st.games=st.games||{};Object.keys(st.games).forEach(k=>{const g=st.games[k];if(!g||typeof g!=='object'){delete st.games[k];return}g.hist=Array.isArray(g.hist)?g.hist.filter(h=>h&&typeof h.d==='string'&&typeof h.acc==='number'):[];g.lvl=Math.max(0,Math.min(10,+g.lvl||1));g.best=+g.best||0});st.box.fr=st.box.fr||{};st.units=Object.assign({es:0,fr:0},st.units);st.tests=st.tests||{};st.checks=st.checks||[]};norm();
+const norm=()=>{st.games=st.games||{};Object.keys(st.games).forEach(k=>{const g=st.games[k];if(!g||typeof g!=='object'){delete st.games[k];return}g.hist=Array.isArray(g.hist)?g.hist.filter(h=>h&&typeof h.d==='string'&&typeof h.acc==='number'):[];g.lvl=Math.max(0,Math.min(10,+g.lvl||1));g.best=+g.best||0});LANGS.forEach(l=>{st.box[l]=st.box[l]||{}});st.units=Object.assign({es:0,fr:0,tl:0,ko:0},st.units);st.tests=st.tests||{};st.checks=st.checks||[]};norm();
 function save(){try{localStorage.setItem(KEY_PROGRESS,JSON.stringify(st))}catch(e){storageOK=false}}
 function saveMe(){try{localStorage.setItem(KEY_ME,JSON.stringify(me))}catch(e){storageOK=false}}
 const P=()=>me.profile;
 const hasGoal=g=>P().goals.includes(g);
-const myLangs=()=>P().langs.filter(l=>l==='es'||l==='fr');
+const myLangs=()=>P().langs.filter(l=>LANGS.includes(l));
 function streakNow(){return(st.last===dayKey()||st.last===dayKey(1))?st.streak:0}
 function record(mod,act,score,xp){
   const d=dayKey();
@@ -137,8 +138,9 @@ function applySettings(){const r=document.documentElement,s=me.settings;
 
 /* Read-aloud returns in Sprint 2 (MG-10) through the phone's own voice; until then no button shows. */
 /* ---------- hear it (MG-10): the phone's own voice, hidden when none ---------- */
-const VOICE_LANG={es:'es',fr:'fr'};
-function voiceFor(lg){if(!('speechSynthesis' in window))return null;const c=VOICE_LANG[lg]||lg,vs=speechSynthesis.getVoices();return vs.find(v=>v.lang&&v.lang.toLowerCase().startsWith(c))||null}
+/* Tagalog voices are often missing on phones; Android and iPhone call it Filipino (fil-PH). No voice means no button. */
+const VOICE_LANG={es:['es'],fr:['fr'],tl:['tl','fil'],ko:['ko']};
+function voiceFor(lg){if(!('speechSynthesis' in window))return null;const cs=VOICE_LANG[lg]||[lg],vs=speechSynthesis.getVoices();return vs.find(v=>{const l=v.lang&&v.lang.toLowerCase().replace('_','-');return l&&cs.some(c=>l===c||l.startsWith(c+'-'))})||null}
 function speakBtn(text,lg){if(!text||!('speechSynthesis' in window))return'';return`<button type="button" class="hear" hidden data-say="${esc(text)}" data-lang="${esc(lg||'es')}" aria-label="Hear it: ${esc(text)}">🔊 Hear it</button>`}
 function refreshHear(){document.querySelectorAll('button.hear[hidden]').forEach(b=>{if(voiceFor(b.dataset.lang))b.hidden=false})}
 if('speechSynthesis' in window){try{speechSynthesis.addEventListener('voiceschanged',refreshHear)}catch(e){}}
@@ -178,7 +180,7 @@ function mkSum(l){let a,b,x,t,c;
   else{a=rnd(12,40);b=rnd(3,12);t=`${a} × ${b}`;c=a*b}
   return{t,c}}
 function wordBank(){const b=ENV.map(x=>[x.w,x.m,'English']);
-  for(const lg of myLangs())UNITS[lg].slice(0,st.units[lg]+1).forEach(u=>u.w.forEach(w=>b.push([w.w,w.m,LG[lg].name,lg])));return b}
+  for(const lg of myLangs())UNITS[lg].slice(0,st.units[lg]+1).filter(u=>!u.rd).forEach(u=>u.w.forEach(w=>b.push([w.w,w.m,LG[lg].name,lg])));return b}
 const FIND=[[
 ['a place where books are kept','library'],['you use it to cut paper','scissors'],['it hangs on a wall and tells you the time','clock'],['you sleep in it','bed'],['it keeps food cold','fridge'],['you wear it on your head','hat'],['water that falls from the sky as drops','rain'],['you cross a river on it','bridge'],['a person who treats sick animals','vet'],['the meal you eat in the morning','breakfast']],[
 ['a person who fixes water pipes','plumber'],['a book of maps','atlas'],['a shop that sells medicine','pharmacy'],['a long seat for several people','bench'],['a cloth you dry dishes with','towel'],['a person who cuts hair','barber'],['a room under a house','cellar'],['a thin, crunchy slice of potato sold in a bag','crisp'],['it measures how heavy you are','scales'],['a small boat with oars','rowboat']],[
@@ -320,11 +322,11 @@ mind:{n:'Brain games',s:'Quick games that adapt to you: speed, memory, attention
  {id:'trail',t:'Word Trail',area:'wordfind',icon:'W',d:'Guess the word from the clue.',run:o=>wordTrail(o,false)},
  {id:'speed',t:'Quick look',area:'speed',icon:'✦',d:'A shape and a star flash by.',run:speedDrill},
  ...GAMES.map(G=>({id:G.id,t:G.t,area:G.area,icon:G.icon,d:G.d,run:o=>playGame(o,G)}))]},
-es:{n:'Spanish & French',s:'Learn a few words at a time, put them into short phrases, then read real sentences.',c:'c2',i:'Lg',acts:[
+es:{n:'Languages',s:'Learn a few words at a time, put them into short phrases, then read real sentences.',c:'c2',i:'Lg',acts:[
  {id:'words',t:'Word builder',d:'Learn this unit’s eight core words, then practise them as cards.',run:o=>wordBuilder(o)},
  {id:'phrases',t:'Phrase builder',d:'Build short phrases from word tiles. Get 3 of 4 right to open the next unit.',run:o=>phraseBuilder(o)},
  {id:'esvocab',t:'More vocabulary',d:'Everyday words, with cards that bring back the ones you miss.',run:o=>flash(o,st.lang)},
- {id:'eslevel',t:'Level check',d:'Already know some? Eight sentences, from easy to harder, show where to start. Beginners can skip this.',run:esLevel},
+ {id:'eslevel',t:'Level check',d:'Already know some? Eight sentences, from easy to harder, show where to start. Beginners can skip this.',show:()=>!!L().lvl,run:esLevel},
  {id:'essent',t:'Understand sentences',d:'Pick the right meaning of real-world sentences.',run:esSent}]},
 en:{n:'Advanced English',s:'Richer vocabulary, reading, and the precise word for what you mean.',c:'c3',i:'En',acts:[
  {id:'precise',t:'The precise word',d:'Choose the word that says exactly what you mean.',run:precise},
@@ -338,7 +340,7 @@ const ORDER=['mind','es','en','coach'];
 const GOAL_OF={mind:'brain',es:'lang',en:'en',coach:'talk'};
 const myDesks=()=>{const d=ORDER.filter(m=>hasGoal(GOAL_OF[m])&&(m!=='es'||myLangs().length));return d.length?d:ORDER.filter(m=>m!=='es'||myLangs().length)};
 const shown=a=>!a.show||a.show();
-function esTitle(){const l=myLangs();return l.length===1?LG[l[0]].name:'Spanish & French'}
+function esTitle(){const l=myLangs();return l.length===1?LG[l[0]].name:l.length===2?LG[l[0]].name+' & '+LG[l[1]].name:'Languages'}
 
 /* ---------- navigation ---------- */
 const ICONS={
@@ -452,7 +454,7 @@ function modView(m){
   if(m==='es'&&!myLangs().includes(st.lang))st.lang=myLangs()[0]||'es';
   const crumb=m==='mind'?'':`<a class="crumb" href="#learn">‹ Learn</a>`;
   if(m==='mind')$('#app').innerHTML=`<h1>${M.n}</h1><p class="sub">Choose a brain game or the daily warm-up.</p><div id="stage"></div>`+arcadeHTML();
-  else if(m==='es'&&!myLangs().length)$('#app').innerHTML=`${crumb}<h1>Languages</h1><p class="sub">You haven’t picked a language yet.</p><a class="btn cta" href="#settings">Choose Spanish or French</a><div id="stage"></div><div id="list"></div>`;
+  else if(m==='es'&&!myLangs().length)$('#app').innerHTML=`${crumb}<h1>Languages</h1><p class="sub">You haven’t picked a language yet.</p><a class="btn cta" href="#settings">Choose a language</a><div id="stage"></div><div id="list"></div>`;
   else $('#app').innerHTML=`${crumb}<h1>${title}</h1><p class="sub">${M.s}</p>${why(m)}<div id="stage"></div>
   ${m==='coach'?`<p class="note">Work drills picked for: <b>${esc((WORK_TYPES.find(w=>w[0]===P().work)||WORK_TYPES[5])[1])}</b>. <a href="#settings">Change</a></p>`:''}
   <div class="grid" id="list">${M.acts.filter(shown).sort((x,y)=>(y.work?1:0)-(x.work?1:0)).map(a=>`<div class="card"><h3>${a.t}</h3>${a.work?'<span class="note"><b>For your work</b></span>':''}<p>${a.d}</p>
@@ -461,7 +463,7 @@ function modView(m){
   $('#list').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>openAct(m,b.dataset.a));
   const jg=$('#jumpg');if(jg)jg.onclick=()=>{const h=$('#allg');h.scrollIntoView({block:'start'});h.focus({preventScroll:true})};
   if(m==='es'&&myLangs().length){const ls=myLangs(),lv=st[L().lvl];
-    $('#stage').insertAdjacentHTML('beforebegin',`<div class="acts" style="margin:-.4rem 0 1rem">${ls.length>1?ls.map(k=>`<button class="lsw ${st.lang===k?'pri':''}" data-l="${k}" aria-pressed="${st.lang===k}" lang="${k}">${LG[k].native}</button>`).join(''):''}<span class="note">${L().name}: unit ${st.units[st.lang]+1} of 6 · ${lv?LEVEL_NAMES[lv]+' level':'beginner path'}</span></div>`);
+    $('#stage').insertAdjacentHTML('beforebegin',`<div class="acts" style="margin:-.4rem 0 1rem">${ls.length>1?ls.map(k=>`<button class="lsw ${st.lang===k?'pri':''}" data-l="${k}" aria-pressed="${st.lang===k}" lang="${k}">${LG[k].native}</button>`).join(''):''}<span class="note">${L().name}: unit ${st.units[st.lang]+1} of ${UNITS[st.lang].length} · ${lv?LEVEL_NAMES[lv]+' level':'beginner path'}</span></div>${L().native2?`<p class="note" style="margin:-.5rem 0 .8rem">${NATIVE_NOTE}</p>`:''}`);
     $('#app').querySelectorAll('.lsw').forEach(b=>b.onclick=()=>{st.lang=b.dataset.l;save();modView('es');$('.lsw[aria-pressed="true"]')?.focus()})}
 }
 const wkResumable=r=>{const w=st.wk;return !!(w&&w.d===dayKey()&&w.ids.includes(r.id)&&!w.done.includes(r.id))};
@@ -576,8 +578,9 @@ async function runCheck(){
   R.flexMs=Math.round(avg(tm));R.flex=cl(hit/12*100*Math.min(1,Math.max(0,(2200-R.flexMs)/1300)));
   await intro(6,'Words','Four short questions about words. Pick the answer you think is right. A good guess is fine.');if(!ok())return;
   // 6 language
-  const lq=lg=>{const ps=UNITS[lg].slice(0,st.units[lg]+1).flatMap(u=>u.p),all=UNITS[lg].flatMap(u=>u.p),p=ps[rnd(0,ps.length-1)];const q=mkq(`${LG[lg].name}: what does “${p[1]}” mean?`,p[0],shuffle(all.filter(x=>x[0]!==p[0])).slice(0,2).map(x=>x[0]));q.html=`${LG[lg].name}: what does “<span lang="${lg}">${esc(p[1])}</span>” mean?`;return q};
-  const qs=[...myLangs().map(lq),...shuffle(PRECISE).slice(0,4-myLangs().length).map(p=>mkq(p[0],p[1][p[2]],p[1].filter((_,k)=>k!==p[2])))];
+  const lq=lg=>{const ps=UNITS[lg].slice(0,st.units[lg]+1).flatMap(u=>u.p),all=UNITS[lg].flatMap(u=>u.p),p=ps[rnd(0,ps.length-1)];const q=mkq(`${LG[lg].name}: what does “${p[1]}” mean?`,p[0],shuffle(all.filter(x=>x[0]!==p[0])).slice(0,2).map(x=>x[0]));q.html=`${LG[lg].name}: what does “<span lang="${lg}">${esc(p[1])}</span>”${p[2]?` (${esc(p[2])})`:''} mean?`;return q};
+  const wl=shuffle(myLangs()).slice(0,2);
+  const qs=[...wl.map(lq),...shuffle(PRECISE).slice(0,4-wl.length).map(p=>mkq(p[0],p[1][p[2]],p[1].filter((_,k)=>k!==p[2])))];
   hit=0;for(const[i,q]of qs.entries()){if(!ok())return;const k=await pick(head(6,'Words '+(i+1)+' / 4')+`<p class="qbox">${q.html||esc(q.q)}</p>`,q.o.map(esc));if(!ok())return;if(await respond(k,q.a,'it was '+q.o[q.a],i<3?'Next: question '+(i+2)+' of 4':'Your results are next'))hit++}
   R.lang=cl(hit/4*100);
   if(!ok())return;
@@ -753,39 +756,44 @@ function speedDrill(o){
 }
 
 /* ---------- flashcards ---------- */
-const LG={es:{name:'Spanish',native:'Español',S:ESS,V:ESV,lvl:'esLevel',bravo:'¡Bien hecho!'},fr:{name:'French',native:'Français',S:FRS,V:FRV,lvl:'frLevel',bravo:'Bravo !'}};
-const L=()=>LG[st.lang==='fr'?'fr':'es'];
+const NATIVE_NOTE='Lessons are written by Cerebral Dojo and have not yet been checked by a native speaker.';
+const LG={es:{name:'Spanish',native:'Español',S:ESS,V:ESV,lvl:'esLevel',bravo:'¡Bien hecho!'},fr:{name:'French',native:'Français',S:FRS,V:FRV,lvl:'frLevel',bravo:'Bravo !'},
+ tl:{name:'Tagalog',native:'Tagalog',S:TLS,V:TLV,lvl:'',bravo:'Magaling!',native2:1,mix:1},ko:{name:'Korean',native:'한국어',S:KOS,V:KOV,lvl:'',bravo:'잘했어요!',native2:1,mix:1}};
+const L=()=>LG[LG[st.lang]?st.lang:'es'];
 function unitPicker(o,cb){const lg=st.lang,u=st.units[lg];
   o.el.innerHTML=`<p>${L().name}: choose a unit. Get 3 of 4 phrases right in a unit to open the next one.</p><div class="opts">${UNITS[lg].map((x,k)=>`<button data-u="${k}" ${k>u?'disabled':''}>${k+1}. ${x.n}${k<u?' ✓ passed':k===u?' (current)':' (locked)'}</button>`).join('')}</div>`;
   o.el.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>cb(+b.dataset.u))}
-function wordBuilder(o){unitPicker(o,k=>{const U=UNITS[st.lang][k];
-  o.el.innerHTML=`<h3>Unit ${k+1}: ${U.n}</h3><p class="note">First, see all eight words. Then practise them as cards.</p><table style="width:100%;border-collapse:collapse;margin:10px 0">${U.w.map(w=>`<tr style="border-bottom:1px solid var(--line)"><td style="font-weight:700" lang="${st.lang}">${esc(w.w)}</td><td>${esc(w.m)}</td><td align="right">${speakBtn(w.w,st.lang)}</td></tr>`).join('')}</table><div class="acts"><button class="pri" id="pr">Practise these words</button></div>`;
-  $('#pr').onclick=()=>flash(o,st.lang,U.w,()=>'Next: build phrases with these words.')})}
+function wordBuilder(o){unitPicker(o,k=>{const lg=st.lang,U=UNITS[lg][k],G=LG[lg];
+  o.el.innerHTML=`<h3>Unit ${k+1}: ${U.n}</h3><p class="note">${G.mix?`Look at each ${U.rd?'letter':'word'} and say it out loud. Then practise them as cards.`:`First, see all ${U.w.length===8?'eight':U.w.length} words. Then practise them as cards.`}</p>${U.tip?`<p class="note">${esc(U.tip)}</p>`:''}<table class="wtab" style="width:100%;border-collapse:collapse;margin:10px 0">${U.w.map(w=>`<tr style="border-bottom:1px solid var(--line)"><td style="font-weight:700"><span lang="${lg}">${esc(w.w)}</span>${w.r?` <small class="rom">${esc(w.r)}</small>`:''}</td><td>${esc(w.m)}</td><td align="right">${speakBtn(w.w,lg)}</td></tr>`).join('')}</table><div class="acts"><button class="pri" id="pr">Practise these words</button></div>`;
+  $('#pr').onclick=()=>{let deck=U.w;
+    if(G.mix&&k>0){const bx=st.box[lg],prior=UNITS[lg].slice(0,k).filter(u=>!u.rd).flatMap(u=>u.w).map(w=>[w,bx[w.w]||0,Math.random()]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).slice(0,3).map(x=>x[0]);deck=[...U.w,...prior]}
+    flash(o,lg,deck,()=>'Next: build phrases with these words.')}})}
 function phraseBuilder(o){unitPicker(o,k=>{const lg=st.lang,U=UNITS[lg][k];let i=0,ok=0;const items=shuffle(U.p);
-  const toks=s=>s.split(/\s+/).map(t=>t.replace(/[¿?¡!,.]/g,'')).filter(Boolean);
+  const toks=s=>(s||'').split(/\s+/).map(t=>t.replace(/[¿?¡!,.]/g,'')).filter(Boolean),G=LG[lg],rm={};
+  if(!U.rd)U.p.forEach(p=>{const a=toks(p[1]),b=toks(p[2]);if(b.length===a.length)a.forEach((t,j)=>{rm[t]=b[j]})});
   const next=()=>{if(!alive(o))return;
     if(i>=items.length){const pass=ok>=3;if(pass&&k===st.units[lg]&&k<UNITS[lg].length-1)st.units[lg]=k+1;
-      o.el.innerHTML=`<div class="big">${ok}/${items.length}</div><p style="text-align:center">${pass?(k<UNITS[lg].length-1?'Unit passed. Unit '+(k+2)+' is unlocked.':'All six units done. Well done. Try Understand sentences and More vocabulary next.'):'Get 3 of 4 to pass. Review the words and try again.'}</p>`;o.msgLang=pass?lg:'';finish(o,ok,10+ok*3,pass?L().bravo:'Nearly there.');return}
-    const [en,tg]=items[i],want=toks(tg),pool=shuffle([...want,...shuffle(U.p.filter(p=>p[1]!==tg).flatMap(p=>toks(p[1])).filter(w=>!want.includes(w))).slice(0,3)]);let built=[];
-    const draw=()=>{o.el.innerHTML=`<div class="prog"><span>Unit ${k+1} · ${i+1} / ${items.length}</span><span>Correct ${ok}</span></div><p class="note phs">Say in ${L().name}:</p><p class="phq">${esc(en)}</p>
-      <div class="ans" lang="${lg}">${built.map((b,j)=>`<button class="tile on" data-r="${j}">${esc(pool[b])}</button>`).join('')||'<span class="note">Tap words below</span>'}</div>
-      <div class="tiles" lang="${lg}">${pool.map((w,j)=>`<button class="tile" data-t="${j}" ${built.includes(j)?'disabled':''}>${esc(w)}</button>`).join('')}</div>
+      o.el.innerHTML=`<div class="big">${ok}/${items.length}</div><p style="text-align:center">${pass?(k<UNITS[lg].length-1?'Unit passed. Unit '+(k+2)+' is unlocked.':'All '+UNITS[lg].length+' units done. Well done. Try Understand sentences and More vocabulary next.'):'Get 3 of 4 to pass. Review the words and try again.'}</p>`;o.msgLang=pass?lg:'';finish(o,ok,10+ok*3,pass?L().bravo:'Nearly there.');return}
+    const [en,tg,rom]=items[i],want=toks(tg),pool=shuffle([...want,...shuffle([...new Set(U.p.filter(p=>p[1]!==tg).flatMap(p=>toks(p[1])).filter(w=>!want.includes(w)))]).slice(0,3)]);let built=[];
+    const draw=()=>{o.el.innerHTML=`<div class="prog"><span>Unit ${k+1} · ${i+1} / ${items.length}</span><span>Correct ${ok}</span></div><p class="note phs">${U.rd?'Find the Hangul for:':'Say in '+G.name+':'}</p><p class="phq">${U.rd?esc(rom)+' · ':''}${esc(en)}</p>
+      <div class="ans" lang="${lg}">${built.map((b,j)=>`<button class="tile on" data-r="${j}">${esc(pool[b])}${rm[pool[b]]?`<small class="rm">${esc(rm[pool[b]])}</small>`:''}</button>`).join('')||'<span class="note">Tap words below</span>'}</div>
+      <div class="tiles" lang="${lg}">${pool.map((w,j)=>`<button class="tile" data-t="${j}" ${built.includes(j)?'disabled':''}>${esc(w)}${rm[w]?`<small class="rm">${esc(rm[w])}</small>`:''}</button>`).join('')}</div>
       <details class="note" style="margin-top:.6rem"><summary>Unit words</summary>${U.w.map(w=>`<span lang="${lg}">${esc(w.w)}</span> = ${esc(w.m)}`).join(' · ')}</details>
       <div class="acts"><button class="pri" id="ck" ${built.length?'':'disabled'}>Check</button></div><div class="fb" id="fb"></div>`;
       o.el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{built.push(+b.dataset.t);draw()});
       o.el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{built.splice(+b.dataset.r,1);draw()});
       $('#ck').onclick=()=>{const r=built.map(b=>pool[b]).join(' ').toLowerCase()===want.join(' ').toLowerCase();if(r)ok++;
-        o.el.querySelectorAll('.tile').forEach(t=>t.disabled=true);$('#fb').innerHTML=(r?'✓ Correct: ':'✗ The answer: ')+`<span lang="${lg}">${esc(tg)}</span>`;$('#fb').setAttribute('role','status');$('#fb').scrollIntoView({block:'nearest'});
+        o.el.querySelectorAll('.tile').forEach(t=>t.disabled=true);$('#fb').innerHTML=(r?'✓ Correct: ':'✗ The answer: ')+`<span lang="${lg}">${esc(tg)}</span>${rom&&!U.rd?` (${esc(rom)})`:''}${G.mix?' Now say it out loud.':''}`;$('#fb').setAttribute('role','status');$('#fb').scrollIntoView({block:'nearest'});
         $('#ck').outerHTML=`${speakBtn(tg,lg)}<button class="pri" id="nx">Next</button>`;$('#nx').onclick=()=>{i++;next()};$('#nx').focus()}};
     draw()};
   next()})}
 function flash(o,lang,custom,after){
   const bank=custom||(lang==='en'?ENV:LG[lang].V),box=st.box[lang];
-  const deck=shuffle(bank).sort((a,b)=>(box[a.w]||0)-(box[b.w]||0)).slice(0,10);let i=0,known=0;
+  const deck=shuffle(bank).sort((a,b)=>(box[a.w]||0)-(box[b.w]||0)).slice(0,Math.max(10,custom?custom.length:10));let i=0,known=0;
   const show=()=>{if(!alive(o))return;if(i>=deck.length){const m=bank.filter(c=>(box[c.w]||0)>=3).length;o.el.innerHTML=`<div class="big">${known}/${deck.length}</div><p style="text-align:center">You know ${m} of ${bank.length} words well (right 3 times in a row).</p>`;finish(o,known,10+known,after?after():'Missed cards come back first next time.');return}
     const c=deck[i];
     o.el.innerHTML=`<div class="prog"><span>${i+1} / ${deck.length}</span><span>${box[c.w]?'Known '+box[c.w]+' in a row':'New card'}</span></div><div class="flash" id="fc" tabindex="0" role="button"><div class="w" lang="${lang}">${esc(c.w)}</div><div class="note">Tap to reveal</div></div><div class="acts" id="ac">${speakBtn(c.w,lang)}</div>`;
-    const flip=()=>{$('#fc').innerHTML=`<div class="w" lang="${lang}">${esc(c.w)}</div><div style="font-size:1.1rem">${esc(c.m)}</div>${c.x?`<div class="note">${esc(c.x)}</div>`:''}`;
+    const flip=()=>{$('#fc').innerHTML=`<div class="w" lang="${lang}">${esc(c.w)}</div>${c.r?`<div class="rom">${esc(c.r)}</div>`:''}<div style="font-size:1.1rem">${esc(c.m)}</div>${c.x?`<div class="note">${esc(c.x)}</div>`:''}`;
       $('#ac').innerHTML=`<button id="ag">Again</button><button class="pri" id="kn">I knew it</button>${speakBtn(c.x||c.w,lang)}`;
       $('#ag').onclick=()=>{box[c.w]=0;i++;save();show()};$('#kn').onclick=()=>{box[c.w]=Math.min(5,(box[c.w]||0)+1);known++;i++;save();show()}};
     $('#fc').onclick=flip;$('#fc').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flip()}}};
@@ -804,7 +812,7 @@ const mkq=(q,right,wrongs,why,extra,lang)=>{const o=shuffle([right,...wrongs]);r
 function esLevel(o){const G=L(),pick=['A1','A2','B1','B2'].flatMap(l=>shuffle(G.S.filter(s=>s[0]===l)).slice(0,2));
   mc(o,pick.map(s=>mkq(s[1],s[2],[s[3],s[4]],'','',st.lang)),ok=>{const lv=ok<=2?'A1':ok<=4?'A2':ok<=6?'B1':'B2';st[G.lvl]=lv;
     o.el.innerHTML=`<div class="big" style="font-size:clamp(1.8rem,8vw,3rem)">${LEVEL_NAMES[lv]}</div><p style="text-align:center">${ok} of 8 correct. Your ${G.name} level is saved.</p>`;finish(o,ok,15,'Level saved.')})}
-function esSent(o){mc(o,shuffle(L().S).slice(0,8).map(s=>mkq(s[1],s[2],[s[3],s[4]],'Level: '+LEVEL_NAMES[s[0]],'',st.lang)),ok=>{o.el.innerHTML=`<div class="big">${ok}/8</div>`;finish(o,ok,10+ok,'Read them aloud once more. Saying words out loud can help them stick.')})}
+function esSent(o){mc(o,shuffle(L().S).slice(0,8).map(s=>mkq(s[1],s[2],[s[3],s[4]],'Level: '+LEVEL_NAMES[s[0]],L().mix?`<div class="acts">${s[5]?`<span class="note rom">${esc(s[5])}</span>`:''}${speakBtn(s[1],st.lang)}</div>`:'',st.lang)),ok=>{o.el.innerHTML=`<div class="big">${ok}/8</div>`;finish(o,ok,10+ok,'Read them aloud once more. Saying words out loud can help them stick.')})}
 function precise(o){mc(o,shuffle(PRECISE).slice(0,8).map(p=>mkq(p[0],p[1][p[2]],p[1].filter((_,k)=>k!==p[2]),p[3])),ok=>{o.el.innerHTML=`<div class="big">${ok}/8</div>`;finish(o,ok,10+ok,'Precision is a habit: notice one vague word in your next message.')})}
 function reading(o){const k=((st.readIdx==null?-1:st.readIdx)+1)%READS.length;st.readIdx=k;save();const R=READS[k];
   o.el.innerHTML=`<h3 id="rt"></h3><p id="rx" style="max-width:65ch"></p><div class="acts"><button class="pri" id="go">I’ve read it</button></div>`;
@@ -840,7 +848,7 @@ function learnView(){
   const ls=myLangs(),n=m=>st.log.filter(l=>l.mod===m).length;
   const card=(m,title,desc,extra)=>`<a class="cardlink" href="#${m}"><div class="card"><h2 style="font-size:var(--fs-h3)">${title}</h2><p>${desc}</p><span class="note">${extra||n(m)+' session'+(n(m)===1?'':'s')}</span></div></a>`;
   $('#app').innerHTML=`<h1>Learn</h1><p class="sub">Languages, reading and speaking practice.</p>
-  <div class="grid">${ls.length?card('es',esTitle(),'Core words, short phrases, then real sentences.',ls.map(l=>LG[l].name+': unit '+(st.units[l]+1)+' of 6').join(' · ')):card('es','Spanish or French','You haven’t picked a language yet.','Choose one in Settings')}
+  <div class="grid">${ls.length?card('es',esTitle(),'Core words, short phrases, then real sentences.',ls.map(l=>LG[l].name+': unit '+(st.units[l]+1)+' of '+UNITS[l].length).join(' · ')):card('es','Languages','You haven’t picked a language yet.','Choose one in Settings')}
   ${card('en','Advanced English','Precise words, richer vocabulary and reading.')}
   ${card('coach','Speaking practice','Small talk, stories, clear explanations and listening.')}</div>`}
 
@@ -952,8 +960,7 @@ function feedbackView(){
 /* ---------- forms shared by setup and settings ---------- */
 const choice=(type,name,val,label,checked,hint)=>`<label class="choice"><input type="${type}" name="${name}" value="${val}"${checked?' checked':''}><span>${label}${hint?`<small>${hint}</small>`:''}</span></label>`;
 function goalsField(p,ob){return`<fieldset><legend>What would you like to practise?</legend><p class="note" style="margin-top:0">We suggest trying them all, because a mix of new things gives your mind the most variety. Untick anything you don’t want.</p>${GOALS.map(g=>g[0]==='brain'?`<label class="choice"><input type="checkbox" checked disabled><input type="hidden" name="goals" value="brain"><span>${g[1]}<small>Quick games for 8 thinking skills. This is the heart of the app, so it is always on.</small></span></label>`:choice('checkbox','goals',g[0],g[1],p.goals.includes(g[0]),g[2])).join('')}${ob?'':'<p class="note">Trying something new is a good workout for your mind. You can change this any time in Settings.</p>'}</fieldset>`}
-function langField(p){const v=p.langs.length===2?'both':p.langs[0]||'none';
-  return`<fieldset><legend>Which language would you like to learn?</legend>${[['es','Spanish'],['fr','French'],['both','Both'],['none','Not now']].map(([k,t])=>choice('radio','langs',k,t,v===k)).join('')}</fieldset>`}
+function langField(p){return`<fieldset><legend>Which languages would you like to learn?</legend><p class="note" style="margin-top:0">Pick any, or none for now.</p>${LANGS.map(k=>choice('checkbox','langs',k,LG[k].name,p.langs.includes(k))).join('')}<p class="note">Tagalog and Korean lessons are written by Cerebral Dojo and have not yet been checked by a native speaker.</p></fieldset>`}
 function workField(p){return`<fieldset><legend>Which best describes your day?</legend><p class="note" style="margin-top:0">We’ll add a few speaking exercises that suit it. Everyone also gets the everyday ones.</p>${WORK_TYPES.map(([k,t])=>choice('radio','work',k,t,p.work===k)).join('')}</fieldset>`}
 const TIMES=[[5,'5 minutes','2 games'],[10,'10 minutes','4 games'],[20,'20 minutes','8 games']];
 const timeChoices=(p,ob)=>TIMES.map(([k,t,h])=>ob?`<label class="choice tight"><input type="radio" name="minutes" value="${k}"${normMinutes(p.minutes)===k?' checked':''}><span>${t} <span class="hintin">· ${h}</span></span></label>`:choice('radio','minutes',k,t,normMinutes(p.minutes)===k,h)).join('');
@@ -972,7 +979,7 @@ function remindFields(p){return`<div class="field"><label for="remind">Daily rem
   <div class="acts"><button type="button" class="ics">Add to my calendar</button></div>${remindSteps(p)}`}
 function readForm(f,p){const fd=new FormData(f);
   if(f.querySelector('[name=goals]')){p.goals=fd.getAll('goals');if(!p.goals.includes('brain'))p.goals.unshift('brain')}
-  if(f.querySelector('[name=langs]')){const v=fd.get('langs');p.langs=v==='both'?['es','fr']:v==='none'||!v?[]:[v]}
+  if(f.querySelector('[name=langs]')){p.langs=fd.getAll('langs').filter(l=>LANGS.includes(l))}
   if(f.querySelector('[name=work]'))p.work=fd.get('work')||'other';
   if(f.querySelector('[name=minutes]'))p.minutes=normMinutes(fd.get('minutes'));
   if(f.querySelector('[name=remind]')){const r=fd.get('remind');const nr=/^([01]\d|2[0-3]):[0-5]\d$/.test(r)?r:(p.remind||'09:00');if(nr!==p.remind)p.remindAt='';p.remind=nr}
@@ -981,7 +988,7 @@ function readForm(f,p){const fd=new FormData(f);
 /* Daily calendar event (.ics), floating local time, repeats daily. */
 
 /* ---------- weekly "try something new" nudge (MG-12) ---------- */
-const NUDGE_ITEMS={es:['Spanish words','A few Spanish words take about two minutes.','#es'],fr:['French words','A few French words take about two minutes.','#es'],en:['Advanced English','One short English exercise takes about two minutes.','#en'],coach:['Speaking practice','One short speaking exercise takes about two minutes.','#coach']};
+const NUDGE_ITEMS={es:['Spanish words','A few Spanish words take about two minutes.','#es'],fr:['French words','A few French words take about two minutes.','#es'],tl:['Tagalog words','A few Tagalog words take about two minutes.','#es'],ko:['Korean words','A few Korean words take about two minutes.','#es'],en:['Advanced English','One short English exercise takes about two minutes.','#en'],coach:['Speaking practice','One short speaking exercise takes about two minutes.','#coach']};
 function nudgeFor(){
   const t=dayKey();if(me.nudgeHide&&me.nudgeHide>t)return null;
   if(!me.firstUse||Math.round((new Date(t+'T00:00')-new Date(me.firstUse+'T00:00'))/864e5)<7)return null;
@@ -1087,14 +1094,14 @@ function onboarding(){
   if(k==='name')body=`<img class="logo" src="icons/icon-192.png" alt=""><h1>Welcome to Cerebral Dojo</h1><p class="sec">A few minutes a day of games, languages, reading and conversation practice, to keep your mind busy and curious.</p><p class="note">Free. No account. Your progress stays on this phone.</p>
     <div class="field"><label for="name">What should we call you?</label><span class="hint" id="nameh">Optional. Only shown to you.</span><input id="name" name="name" autocomplete="given-name" maxlength="40" value="${esc(ob.d.name)}" aria-describedby="nameh"></div>`;
   if(k==='goals')body=`<h1>Your goals</h1>${goalsField(ob.d,1)}`;
-  if(k==='lang')body=`<h1>Your language</h1>${langField(ob.d)}`;
+  if(k==='lang')body=`<h1>Your languages</h1>${langField(ob.d)}`;
   if(k==='work')body=`<h1>Your day</h1>${workField(ob.d)}`;
   if(k==='time')body=`<h1>Your daily time</h1>${timeFields(ob.d,1)}`;
   if(k==='remind')body=`<h1>A daily reminder</h1>${remindFields(ob.d)}`;
   if(k==='tour')body=`<h1>Find your way around</h1><p class="sec">Four buttons at the bottom of the screen take you anywhere in one tap.</p><ul class="tour">
     <li>${ICONS.today}<div><b>Today</b><span class="sec"><br>Your plan for today, the daily warm-up and healthy habits.</span></div></li>
     <li>${ICONS.brain}<div><b>Brain</b><span class="sec"><br>Quick games that get easier or harder to suit you, and a picture of your progress.</span></div></li>
-    <li>${ICONS.learn}<div><b>Learn</b><span class="sec"><br>Spanish and French lessons, advanced English and speaking practice.</span></div></li>
+    <li>${ICONS.learn}<div><b>Learn</b><span class="sec"><br>Language lessons, advanced English and speaking practice.</span></div></li>
     <li>${ICONS.me}<div><b>Me</b><span class="sec"><br>Your progress, settings and the install guide.</span></div></li></ul>`;
   $('#app').innerHTML=`<form class="ob${k==='time'||k==='remind'||document.documentElement.dataset.compact?' compact':''}" id="obf" data-step="${k}" novalidate><p class="stepno">Step ${n} of ${steps.length}</p>${body}
     <div class="nav"><button type="submit" class="cta">${last?'Start training':'Next'}</button>${n>1?'<button type="button" id="obback">Back</button>':''}</div>

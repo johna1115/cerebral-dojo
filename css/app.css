@@ -603,3 +603,14 @@ img,svg{max-width:100%}
 .remsteps ol{margin:.2rem 0;padding-left:1.4rem}.remsteps li{margin:.25rem 0}
 .remsteps .remtxt p{border:0;padding:0;background:none;margin:.4rem 0}
 .remsteps .remtxt{padding:.2rem .7rem .6rem}
+/* Tagalog and Korean lessons (MG-24): no font files; Hangul uses the phone's own fonts. */
+:lang(ko){font-family:"Atkinson Hyperlegible","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR","Noto Sans KR Thin","Nanum Gothic","Roboto",system-ui,sans-serif;word-break:keep-all}
+.rom,small.rom{color:var(--mute);font-weight:400;font-size:.85rem;line-height:1.25}
+.flash .rom{font-size:1.05rem}
+.tile .rm{display:block;font-size:.68em;line-height:1.1;font-weight:400}
+.tile:has(.rm){line-height:1.15;padding-top:.35rem;padding-bottom:.35rem}
+.wtab td{padding:.3rem .25rem;vertical-align:middle}
+.wtab td:nth-child(2){min-width:0;overflow-wrap:anywhere}
+:root[data-compact] .wtab td{padding:.12rem .2rem;font-size:.92rem}
+:root[data-compact] .wtab button.hear{min-height:2.4rem;padding:.2rem .5rem;font-size:.85rem}
+.wtab td:first-child{min-width:4.2rem}
