@@ -1,6 +1,6 @@
 # Cerebral Dojo
 
-Short daily training for your mind: brain games, a daily check, Spanish and French beginner lessons, advanced English and speaking practice.
+Short daily training for your mind: brain games, a daily check, Spanish, French, Tagalog and Korean beginner lessons, advanced English and speaking practice.
 
 A free, installable web app (PWA). No account, no server, no ads: progress is saved only on the device and the app works offline after the first visit.
 
