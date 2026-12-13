@@ -10,8 +10,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const APP_VERSION='0.5.1';
 /* One place for values that change at launch. */
 const CONFIG={
-  officialAddress:'',                       /* set at launch (Sprint 3), e.g. 'cerebraldojo.example' */
-  feedbackEmail:'cerebraldojo.feedback@gmail.com' /* used by the feedback prompt (MG-17, Sprint 3) */
+  officialAddress:'cerebraldojo.pages.dev',   /* the one official web address */
+  feedbackEmail:'cerebraldojo.feedback@gmail.com' /* the ONE place the feedback address lives (MG-17) */
 };
 let run=0;
 
@@ -21,7 +21,7 @@ const KEY_ME='cerebral-dojo:me',KEY_PROGRESS='cerebral-dojo:progress';
 const GOALS=[['brain','Keep my mind active','Brain games and a daily warm-up'],['lang','Learn Spanish or French','Beginner lessons, step by step'],['en','Polish my English','Advanced words, reading and clear writing'],['talk','Speak with more confidence','Small talk, telling stories and listening well']];
 const LEVEL_NAMES={A1:'Beginner',A2:'Elementary',B1:'Intermediate',B2:'Upper-intermediate'};
 const SCHEMA=1;
-const blankMe=()=>({onboarded:false,firstDone:false,installDismissed:false,lastBackup:'',firstUse:'',nudgeHide:'',
+const blankMe=()=>({onboarded:false,firstDone:false,installDismissed:false,lastBackup:'',firstUse:'',nudgeHide:'',fb:{n:0,off:false},
   profile:{name:'',goals:[],langs:[],work:'other',remind:'09:00',minutes:10},
   settings:{text:'m',theme:'auto',sound:false,buzz:false},soundHint:false,timeV:2,timeNote:false});
 const blank=()=>({xp:0,streak:0,last:'',days:{},log:[],box:{es:{},en:{},fr:{}},esLevel:'',frLevel:'',lang:'es',units:{es:0,fr:0},best:{},adj:{span:4,speed:500},habits:{},review:null,tests:{},games:{},wk:null,base:null,checks:[],part:null});
@@ -50,6 +50,7 @@ function cleanMe(m,b){
   out.timeV=2;out.timeNote=m.timeV===2?m.timeNote===true:m.onboarded===true;
   const se=m.settings&&typeof m.settings==='object'?m.settings:{};
   out.settings={text:['l','xl'].includes(se.text)?'l':'m',theme:['auto','light','dark'].includes(se.theme)?se.theme:'auto',sound:se.sound===true,buzz:se.buzz===true};
+  const f=m.fb&&typeof m.fb==='object'?m.fb:{};out.fb={n:[0,1,2].includes(f.n)?f.n:0,off:f.off===true};
   ['onboarded','firstDone','installDismissed','soundHint'].forEach(k=>out[k]=!!m[k]);
   ['lastBackup','firstUse','nudgeHide'].forEach(k=>out[k]=typeof m[k]==='string'&&DATE_RE.test(m[k])?m[k]:'');
   return out}
@@ -151,14 +152,14 @@ const secs=ms=>(Math.round(ms/100)/10).toFixed(1);
 const niceDate=k=>new Date(k+'T12:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short'});
 /* Short, modest notes on why each area is worth doing (copywriter, checked against the research wording rules). */
 const WHY={
- mind:'Games that get a little harder as you improve keep you stretching. A mix of games works a mix of skills.',
- check:'A few quick activities get your mind going. Sleep, stress and time of day change any one day, so look at the pattern, not one result.',
- es:'Learning a language uses listening, memory and quick thinking together. It is good mental exercise at any age.',
- en:'Looking for the exact word and reading closely keep your vocabulary active. Cards that come back over several days help words stick.',
- coach:'Saying your thoughts out loud, in order, is useful practice. It can make real conversations feel easier.',
- speed:'Seeing things quickly is a skill. Short, regular practice is how skills grow.',
- habits:'Moving, sleeping well, eating plenty of vegetables and seeing friends are all good for how you feel and think.'};
-const why=k=>`<details class="why"><summary>Why this helps</summary><p>${WHY[k]}</p></details>`;
+ mind:'Games that adjust to you give steady practice, and a mix of games practises a mix of skills. You can expect to get better at the games themselves. We do not promise more than that.',
+ check:'A few quick activities to get you going. Sleep, stress and time of day change any one day, so look at the pattern, not one result.',
+ es:'Learning a language uses listening, memory and quick thinking together. It is a good way to keep your mind busy, and it is fun to learn.',
+ en:'Looking for the exact word and reading closely give your vocabulary regular use. Cards that come back over several days are a well-known way to help words stick.',
+ coach:'Saying your thoughts out loud, in order, is practice for real conversations.',
+ speed:'Quick look practises how fast you notice things. Short, regular practice usually helps with the game you practise. Whether it changes daily life is less clear.',
+ habits:'Moving, sleeping well, eating plenty of vegetables and seeing friends are good for your health and how you feel. Research on healthy ageing points to these habits as much as to games.'};
+const why=k=>`<details class="why"><summary>Why this helps</summary><p>${WHY[k]} <a href="#science">About the science</a></p></details>`;
 
 /* ---------- brain games ---------- */
 const AREAS=[['speed','Speed of seeing','var(--g-speed)'],['memory','Everyday memory','var(--g-memory)'],['shortmem','Short-term memory','var(--g-memory)'],['reasoning','Reasoning','var(--g-problem)'],['spatial','Spatial thinking','var(--g-flex)'],['attention','Attention and focus','var(--g-attention)'],['wordfind','Word finding','var(--g-language)'],['maths','Mental maths','var(--g-problem)']];
@@ -346,15 +347,15 @@ const ICONS={
  me:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'};
 const MOD_ICON={mind:ICONS.brain,es:ICONS.learn,en:ICONS.learn,coach:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>'};
 const TABS=[['today','Today'],['brain','Brain'],['learn','Learn'],['me','Me']];
-const TAB_OF={today:'today',check:'brain',checkup:'brain',mind:'brain',brain:'brain',learn:'learn',es:'learn',en:'learn',coach:'learn',me:'me',settings:'me','settings-text':'me','settings-remind':'me',about:'me',install:'me',backup:'me'};
-const TITLES={today:'Today',check:'Daily warm-up',checkup:'Starting point and check-ins',mind:'Brain games',brain:'Brain games',learn:'Learn',es:'Languages',en:'Advanced English',coach:'Speaking practice',me:'Me',settings:'Settings','settings-text':'Settings','settings-remind':'Settings',about:'About',backup:'Keep my progress safe',install:'Install on your phone',welcome:'Welcome'};
+const TAB_OF={today:'today',check:'brain',checkup:'brain',mind:'brain',brain:'brain',learn:'learn',es:'learn',en:'learn',coach:'learn',me:'me',settings:'me','settings-text':'me','settings-remind':'me',about:'me',privacy:'me',science:'me',feedback:'me',install:'me',backup:'me'};
+const TITLES={today:'Today',check:'Daily warm-up',checkup:'Starting point and check-ins',mind:'Brain games',brain:'Brain games',learn:'Learn',es:'Languages',en:'Advanced English',coach:'Speaking practice',me:'Me',settings:'Settings','settings-text':'Settings','settings-remind':'Settings',about:'About',privacy:'Privacy and safety',science:'About the science',feedback:'Send feedback',backup:'Keep my progress safe',install:'Install on your phone',welcome:'Welcome'};
 function nav(tab){$('#tabs').innerHTML=TABS.map(([k,t])=>`<li><a href="#${k}"${tab===k?' aria-current="page"':''}>${ICONS[k]}<span>${t}</span></a></li>`).join('')}
 function route(){run++;wkRun=false;quietNow=false;$('#toast').classList.remove('show');setIngame(false);$('#app').classList.remove('acting');if(booted&&isPlaying())endPlay();const v=(location.hash||'#today').slice(1);
   if(!me.onboarded&&v!=='install'){document.body.classList.add('no-tabs');onboarding();return}
   document.body.classList.remove('no-tabs');
   const tab=TAB_OF[v]||'today';nav(tab);
   if(v==='mind'||v==='brain')modView('mind');else if(MODS[v])modView(v);else if(v==='check')checkView();else if(v==='checkup')checkupView();
-  else if(v==='learn')learnView();else if(v==='me')meView();else if(v==='settings'||v==='settings-text'||v==='settings-remind')settingsView(v);else if(v==='about')aboutView();else if(v==='backup')backupView();else if(v==='install')installView();else home();
+  else if(v==='learn')learnView();else if(v==='me')meView();else if(v==='settings'||v==='settings-text'||v==='settings-remind')settingsView(v);else if(v==='about')aboutView();else if(v==='privacy')privacyView();else if(v==='science')scienceView();else if(v==='feedback')feedbackView();else if(v==='backup')backupView();else if(v==='install')installView();else home();
   document.title=(TITLES[v]||'Today')+' · Cerebral Dojo';
   window.scrollTo(0,0);focusHeading()}
 function focusHeading(){if(!booted)return;const h=$('#app h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
@@ -402,13 +403,14 @@ function home(){
   <p class="sub">What to do now: start with the first card.</p>
   ${me.timeNote?`<div class="banner" id="timenote" role="status"><p><b>Your daily time is now ${normMinutes(P().minutes)} minutes: ${wkCount()} games a day.</b> Change it on <a href="#me">Me</a>.</p><div class="acts"><button id="timeok">OK</button></div></div>`:''}
   ${main}
+  ${fbDue()?`<div class="banner" id="fbp" style="margin-top:1rem"><h2>How is it going?</h2><p>Three quick questions help us.</p><div class="acts"><a class="btn cta" href="#feedback" id="fbgo">Give feedback</a><button id="fbnot">Not now</button><button id="fboff">Don’t ask again</button></div></div>`:''}
   ${(ck==='base'||ck==='month'||pc)&&me.firstDone?`<p class="linkrow"><a href="#checkup">${startLabel()}</a></p>`:''}
   ${needBackup()?`<p class="linkrow"><a href="#backup">Back up your progress</a> <span class="note">${me.lastBackup?daysAgo(me.lastBackup)+' since your last backup':'No backup yet'}</span></p>`:''}
   ${small.length?`<div class="plan" style="margin-top:.8rem">${small.map(row).join('')}</div>`:''}
   <details class="fold" id="more"><summary>More: week plan, habits and reminders</summary>
   <p class="note">${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})} · ${nDone} of ${total} done today. Your daily time is ${normMinutes(P().minutes)} minutes. <a href="#me">Change it on Me</a>.</p>
   ${later.length||doneItems.length?`<div class="plan">${[...later,...doneItems].map(row).join('')}</div>`:''}
-  ${(()=>{const n=nudgeFor();return n?`<div class="banner" id="nudge" style="margin-top:1rem"><h2>This week, try something new: ${esc(n.it[0])}</h2><p>${esc(n.it[1])} Learning new things keeps your mind adapting at any age.</p><div class="acts"><a class="btn cta" href="${n.it[2]}">Try it</a><button id="nudgex">Not now</button></div></div>`:''})()}
+  ${(()=>{const n=nudgeFor();return n?`<div class="banner" id="nudge" style="margin-top:1rem"><h2>This week, try something new: ${esc(n.it[0])}</h2><p>${esc(n.it[1])} Trying something new is a good way to keep your mind busy.</p><div class="acts"><a class="btn cta" href="${n.it[2]}">Try it</a><button id="nudgex">Not now</button></div></div>`:''})()}
   ${showInstall?`<div class="banner" id="instb" style="margin-top:1rem"><h2>Put Cerebral Dojo on your home screen</h2><p>Open it with one tap, like any app. On iPhones it also helps keep your progress safe. About 30 seconds.</p><div class="acts"><a class="btn cta" href="#install">Show me how</a><button id="instx">Not now</button></div></div>`:''}
   <section class="stage"><div class="hd"><h2>This week’s plan</h2><span class="note">${st.review?'Made '+esc(st.review.at):'Not made yet'}</span></div>
    ${st.review?`<p id="rvS"></p><div class="tip"><b>This week:</b> <span id="rvF"></span></div><p class="note" id="rvH"></p>`:'<p>After a few sessions, tap below for a weekly plan. It looks at what you’ve practised and gives every area a turn.</p>'}
@@ -425,6 +427,7 @@ function home(){
   const rc=$('#rsc');if(rc){rc.onclick=()=>{if(r.checkup)location.hash='#checkup';else if(r.check)location.hash='#check';else if(r.wk&&wkResumable(r)){wkAuto=r.id;goAct('mind','workout','list')}else goAct('mind',r.id,'list')};$('#rsf').onclick=()=>{try{localStorage.removeItem(RESUME_KEY)}catch(e){}home()}}
   const tk=$('#timeok');if(tk)tk.onclick=()=>{me.timeNote=false;saveMe();$('#timenote').remove();focusHeading()};
   const nx=$('#nudgex');if(nx)nx.onclick=()=>{const d=new Date();d.setDate(d.getDate()+7);me.nudgeHide=d.toLocaleDateString('en-CA');saveMe();$('#nudge').remove()};
+  {const fb=fbDue();const a=$('#fbgo'),b=$('#fbnot'),c=$('#fboff');if(a)a.onclick=()=>{me.fb.n=fb;saveMe()};if(b)b.onclick=()=>{me.fb.n=fb;saveMe();$('#fbp').remove();focusHeading()};if(c)c.onclick=()=>{me.fb.off=true;me.fb.n=fb;saveMe();$('#fbp').remove();focusHeading()}}
   const ix=$('#instx');if(ix)ix.onclick=()=>{me.installDismissed=true;saveMe();$('#instb').remove()};
   $('#app').querySelectorAll('.hab').forEach(b=>b.onclick=()=>{const h=st.habits[d]=st.habits[d]||[],k=b.dataset.h;const i=h.indexOf(k);i<0?h.push(k):h.splice(i,1);
     const ds=Object.keys(st.habits).sort();if(ds.length>60)delete st.habits[ds[0]];save();
@@ -835,7 +838,7 @@ function meView(){
   const nm=P().name.trim(),sessions=st.log.filter(l=>l.act!=='workout').length,checks=Object.keys(st.tests).length,se=me.settings;
   $('#app').innerHTML=`<h1>${nm?esc(nm):'Me'}</h1><p class="sub">Your skills profile, settings and backup.</p>
   <p class="sumline"><b>${streakNow()}</b> ${streakNow()===1?'day':'days'} in a row · <b>${sessions}</b> ${sessions===1?'activity':'activities'} · <b>${checks}</b> ${checks===1?'warm-up':'warm-ups'}</p>
-  <ul class="biglist"><li><a class="biglink" href="#settings-text">Text size</a></li><li><a class="biglink" href="#settings">Name and appearance</a></li><li><a class="biglink" href="#backup">Keep my progress safe</a></li><li><a class="biglink" href="#settings-remind">Reminders and goals</a></li><li><a class="biglink" href="#about">About Cerebral Dojo</a></li></ul>
+  <ul class="biglist"><li><a class="biglink" href="#settings-text">Text size</a></li><li><a class="biglink" href="#settings">Name and appearance</a></li><li><a class="biglink" href="#backup">Keep my progress safe</a></li><li><a class="biglink" href="#settings-remind">Reminders and goals</a></li><li><a class="biglink" href="#privacy">Privacy and safety</a></li><li><a class="biglink" href="#science">About the science</a></li><li><a class="biglink" href="#feedback">Send feedback</a></li><li><a class="biglink" href="#about">About Cerebral Dojo</a></li></ul>
   <section><h2>Game sounds and buzz</h2><p class="note" style="margin:.2rem 0 .4rem">Both are off until you switch them on. They only add to the mark and words, never replace them. You can also mute with the speaker button on any game screen.</p>
    <div class="setrow">${choice('checkbox','sound','1','Soft game sounds',se.sound)}</div>
    <div class="setrow">${canBuzz()?choice('checkbox','buzz','1','Buzz on answers (Android phones only)',se.buzz):`<label class="choice"><input type="checkbox" name="buzz" disabled><span>Buzz on answers (Android phones only)<small>Not available on this phone</small></span></label>`}</div></section>
@@ -852,8 +855,84 @@ function syncWorkout(){const w=st.wk;if(w&&w.d===dayKey()&&!w.done.length&&w.ids
 function aboutView(){
   $('#app').innerHTML=`<a class="crumb" href="#me">‹ Me</a><h1>About Cerebral Dojo</h1><p class="sub">Short daily training for your mind. Free, no ads, works offline.</p>
   <p>Cerebral Dojo has no account and no server. Everything stays on this phone, and only you can see it.</p>
-  <p>The games and check-ins are for practice and for following your own progress over time. They are not a medical test and not medical advice. If you are ever worried about your memory, talk to your doctor.</p>
+  <p>The games and check-ins are for practice and for following your own progress over time. They are not a medical test and not medical advice, and no doctor or medical expert has reviewed the app. If you are ever worried about your memory, talk to your doctor.</p>
+  <ul class="list"><li><a href="#privacy">Privacy and safety</a></li><li><a href="#science">About the science</a></li><li><a href="#feedback">Send feedback</a></li></ul>
   <p class="note">Version ${APP_VERSION}.</p>`}
+
+/* ---------- Privacy and safety (MG-15) ---------- */
+function privacyView(){
+  const addr=CONFIG.officialAddress,on=location.host===addr;
+  $('#app').innerHTML=`<a class="crumb" href="#me">‹ Me</a><h1>Privacy and safety</h1><p class="sub">In plain words.</p>
+  <section class="safe" aria-labelledby="pv1"><h2 id="pv1">Your information</h2><ul>
+   <li><b>It stays on this phone.</b> Your scores, name and settings are saved in this browser, on this device only.</li>
+   <li><b>No account.</b> No sign-up and no password.</li>
+   <li><b>No server.</b> We have nowhere to keep your information, so we never see it.</li>
+   <li><b>No tracking.</b> No ads and no counting of what you do.</li></ul></section>
+  <section class="safe" aria-labelledby="pv2" style="margin-top:1rem"><h2 id="pv2">How the app is kept safe</h2><ul>
+   <li><b>Secure link.</b> ${location.protocol==='https:'?'The address starts with <b>https://</b>, so the page can’t be changed on its way to you.':'The official address starts with <b>https://</b>, so the page can’t be changed on its way to you. This copy is not using it.'}</li>
+   <li><b>A safe box.</b> The app runs inside your browser’s safe box. It can’t reach your other apps or files.</li>
+   <li><b>No phone permissions.</b> It never asks to use your contacts, photos, messages, location, microphone or camera.</li>
+   <li><b>Only the owner can update it.</b> New versions come only from the official address. You choose when to update.</li>
+   <li><b>A backup you control.</b> You can save a backup file yourself, and no one else gets it. <a href="#backup">Keep my progress safe</a></li></ul></section>
+  <section aria-labelledby="pv3" style="margin-top:1rem"><h2 id="pv3">Check you have the real one</h2>
+   <p>The official address is <span class="addr">${esc(addr)}</span>.</p>
+   <p>${on?'✓ You are on it now.':'This page is on a different address. If someone sent you here, check with them before you use or install it.'}</p></section>
+  <section aria-labelledby="pv4"><h2 id="pv4">Good to know</h2>
+   <p>If you lose your phone or clear your browser data, your progress goes too, unless you made a backup. Anyone who can open your phone can open the app.</p>
+   <p>If you send us feedback, it goes through your own email app, and only when you press send there.</p></section>
+  <ul class="list"><li><a href="#science">About the science</a></li><li><a href="#feedback">Send feedback</a></li></ul>`}
+
+/* ---------- About the science (MG-21) ---------- */
+const SRC={
+ active:['ACTIVE trial, 10-year results (Rebok and others, 2014)','https://pmc.ncbi.nlm.nih.gov/articles/PMC4055506'],
+ simons:['Do “brain-training” programs work? (Simons and others, 2016)','https://www.psychologicalscience.org/publications/brain-training.html'],
+ lampit:['Computer training in healthy older adults (Lampit and others, 2014)','https://pmc.ncbi.nlm.nih.gov/articles/PMC4236015'],
+ uttal:['Training spatial skills (Uttal and others, 2013)','https://pubmed.ncbi.nlm.nih.gov/22663761/'],
+ lancet:['Lancet Commission on dementia, 2024 (news release)','https://www.eurekalert.org/news-releases/1052982']};
+const SCIENCE=[
+ ['speed','Quick look is practice at noticing things fast. In a large trial of older adults, speed practice improved speed tasks, and that was still true 10 years later. That is about the trained tasks, so we do not claim it changes daily life.',['active','lampit']],
+ ['memory','Shopping List is practice at remembering everyday things. A review found small memory gains soon after computer training. In the large ACTIVE trial, the memory training gains had faded by 10 years. So play it for practice, not as a promise.',['lampit','active']],
+ ['shortmem','Snap Match and Tile Recall practise holding a few things in mind for a moment. A review found small gains on working memory tests, but no firm proof that this kind of training works on its own. You do get better at the games you practise.',['lampit','simons']],
+ ['reasoning','What Comes Next is practice at spotting patterns and working out the next step. In the ACTIVE trial, reasoning practice improved reasoning tasks, and that lasted 10 years. It is about those tasks, not a promise for daily life.',['active']],
+ ['spatial','Turn Around practises picturing shapes from another side. Studies on spatial training found people improved on spatial tasks, including ones they had not practised. They do not show a change in daily life.',['uttal']],
+ ['attention','Odd One Out and Rule Flip practise staying focused and switching rules. The evidence is mixed: one review found no clear effect on attention, though people do improve at the practised games.',['lampit','simons']],
+ ['wordfind','Word Match, Word Finding and Word Trail practise finding the right word. We did not find strong research on word games like these. We claim only that they are practice, and fun.',['simons']],
+ ['maths','Quick Sums practises working out sums in your head. We did not find strong research on this either. People get better at what they practise, and that is all we claim.',['simons']]];
+const srcLinks=ks=>ks.map(k=>`<a href="${SRC[k][1]}" target="_blank" rel="noopener noreferrer">${esc(SRC[k][0])}</a>`).join('; ');
+function scienceView(){
+  $('#app').innerHTML=`<a class="crumb" href="#me">‹ Me</a><h1>About the science</h1><p class="sub">What we know, and what we do not.</p>
+  <section class="safe" aria-labelledby="sc1"><h2 id="sc1">What brain games can and cannot do</h2><ul>
+   <li>Practice usually makes you better at the game you practise. Whether it helps daily life is less clear.</li>
+   <li>We do not claim that the app prevents, delays or cures any illness, including dementia.</li>
+   <li>There is no “brain age” here. We compare you only with your own starting point.</li>
+   <li>Results change from day to day with sleep, mood and health.</li>
+   <li>This is not a medical test. If you are worried about your memory, talk to your doctor.</li>
+   <li><b>No doctor or medical expert has reviewed this app.</b> The notes below come from published research that we read, and we may have got something wrong.</li></ul></section>
+  <section aria-labelledby="sc2"><h2 id="sc2">Habits that matter</h2><p>A big 2024 review of dementia risk lists 14 things that can be changed, such as hearing, vision, cholesterol, being active and seeing people. Brain games are not on that list. Please talk to your doctor about your health checks.</p><p class="note">${srcLinks(['lancet'])}</p></section>
+  <section aria-labelledby="sc3"><h2 id="sc3">The 8 skills</h2>
+  ${SCIENCE.map(([k,t,src])=>`<div style="border-top:1px solid var(--line);padding:.5rem 0"><h3 style="margin:.2rem 0">${esc(AREAN[k])}</h3><p style="margin:.2rem 0">${esc(t)}</p><p class="note" style="margin:.2rem 0">Sources: ${srcLinks(src)}</p></div>`).join('')}</section>
+  <p class="note">The source links open in your browser and need an internet connection.</p>`}
+
+/* ---------- Beta feedback (MG-17) ---------- */
+const FB_QS=[['What did you enjoy?','enjoy'],['What was hard?','hard'],['What is one thing you would change?','change']];
+function fbDue(){
+  if(!me.onboarded||!me.firstDone||!me.firstUse||me.fb.off||isPlaying())return 0;
+  const days=Math.round((new Date(dayKey()+'T00:00')-new Date(me.firstUse+'T00:00'))/864e5);
+  const played=Object.keys(st.days).filter(k=>Object.values(st.days[k]).some(n=>n>0)).length;
+  const due=played>=5&&days>=21?2:played>=5&&days>=7?1:0;
+  return due>me.fb.n?due:0}
+function feedbackMailto(vals){
+  const body=FB_QS.map((q,i)=>q[0]+'\r\n'+(vals[i]||'').slice(0,600)).join('\r\n\r\n')+'\r\n\r\nApp version: '+APP_VERSION+'\r\n(Please do not add personal details.)';
+  return'mailto:'+CONFIG.feedbackEmail+'?subject='+encodeURIComponent('Cerebral Dojo feedback (version '+APP_VERSION+')')+'&body='+encodeURIComponent(body)}
+function feedbackView(){
+  $('#app').innerHTML=`<a class="crumb" href="#me">‹ Me</a><h1>Send feedback</h1><p class="sub">Three quick questions. All optional.</p>
+  <form id="fbf" novalidate>${FB_QS.map(([q,id])=>`<div class="field"><label for="fb-${id}">${q}</label><textarea id="fb-${id}" maxlength="600" rows="2" style="min-height:4rem"></textarea></div>`).join('')}</form>
+  <div class="acts"><a class="btn cta" id="fbsend" href="${feedbackMailto([])}">Open my email app</a></div>
+  <p class="note">This opens a ready-made email in your own email app. Nothing is sent until you press send there. We only add the app version. Please do not write personal details. If nothing opens, write to <span class="addr">${esc(CONFIG.feedbackEmail)}</span>.</p>`;
+  const f=$('#fbf'),a=$('#fbsend');
+  const vals=()=>FB_QS.map(q=>$('#fb-'+q[1]).value);
+  f.addEventListener('input',()=>{a.href=feedbackMailto(vals())});
+  a.addEventListener('click',()=>{a.href=feedbackMailto(vals());const d=fbDue();if(d){me.fb.n=d;saveMe()}})}
 
 /* ---------- forms shared by setup and settings ---------- */
 const choice=(type,name,val,label,checked,hint)=>`<label class="choice"><input type="${type}" name="${name}" value="${val}"${checked?' checked':''}><span>${label}${hint?`<small>${hint}</small>`:''}</span></label>`;
