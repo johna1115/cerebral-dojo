@@ -589,3 +589,17 @@ img,svg{max-width:100%}
 :root[data-compact] .back.crumb{min-height:2rem}
 :root[data-compact] #cv>.stage>h2:first-child,:root[data-compact] #cv>.stage>.note{display:none}
 :root[data-compact] #cv>.stage{padding:.6rem .8rem}
+
+/* Weekly habit card (MG-30) and reminder steps (MG-16) */
+.habcard{background:var(--bg);border:2px solid var(--edge);border-radius:.8rem;padding:.2rem .9rem .8rem;margin-top:1.2rem}
+.habcard h2{margin-top:.6rem}
+.habdays{list-style:none;display:grid;grid-template-columns:repeat(7,1fr);gap:.25rem;margin:.4rem 0;padding:0}
+.habdays li{display:flex;flex-direction:column;align-items:center;border:2px solid var(--edge);border-radius:.5rem;padding:.2rem 0;font-size:.85rem}
+.habdays li.on{border-style:solid;background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.habdays li:not(.on){border-style:dashed}
+.habdays b{font-size:1.1rem}
+.remsteps .remtxt{padding:.2rem .9rem .6rem;border-left:4px solid var(--accent);background:var(--panel);border-radius:0 .6rem .6rem 0;margin-top:.3rem}
+.remsteps h3{font-size:1rem;margin:.7rem 0 .2rem}
+.remsteps ol{margin:.2rem 0;padding-left:1.4rem}.remsteps li{margin:.25rem 0}
+.remsteps .remtxt p{border:0;padding:0;background:none;margin:.4rem 0}
+.remsteps .remtxt{padding:.2rem .7rem .6rem}

@@ -22,7 +22,7 @@ const GOALS=[['brain','Keep my mind active','Brain games and a daily warm-up'],[
 const LEVEL_NAMES={A1:'Beginner',A2:'Elementary',B1:'Intermediate',B2:'Upper-intermediate'};
 const SCHEMA=1;
 const blankMe=()=>({onboarded:false,firstDone:false,installDismissed:false,lastBackup:'',firstUse:'',nudgeHide:'',fb:{n:0,off:false},
-  profile:{name:'',goals:[],langs:[],work:'other',remind:'09:00',minutes:10},
+  profile:{name:'',goals:[],langs:[],work:'other',remind:'09:00',remindAt:'',minutes:10},
   settings:{text:'m',theme:'auto',sound:false,buzz:false},soundHint:false,timeV:2,timeNote:false});
 const blank=()=>({xp:0,streak:0,last:'',days:{},log:[],box:{es:{},en:{},fr:{}},esLevel:'',frLevel:'',lang:'es',units:{es:0,fr:0},best:{},adj:{span:4,speed:500},habits:{},review:null,tests:{},games:{},wk:null,base:null,checks:[],part:null});
 function load(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
@@ -45,7 +45,8 @@ function cleanMe(m,b){
     goals:Array.isArray(p.goals)?p.goals.filter(x=>ids.includes(x)):bp.goals,
     langs:Array.isArray(p.langs)?p.langs.filter(x=>x==='es'||x==='fr'):bp.langs,
     work:WORK_TYPES.some(w=>w[0]===p.work)?p.work:bp.work,
-    remind:/^\d{2}:\d{2}$/.test(p.remind)?p.remind:bp.remind,
+    remind:/^([01]\d|2[0-3]):[0-5]\d$/.test(p.remind)?p.remind:bp.remind,
+    remindAt:typeof p.remindAt==='string'&&DATE_RE.test(p.remindAt)?p.remindAt:'',
     minutes:m.timeV===2?normMinutes(p.minutes):legacyMinutes(p.minutes)};
   out.timeV=2;out.timeNote=m.timeV===2?m.timeNote===true:m.onboarded===true;
   const se=m.settings&&typeof m.settings==='object'?m.settings:{};
@@ -158,7 +159,7 @@ const WHY={
  en:'Looking for the exact word and reading closely give your vocabulary regular use. Cards that come back over several days are a well-known way to help words stick.',
  coach:'Saying your thoughts out loud, in order, is practice for real conversations.',
  speed:'Quick look practises how fast you notice things. Short, regular practice usually helps with the game you practise. Whether it changes daily life is less clear.',
- habits:'Moving, sleeping well, eating plenty of vegetables and seeing friends are good for your health and how you feel. Research on healthy ageing points to these habits as much as to games.'};
+ habits:'Research links regular movement, meals rich in vegetables, beans, fish and nuts, good sleep and time with other people with better thinking in later life. These are everyday habits, not a treatment or a promise. This is general information, not medical advice. Ask your doctor about your own health.'};
 const why=k=>`<details class="why"><summary>Why this helps</summary><p>${WHY[k]} <a href="#science">About the science</a></p></details>`;
 
 /* ---------- brain games ---------- */
@@ -369,11 +370,19 @@ function suggest(m){
   if(m==='es'){const lg=st.lang;if(!st.units[lg]&&!st.best.phrases){const didWords=st.log.some(l=>l.act==='words');return MODS.es.acts.find(x=>x.id===(didWords?'phrases':'words'))}}
   const a=MODS[m].acts.filter(shown);const n=Math.floor(Date.now()/864e5);return a[n%a.length]}
 function weekCount(k){let n=0;for(let i=0;i<7;i++){const h=st.habits[dayKey(i)];if(h&&h.includes(k))n++}return n}
+/* Weekly habit summary: for each of the last 7 days, how many of the habits were ticked. Text only, so it does not rely on colour. */
+const HABIDS=()=>HAB.map(h=>h[0]);
+function habWeek(){
+  const ids=HABIDS(),days=Array.from({length:7},(_,k)=>{const dk=dayKey(6-k);return{dk,n:((st.habits[dk]||[]).filter(x=>ids.includes(x))).length}});
+  const act=days.filter(x=>x.n).length;
+  return`<p id="habsum"><b>${act} of 7 days</b> with at least one habit ticked.</p><ul class="habdays">${days.map(x=>{const wd=new Date(x.dk+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'});return`<li class="${x.n?'on':''}"><span>${esc(wd)}</span><b>${x.n}</b><span class="sr"> of ${ids.length} habits on ${esc(wd)}</span></li>`}).join('')}</ul>`}
+const fmtTime=t=>{const [h,m]=String(t||'09:00').split(':').map(Number);return new Date(2000,0,1,h||0,m||0).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
+const remindLine=()=>{const p=P();return`<p class="note" id="remindln">Daily reminder time: <b>${esc(fmtTime(p.remind))}</b>. ${p.remindAt?'You added it to your phone on '+niceDate(p.remindAt)+'.':'Your phone sends it once you add it.'} <a href="#settings-remind">${p.remindAt?'Change time or see the steps':'Add a phone reminder'}</a></p>`};
 function ruleReview(){
   const desks=myDesks(),w=st.log.filter(l=>l.d>=dayKey(6)),cnt=Object.fromEntries(desks.map(m=>[m,w.filter(l=>l.mod===m).length]));
   const low=desks.slice().sort((a,b)=>cnt[a]-cnt[b])[0];
   const plan={};WD.forEach((d,k)=>{plan[d]=desks.map(m=>{const a=MODS[m].acts.filter(shown);return(m==='mind'&&k%2?a[0]:a[(k+desks.indexOf(m))%a.length]).id})});
-  return{summary:`${w.length} session${w.length===1?'':'s'} in the last 7 days. ${m2n(low)} had the least practice, so it comes first more often this week. A little of everything is the aim.`,focus:'A short session each day, a bit of every area, and Quick look every other day.',plan,habits:`Brisk activity ${weekCount('aer')} of 4 days and strength ${weekCount('str')} of 2 this week.`,at:dayKey(),auto:true}}
+  return{summary:`${w.length} session${w.length===1?'':'s'} in the last 7 days. ${m2n(low)} had the least practice, so it comes first more often this week. A little of everything is the aim.`,focus:'A short session each day, a bit of every area, and Quick look every other day.',plan,habits:`Moved for 10 minutes or more on ${weekCount('aer')} of 7 days this week.`,at:dayKey(),auto:true}}
 const m2n=m=>m==='es'?esTitle():MODS[m].n;
 /* A starting point or check-in that was stopped part-way keeps its finished sections (st.part). */
 function partCount(){const p=st.part;if(!p||dayDiff(p.d,dayKey())>7)return 0;const k=checkupState().kind;if(k==='wait'||p.kind!==k)return 0;return Object.keys(p.skills).length}
@@ -415,9 +424,11 @@ function home(){
   <section class="stage"><div class="hd"><h2>This week’s plan</h2><span class="note">${st.review?'Made '+esc(st.review.at):'Not made yet'}</span></div>
    ${st.review?`<p id="rvS"></p><div class="tip"><b>This week:</b> <span id="rvF"></span></div><p class="note" id="rvH"></p>`:'<p>After a few sessions, tap below for a weekly plan. It looks at what you’ve practised and gives every area a turn.</p>'}
    <div class="acts"><button class="cta" id="rvB">${st.review?'Update my plan':'Make my plan'}</button></div></section>
-  <h2 style="margin-top:1.4rem">Healthy habits: tick what you did today</h2>${why('habits')}
-   <div class="opts">${HAB.map(h=>{const on=(st.habits[d]||[]).includes(h[0]);return`<button class="hab" data-h="${h[0]}" aria-pressed="${on}">${h[1]}<br><span class="note">${weekCount(h[0])} of ${h[2]} this week</span></button>`}).join('')}</div>
-   <p class="note">A good week: brisk activity on 4 days and strength exercises twice. It also helps to keep hearing, eyesight, blood pressure and cholesterol checks up to date with your doctor.</p>
+  ${remindLine()}
+  <section class="habcard" id="habcard" aria-labelledby="habh"><h2 id="habh">Weekly habit card</h2><p class="note" style="margin:.1rem 0 .3rem">Tick what you did today. Last 7 days, ending today.</p>${why('habits')}
+   <div class="opts">${HAB.map(h=>{const on=(st.habits[d]||[]).includes(h[0]);return`<button class="hab" data-h="${h[0]}" aria-pressed="${on}">${h[1]}<br><span class="note">${weekCount(h[0])} of 7 days</span></button>`}).join('')}</div>
+   <div id="habwk">${habWeek()}</div>
+   <p class="note">Optional: hearing, eyesight and blood pressure checks are worth keeping up to date. If it has been a while, you could book them with your doctor, optician or pharmacy.</p></section>
   <section><div class="hd"><h2>Last four weeks</h2><span class="note">Days in a row: ${streakNow()}</span></div>
    <div class="heat" role="img" aria-label="Active on ${active.filter(Boolean).length} of the last 28 days">${active.map((n,k)=>`<i class="${n?'on':''}" title="${dayKey(27-k)}: ${n}"></i>`).join('')}</div></section></details>`;
   $('#app').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const[m,id]=b.dataset.go.split('|');goAct(m,id,'today')});
@@ -431,7 +442,7 @@ function home(){
   const ix=$('#instx');if(ix)ix.onclick=()=>{me.installDismissed=true;saveMe();$('#instb').remove()};
   $('#app').querySelectorAll('.hab').forEach(b=>b.onclick=()=>{const h=st.habits[d]=st.habits[d]||[],k=b.dataset.h;const i=h.indexOf(k);i<0?h.push(k):h.splice(i,1);
     const ds=Object.keys(st.habits).sort();if(ds.length>60)delete st.habits[ds[0]];save();
-    b.setAttribute('aria-pressed',String(i<0));b.querySelector('.note').textContent=weekCount(k)+' of '+HAB.find(x=>x[0]===k)[2]+' this week'});
+    b.setAttribute('aria-pressed',String(i<0));b.querySelector('.note').textContent=weekCount(k)+' of 7 days';$('#habwk').innerHTML=habWeek()});
 }
 const LEGACY={span:'Digit span',stroop:'Colour clash',seq:'Number patterns',switch:'Rule switch'};
 function actName(m,id){if(id==='check')return'Daily warm-up';if(LEGACY[id])return LEGACY[id];const a=MODS[m]&&MODS[m].acts.find(x=>x.id===id);return a?a.t:id}
@@ -842,11 +853,15 @@ function meView(){
   <section><h2>Game sounds and buzz</h2><p class="note" style="margin:.2rem 0 .4rem">Both are off until you switch them on. They only add to the mark and words, never replace them. You can also mute with the speaker button on any game screen.</p>
    <div class="setrow">${choice('checkbox','sound','1','Soft game sounds',se.sound)}</div>
    <div class="setrow">${canBuzz()?choice('checkbox','buzz','1','Buzz on answers (Android phones only)',se.buzz):`<label class="choice"><input type="checkbox" name="buzz" disabled><span>Buzz on answers (Android phones only)<small>Not available on this phone</small></span></label>`}</div></section>
+  <section id="myremind"><h2>Daily reminder</h2><form id="remf" novalidate>${remindFields(P())}</form></section>
   <section id="dtime"><h2>Daily time</h2><fieldset><legend class="sr">Daily time</legend>${timeChoices(P())}</fieldset><p class="note" id="dtn" role="status">${dtNow()}</p></section>
   ${skillsProfile()}
   <ul class="list" style="margin-top:1.5rem"><li><a href="#install">${isStandalone()?'Installed on this phone ✓':'Install on your phone'}</a></li><li><a href="#check">Daily warm-up</a></li></ul>
   <section><h2>Your progress stays on this phone</h2><p>Cerebral Dojo has no account and no server. Your scores are kept in this browser on this device only. Nobody else can see them, including us.</p><p class="note">${me.lastBackup?'Last backup: '+daysAgo(me.lastBackup):'You have not made a backup yet.'}</p></section>
   <section><h2>Recent</h2>${st.log.length?`<ul class="log">${st.log.slice(0,8).map(l=>`<li><span>${esc(actName(l.mod,l.act))}</span><span>${l.score==null||l.act==='check'?'':esc(l.score)}</span><span>${niceDate(l.d)}</span></li>`).join('')}</ul>`:'<p class="note">Nothing yet. Start any activity and your progress saves by itself.</p>'}</section>`;
+  const rf=$('#remf');rf.onsubmit=e=>e.preventDefault();
+  rf.addEventListener('change',()=>{readForm(rf,P());saveMe();$('#remindst').textContent=remindState(P());refreshSteps(rf,P());toast('Saved')});
+  rf.querySelector('.ics').onclick=()=>{readForm(rf,P());downloadIcs(P());saveMe();$('#remindst').textContent=remindState(P())};
   $('#app').querySelectorAll('input[name=minutes]').forEach(i=>i.onchange=()=>{if(!i.checked)return;P().minutes=normMinutes(i.value);saveMe();const r=syncWorkout();$('#dtn').textContent=dtNow(r);toast('Saved')});
   $('#app').querySelectorAll('input[name=sound],input[name=buzz]').forEach(i=>i.onchange=()=>{me.settings[i.name]=i.checked;saveMe();toast(i.checked?'On':'Off');if(i.name==='sound'&&i.checked)SFX.test();if(i.name==='buzz'&&i.checked)buzz()})}
 /* Changing the daily time: if no game of today's workout has been played yet, rebuild it at the new length; otherwise leave it until tomorrow. */
@@ -944,14 +959,23 @@ const TIMES=[[5,'5 minutes','2 games'],[10,'10 minutes','4 games'],[20,'20 minut
 const timeChoices=(p,ob)=>TIMES.map(([k,t,h])=>ob?`<label class="choice tight"><input type="radio" name="minutes" value="${k}"${normMinutes(p.minutes)===k?' checked':''}><span>${t} <span class="hintin">· ${h}</span></span></label>`:choice('radio','minutes',k,t,normMinutes(p.minutes)===k,h)).join('');
 function timeFields(p,ob){return`<fieldset><legend${ob?' class="sr"':''}>About how long each day?</legend>${ob?'':'<p class="note" style="margin-top:0">This sets how many brain games are in your daily workout.</p>'}${timeChoices(p,ob)}</fieldset>
   ${ob?'':`<p class="note" id="dtn" role="status">${dtNow()}</p>`}`}
-function remindFields(p){return`<div class="field"><label for="remind">Daily reminder time</label><span class="hint" id="remindh">Your calendar sends the reminder. The app can’t.</span><input type="time" id="remind" name="remind" value="${esc(p.remind)}" aria-describedby="remindh"></div>
-  <div class="acts"><button type="button" class="ics">Add to my calendar</button></div>`}
+const remindState=p=>'Reminder time: '+fmtTime(p.remind)+'. '+(p.remindAt?'Calendar file saved on '+niceDate(p.remindAt)+'. Open it to finish adding it.':'Not on your phone yet. Use the steps below.');
+function remindSteps(p){const t=esc(fmtTime(p.remind));return`<details class="why remsteps"><summary>Add it to my phone: step by step</summary><div class="remtxt">
+  <p><b>Quickest:</b> tap Add to my calendar, open the file your phone saves, then tap Add or Add All. Your calendar then repeats it every day.</p>
+  <h3>iPhone alarm</h3><ol><li>Open the Clock app and tap Alarm.</li><li>Tap the plus (+) at the top.</li><li>Set the time to ${t}.</li><li>Tap Label and type Cerebral Dojo. Tap Repeat and choose every day.</li><li>Tap Save.</li></ol>
+  <h3>iPhone Reminders</h3><ol><li>Open Reminders and tap New Reminder.</li><li>Type Cerebral Dojo training, then tap the small (i).</li><li>Switch on Date and Time, and set ${t}.</li><li>Tap Repeat and choose Daily.</li></ol>
+  <h3>Android alarm</h3><ol><li>Open the Clock app and tap Alarm.</li><li>Tap the plus (+) or Add alarm.</li><li>Set the time to ${t}.</li><li>Choose every day, add the label Cerebral Dojo, then tap Save.</li></ol>
+  <p class="note">The app never sends notifications or asks for any permission. Your phone does the reminding.</p></div></details>`}
+function refreshSteps(root,p){const d=root.querySelector('details.remsteps');if(d){const o=d.open;d.outerHTML=remindSteps(p);root.querySelector('details.remsteps').open=o}}
+function remindFields(p){return`<div class="field"><label for="remind">Daily reminder time</label><span class="hint" id="remindh">Your phone sends the reminder. The app can’t.</span><input type="time" id="remind" name="remind" value="${esc(p.remind)}" aria-describedby="remindh"></div>
+  <p class="note" id="remindst" role="status">${esc(remindState(p))}</p>
+  <div class="acts"><button type="button" class="ics">Add to my calendar</button></div>${remindSteps(p)}`}
 function readForm(f,p){const fd=new FormData(f);
   if(f.querySelector('[name=goals]')){p.goals=fd.getAll('goals');if(!p.goals.includes('brain'))p.goals.unshift('brain')}
   if(f.querySelector('[name=langs]')){const v=fd.get('langs');p.langs=v==='both'?['es','fr']:v==='none'||!v?[]:[v]}
   if(f.querySelector('[name=work]'))p.work=fd.get('work')||'other';
   if(f.querySelector('[name=minutes]'))p.minutes=normMinutes(fd.get('minutes'));
-  if(f.querySelector('[name=remind]'))p.remind=fd.get('remind')||'09:00';
+  if(f.querySelector('[name=remind]')){const r=fd.get('remind');const nr=/^([01]\d|2[0-3]):[0-5]\d$/.test(r)?r:(p.remind||'09:00');if(nr!==p.remind)p.remindAt='';p.remind=nr}
   if(f.querySelector('[name=name]'))p.name=(fd.get('name')||'').trim().slice(0,40)}
 
 /* Daily calendar event (.ics), floating local time, repeats daily. */
@@ -1047,7 +1071,7 @@ function downloadIcs(p){
   const now=new Date(),stamp=`${now.getUTCFullYear()}${z(now.getUTCMonth()+1)}${z(now.getUTCDate())}T${z(now.getUTCHours())}${z(now.getUTCMinutes())}00Z`;
   const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Cerebral Dojo//EN','BEGIN:VEVENT','UID:daily-'+now.getTime()+'@cerebral-dojo','DTSTAMP:'+stamp,'DTSTART:'+loc(d),'DURATION:PT'+normMinutes(p.minutes)+'M','RRULE:FREQ=DAILY','SUMMARY:Cerebral Dojo training','DESCRIPTION:Time for today’s training. Open Cerebral Dojo: '+location.origin+location.pathname,'BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:PT0M','DESCRIPTION:Time to train','END:VALARM','END:VEVENT','END:VCALENDAR'].map(l=>{let o='';while(new TextEncoder().encode(l).length>73){let n=73;while(new TextEncoder().encode(l.slice(0,n)).length>73)n--;o+=l.slice(0,n)+'\r\n ';l=l.slice(n)}return o+l}).join('\r\n');
   const url=URL.createObjectURL(new Blob([ics],{type:'text/calendar'})),a=document.createElement('a');
-  a.href=url;a.download='cerebral-dojo-reminder.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+  p.remindAt=dayKey();a.href=url;a.download='cerebral-dojo-reminder.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
   toast('Calendar file ready: open it to add the reminder')}
 
 /* ---------- onboarding (MG-02) ---------- */
@@ -1080,7 +1104,7 @@ function onboarding(){
   f.addEventListener('change',e=>{if(!ob)return;readForm(f,ob.d);try{sessionStorage.setItem('cd-setup',JSON.stringify(ob))}catch(e){}});
   const bk=$('#obback');if(bk)bk.onclick=()=>{readForm(f,ob.d);ob.i=Math.max(0,obSteps(ob.d).indexOf(k)-1);onboarding()};
   const sk=$('#obskip');if(sk)sk.onclick=()=>{readForm(f,ob.d);finishOnboarding()};
-  const ic=f.querySelector('.ics');if(ic)ic.onclick=()=>{readForm(f,ob.d);downloadIcs(ob.d)};
+  const ic=f.querySelector('.ics');if(ic)ic.onclick=()=>{readForm(f,ob.d);downloadIcs(ob.d);try{sessionStorage.setItem('cd-setup',JSON.stringify(ob))}catch(e){}$('#remindst').textContent=remindState(ob.d)};
   window.scrollTo(0,0);if(booted){const h=$('#app h1');h.tabIndex=-1;h.focus({preventScroll:true})}}
 function finishOnboarding(){me.profile=ob.d;me.onboarded=true;ob=null;try{sessionStorage.removeItem('cd-setup')}catch(e){}saveMe();
   if(myLangs().length&&!myLangs().includes(st.lang)){st.lang=myLangs()[0];save()}
@@ -1104,11 +1128,11 @@ function settingsView(v){
   f.addEventListener('change',e=>{const t=e.target;
     if(t.name==='text'){s.text=t.value==='l'?'l':'m';applySettings()}
     else if(t.name==='theme'){s.theme=t.value;applySettings()}
-    else{readForm(f,p);if(t.name==='minutes'){const r=syncWorkout(),n=$('#dtn');if(n)n.textContent=dtNow(r)}}
+    else{readForm(f,p);if(t.name==='remind'){$('#remindst').textContent=remindState(p);refreshSteps(f,p)}if(t.name==='minutes'){const r=syncWorkout(),n=$('#dtn');if(n)n.textContent=dtNow(r)}}
     if(myLangs().length&&!myLangs().includes(st.lang)){st.lang=myLangs()[0];save()}
     saveMe();toast('Saved')});
   f.onsubmit=e=>e.preventDefault();
-  f.querySelector('.ics').onclick=()=>{readForm(f,p);saveMe();downloadIcs(p)};
+  f.querySelector('.ics').onclick=()=>{readForm(f,p);downloadIcs(p);saveMe();$('#remindst').textContent=remindState(p)};
   $('#rerun').onclick=()=>{me.onboarded=false;saveMe();ob=null;try{sessionStorage.removeItem('cd-setup')}catch(e){}location.hash='welcome'};
   const dlg=$('#dlg');
   $('#reset').onclick=()=>{if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','')};
