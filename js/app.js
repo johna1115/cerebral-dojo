@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.6.0';
+const APP_VERSION='0.6.1';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'cerebraldojo.pages.dev',   /* the one official web address */
@@ -120,16 +120,20 @@ function say(t){const l=$('#live');if(l){l.textContent='';setTimeout(()=>{l.text
 /* Mark + words, shown the moment an answer is tapped (well inside 0.1 s). Right stays about 0.6 s, wrong about 1.5 s with the answer. */
 const FB_RIGHT=600,FB_WRONG=1500;
 /* When space is tight the right answer is already marked on its button (✓), so the line under it need not repeat "it was ...". Screen readers still hear it (say). */
-const fbText=(ok,msg)=>ok?'✓ Right':'✗ Not quite'+(msg&&!(document.documentElement.dataset.compact==='2'&&/^(it was|the answer was) /.test(msg))?': '+msg:'');
+const fbText=(ok,msg)=>ok?'✓ Right':'✗ Not quite'+(msg&&!(["2","3"].includes(document.documentElement.dataset.compact)&&/^(it was|the answer was) /.test(msg))?': '+msg:'');
 function showFb(host,ok,msg,nextTxt){let l=host.querySelector(':scope>.fbline');if(!l){l=document.createElement('p');l.className='fbline';host.appendChild(l)}
   l.className='fbline '+(ok?'okl':'badl');l.textContent=fbText(ok,msg);cue(ok);say((ok?'Right. ':'Not quite. '+(msg?msg+'. ':''))+(nextTxt||''))}
 function fadeIn(el){el.classList.remove('fadein');void el.offsetWidth;el.classList.add('fadein');SFX.chime()}
-/* The phone's own text size or zoom shrinks the room we have, measured in our own rem. fitUI turns that into data-compact (1 = tight, 2 = very tight)
+/* The phone's own text size or zoom shrinks the room we have, measured in our own rem. fitUI turns that into data-compact (1 = tight, 2 = very tight, 3 = extremely tight)
    so CSS can hide secondary text and tighten spacing. It runs again whenever the window or visual viewport changes. */
 function fitUI(){const r=document.documentElement,fs=parseFloat(getComputedStyle(r).fontSize)||18,vv=window.visualViewport,
-  w=(vv&&vv.width||innerWidth)/fs,h=(vv&&vv.height||innerHeight)/fs,c=(h<=27||w<=14)?'2':(h<=40||w<=19)?'1':'';
+  w=(vv&&vv.width||innerWidth)/fs,h=(vv&&vv.height||innerHeight)/fs,c=(h<=24||w<=10.5)?'3':(h<=27||w<=14)?'2':(h<=40||w<=19)?'1':'';
   if(c)r.dataset.compact=c;else delete r.dataset.compact;
   const f=document.getElementById('obf');if(f)f.classList.toggle('compact',!!c||f.dataset.step==='time'||f.dataset.step==='remind')}
+/* Long sums and number patterns shrink to fit the line instead of scrolling the page sideways (large zoom). */
+function fitSyms(){document.querySelectorAll('.sym.eq,.sym.wd').forEach(el=>{el.style.fontSize='';let fs=parseFloat(getComputedStyle(el).fontSize);while(el.scrollWidth>el.clientWidth+1&&fs>11){fs-=1;el.style.fontSize=fs+'px'}})}
+let symRaf=0;const symQ=()=>{if(!symRaf)symRaf=requestAnimationFrame(()=>{symRaf=0;fitSyms()})};
+new MutationObserver(symQ).observe(document.getElementById('app'),{childList:true,subtree:true});window.addEventListener('resize',symQ);
 window.addEventListener('resize',fitUI);window.addEventListener('orientationchange',fitUI);
 if(window.visualViewport){visualViewport.addEventListener('resize',fitUI)}
 function applySettings(){const r=document.documentElement,s=me.settings;
@@ -239,7 +243,7 @@ function playGame(o,G){
   const hint=!me.soundHint;if(hint){me.soundHint=true;saveMe()}
   const gs=st.games[G.id]=st.games[G.id]||{lvl:1,best:0,hist:[]};const wasAway=awayAdjust(gs,dayKey());if(wasAway)save();
   /* Intro: the game name is shown once (in the panel heading above), then a short how-to and Play, all in the first view. */
-  o.el.innerHTML=`<div class="arena" style="--gc:${AREAC[G.area]}"><div class="intro slim"><p>${G.how}${G.more&&G.more(gs.lvl)?' '+G.more(gs.lvl):''}</p><p class="gmeta">Level ${gs.lvl}${gs.best?' · Best '+gs.best:''} · ${G.secs} seconds</p>${wasAway?'<p class="gmeta">Welcome back. We started a bit easier.</p>':''}<button class="gbtn" id="pl">Play</button>${hint?'<p class="gmeta sec">Soft sounds: tap the speaker button, top right.</p>':''}</div></div>`;
+  o.el.innerHTML=`<div class="arena" style="--gc:${AREAC[G.area]}"><div class="intro slim"><p>${G.how}${G.more&&G.more(gs.lvl)?' '+G.more(gs.lvl):''}</p><p class="gmeta lv">Level ${gs.lvl}${gs.best?' · Best '+gs.best:''} · ${G.secs} seconds</p>${wasAway?'<p class="gmeta">Welcome back. We started a bit easier.</p>':''}<button class="gbtn" id="pl">Play</button>${hint?'<p class="gmeta sec">Soft sounds: tap the speaker button, top right.</p>':''}</div></div>`;
   
   $('#pl').onclick=async()=>{const ar=o.el.querySelector('.arena');$('#toast').classList.remove('show');
     ar.classList.add('playing');startPlay({m:'mind',id:G.id});ar.scrollIntoView({block:'start'});for(const c of[3,2,1]){if(!alive(o))return;ar.innerHTML=`<div class="intro"><div class="count" role="status">${c}</div></div>`;await sleep(650)}
@@ -504,9 +508,9 @@ const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 function checkView(){
   setIngame(false);
   const d=dayKey(),ks=Object.keys(st.tests).sort(),today=st.tests[d];
-  $('#app').innerHTML=`<a class="crumb" href="#brain">‹ Brain</a><h1>Daily warm-up</h1><p class="sub">Six quick activities to get going. About 5 minutes. There is no score to beat.</p>
+  $('#app').innerHTML=`<a class="crumb" href="#brain">‹ Brain</a><h1>Daily warm-up</h1><p class="sub keep">Six quick activities to get going. About 5 minutes. There is no score to beat.</p>
   <div id="stage"></div>
-  <div id="cv"><div class="stage" style="margin-top:0">${today?`<h2>Warm-up done for today</h2><p class="note">Nice work. Do it again for practice if you like. Only the first one each day counts.</p><div class="acts"><button id="go">Practise again</button></div>`:`<h2>Today’s warm-up is ready</h2><p class="note">${ks.length?ks.length+' warm-up'+(ks.length>1?'s':'')+' so far.':'Take your time. Nothing here can be failed.'}</p><div class="acts"><button class="cta" id="go">Start the warm-up</button></div>`}</div>
+  <div id="cv"><div class="stage" style="margin-top:0">${today?`<h2>Warm-up done for today</h2><p class="note">Nice work. Do it again for practice if you like. Only the first one each day counts.</p><div class="acts"><button id="go">Practise again</button></div>`:`<h2>Today’s warm-up is ready</h2><p class="note${ks.length?'':' keep'}">${ks.length?ks.length+' warm-up'+(ks.length>1?'s':'')+' so far.':'Take your time. Nothing here can be failed.'}</p><div class="acts"><button class="cta" id="go">Start the warm‑up</button></div>`}</div>
   <p class="note" style="margin-top:1rem">You will do: reaction, quick look, number memory, arrow focus, rule switch and words. For your progress, use your starting point and monthly check-ins.</p>${why('check')}
   <p class="note">This is practice, not a medical test. If you are ever worried about your memory, talk to your doctor.</p>
   <p><a class="btn" href="#checkup">Starting point and monthly check-ins</a></p></div>`;
