@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.8.0';
+const APP_VERSION='0.8.1';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'cerebral-dojo.suni-marine.workers.dev',   /* the one official web address */
@@ -229,23 +229,23 @@ const GAMES=[
   const o=shuffle([ans,...ds.slice(0,3)]);
   el.innerHTML=`${q}<div class="opts ans2">${o.map(w=>`<button data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
   el.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const r=b.dataset.w===ans;el.querySelectorAll('[data-w]').forEach(x=>{x.disabled=true;if(x.dataset.w===ans)x.classList.add('right')});if(!r)b.classList.add('wrong');done(r,12+T,note)})}},
-{id:'order',t:'Word Order Recall',area:'shortmem',icon:'1·2·3',secs:90,d:'Remember the order of the words.',how:'Words appear one at a time. Then a quick question keeps you busy. Last, say which word came at a place you are asked about.',
+{id:'order',t:'Word Order Recall',area:'shortmem',icon:'1·2·3',secs:90,minN:3,d:'Remember the order of the words.',how:'Words appear one at a time. Then a quick question keeps you busy. Last, say which word came at a place you are asked about.',
  trial(el,lvl,S,done){const pool=['river','lamp','cherry','ladder','window','pencil','garden','button','pillow','candle','basket','bridge','mirror','spoon','ticket','anchor','carpet','violin','kettle','meadow','ribbon','saddle','teapot','wallet','jacket','tulip','feather','magnet','harbour','lantern'];
-  const k=Math.min(6,3+Math.floor((lvl+1)/3)),L=shuffle(pool).slice(0,k),show=Math.max(800,1500-lvl*60),gap=Math.min(15,3+Math.round(lvl*1.2));
+  const k=Math.min(6,3+Math.floor((lvl+1)/3)),L=shuffle(pool).slice(0,k),show=Math.max(1100,1500-lvl*40),gap=Math.min(15,3+Math.round(lvl*1.2));
   const ord=['1st','2nd','3rd','4th','5th','6th'];
   const pos=lvl<=3?[0,k-1][rnd(0,1)]:lvl<=6?rnd(0,k-1):rnd(1,k-2);
-  const alive=()=>el.isConnected;let i=0;
-  el.innerHTML='<p class="gq">Remember the order</p><div class="sym wd" id="wo">&nbsp;</div>';
-  const step=()=>{if(!alive())return;if(i>=k){pause();return}const w=$('#wo');if(!w)return;w.textContent=L[i];i++;setTimeout(()=>{if(!alive())return;const w2=$('#wo');if(w2)w2.innerHTML='&nbsp;';setTimeout(step,250)},show)};
+  const alive=()=>el.isConnected;let i=0;const wait=(ms,fn)=>{let left=ms;const h=setInterval(()=>{if(!alive()){clearInterval(h);return}if(clockPausedAt)return;left-=100;if(left<=0){clearInterval(h);fn()}},100)};
+  el.innerHTML='<p class="gq">Remember the order</p><div class="sym wd" id="wo" aria-live="polite">&nbsp;</div>';
+  const step=()=>{if(!alive())return;if(i>=k){pause();return}const w=$('#wo');if(!w)return;w.textContent=L[i];i++;wait(show,()=>{const w2=$('#wo');if(w2)w2.innerHTML='&nbsp;';wait(250,step)})};
   const quiz=()=>{const t=rnd(0,2);let q,ans,opts;
     if(t===0){const n=rnd(11,98);q=`Is ${n} odd or even?`;ans=n%2?'Odd':'Even';opts=['Odd','Even']}
     else if(t===1){const n=rnd(5,12);q=`Count back by 1 from ${n}. What comes next?`;ans=String(n-1);opts=shuffle([String(n-1),String(n+1),String(n-2)])}
     else{const a1=rnd(2,9),b1=rnd(2,9);q=`${a1} + ${b1} = ?`;ans=String(a1+b1);opts=shuffle([String(a1+b1),String(a1+b1+1),String(a1+b1-1)])}
     return{q,ans,opts}};
-  const pause=()=>{let over=false;setTimeout(()=>{over=true;ask2()},gap*1000);
+  const pause=()=>{let over=false;wait(gap*1000,()=>{over=true;ask2()});
     const ask=()=>{if(!alive()||over)return;const z=quiz();
-      el.innerHTML=`<p class="gq">Keep busy for a moment</p><p class="gq clue">${z.q}</p><div class="opts ans2">${z.opts.map(o=>`<button data-q="${o}">${o}</button>`).join('')}</div><p class="gmeta" role="status" id="qf">&nbsp;</p>`;
-      el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{el.querySelectorAll('[data-q]').forEach(x=>x.disabled=true);const r=b.dataset.q===z.ans;$('#qf').textContent=r?'✓ Right':'✗ It was '+z.ans;setTimeout(ask,700)})};
+      el.innerHTML=`<p class="gq">Keep busy for a moment <span class="sec">(this question does not count)</span></p><p class="gq clue">${z.q}</p><div class="opts ans2">${z.opts.map(o=>`<button data-q="${o}">${o}</button>`).join('')}</div><p class="gmeta" role="status" aria-live="polite" id="qf">&nbsp;</p>`;
+      el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{el.querySelectorAll('[data-q]').forEach(x=>x.disabled=true);const r=b.dataset.q===z.ans;$('#qf').textContent=r?'✓ Right':'✗ It was '+z.ans;wait(700,ask)})};
     ask()};
   const ask2=()=>{if(!alive())return;const o=shuffle(L);
     el.innerHTML=`<p class="gq">What was the <b>${ord[pos]}</b> word?</p><div class="opts ans2">${o.map(w=>`<button data-w="${w}">${w}</button>`).join('')}</div>`;
@@ -289,7 +289,7 @@ function playGame(o,G){
       $('#gsc').textContent=score;$('#gm').textContent='Bonus ×'+mult;pa.classList.remove('fok','fbad');void pa.offsetWidth;pa.classList.add(ok?'fok':'fbad');
       $('#gfb').textContent=fbText(ok,msg);cue(ok);setTimeout(next,ok?FB_RIGHT:FB_WRONG)})};
     const end=()=>{if(over)return;over=true;if(!alive(o))return;endPlay();ar.classList.remove('playing');const acc=n?right/n:0,nb=score>gs.best,old=gs.lvl;if(nb)gs.best=score;
-      const dl=applyLevel(gs,acc,n,dayKey());
+      const dl=applyLevel(gs,acc,G.minN&&n>=G.minN?Math.max(n,5):n,dayKey());
       gs.hist.push({d:dayKey(),score,acc:+acc.toFixed(2),lvl:old});gs.hist=gs.hist.slice(-20);const stars=acc>=.9?3:acc>=.75?2:acc>=.5?1:0;
       ar.innerHTML=`<div class="intro res"><div class="rrow"><div class="stars" role="img" aria-label="${stars} of 3 stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><div class="count"><span class="sr">Score </span>${score}</div></div><p><b>✓ Finished. ${nb?'New best! ':''}${right} of ${n} right.</b></p><p class="gmeta sec">${levelNote(gs,dl)}</p></div>`;
       finish(o,score,10+Math.round(acc*15),'')};
@@ -950,7 +950,7 @@ const SRC={
 const SCIENCE=[
  ['speed','Quick look is practice at noticing things fast. In a large trial of older adults, speed practice improved speed tasks, and that was still true 10 years later. That is about the trained tasks, so we do not claim it changes daily life.',['active','lampit']],
  ['memory','Shopping List is practice at remembering everyday things. A review found small memory gains soon after computer training. In the large ACTIVE trial, the memory training gains had faded by 10 years. So play it for practice, not as a promise.',['lampit','active']],
- ['shortmem','Snap Match and Tile Recall practise holding a few things in mind for a moment. A review found small gains on working memory tests, but no firm proof that this kind of training works on its own. You do get better at the games you practise.',['lampit','simons']],
+ ['shortmem','Snap Match, Tile Recall and Word Order Recall practise holding a few things in mind for a moment. A review found small gains on working memory tests, but no firm proof that this kind of training works on its own. You do get better at the games you practise.',['lampit','simons']],
  ['reasoning','What Comes Next is practice at spotting patterns and working out the next step. In the ACTIVE trial, reasoning practice improved reasoning tasks, and that lasted 10 years. It is about those tasks, not a promise for daily life.',['active']],
  ['spatial','Turn Around practises picturing shapes from another side. Studies on spatial training found people improved on spatial tasks, including ones they had not practised. They do not show a change in daily life.',['uttal']],
  ['attention','Odd One Out and Rule Flip practise staying focused and switching rules. The evidence is mixed: one review found no clear effect on attention, though people do improve at the practised games.',['lampit','simons']],
