@@ -692,3 +692,6 @@ button,a.btn{overflow-wrap:anywhere;max-width:100%}
 :root[data-compact="3"] body.trailing #tf input,:root[data-compact="3"] body.trailing #tf button{min-height:2.3rem;height:2.3rem}
 :root[data-compact="3"] body.trailing #tf button{padding:0 .8rem;font-size:.9rem}
 :root[data-compact="3"] .tc{width:clamp(1.3rem,4.6dvh,2.2rem);height:clamp(1.3rem,4.6dvh,2.2rem)}
+/* Word Trail: the clue line keeps the same height before and after it appears, so the board does not jump */
+.stage .gq.clue.tr.trc{min-height:3.8em}
+:root[data-compact] .stage .gq.clue.tr.trc{min-height:3.3em;display:block}

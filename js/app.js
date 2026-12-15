@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.7.3';
+const APP_VERSION='0.7.4';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'cerebral-dojo.suni-marine.workers.dev',   /* the one official web address */
@@ -368,7 +368,7 @@ const TABS=[['today','Today'],['brain','Brain'],['learn','Learn'],['me','Me']];
 const TAB_OF={today:'today',check:'brain',checkup:'brain',mind:'brain',brain:'brain',learn:'learn',es:'learn',en:'learn',coach:'learn',me:'me',settings:'me','settings-text':'me','settings-remind':'me',about:'me',privacy:'me',science:'me',feedback:'me',install:'me',backup:'me'};
 const TITLES={today:'Today',check:'Daily warm-up',checkup:'Starting point and check-ins',mind:'Brain games',brain:'Brain games',learn:'Learn',es:'Languages',en:'Advanced English',coach:'Speaking practice',me:'Me',settings:'Settings','settings-text':'Settings','settings-remind':'Settings',about:'About',privacy:'Privacy and safety',science:'About the science',feedback:'Send feedback',backup:'Keep my progress safe',install:'Install on your phone',welcome:'Welcome'};
 function nav(tab){$('#tabs').innerHTML=TABS.map(([k,t])=>`<li><a href="#${k}"${tab===k?' aria-current="page"':''}>${ICONS[k]}<span>${t}</span></a></li>`).join('')}
-function route(){run++;wkRun=false;quietNow=false;$('#toast').classList.remove('show');setIngame(false);$('#app').classList.remove('acting');if(booted&&isPlaying())endPlay();const v=(location.hash||'#today').slice(1);
+function route(){run++;wkRun=false;quietNow=false;$('#toast').classList.remove('show');setIngame(false);$('#app').classList.remove('acting');if(booted&&isPlaying())endPlay();const v0=(location.hash||'#today').slice(1),v=v0==='coach'?'learn':v0;
   if(!me.onboarded&&v!=='install'){document.body.classList.add('no-tabs');onboarding();return}
   document.body.classList.remove('no-tabs');
   const tab=TAB_OF[v]||'today';nav(tab);
@@ -709,7 +709,7 @@ function wordTrail(o,practice){
     const rows=Array.from({length:MAX},(_,ri)=>{const g=guesses[ri];
       return g?`<div class="tl">${cells(g,trailFeedback(word,g))}</div>`:`<div class="tl" aria-hidden="true">${Array.from({length:W},()=>`<span class="tc tn${ri===guesses.length?' cur':''}"></span>`).join('')}</div>`}).join('');
     const lg=guesses.length?trailFeedback(word,guesses[guesses.length-1]):null,a=lg?lg.filter(x=>x==='r').length:0,e=lg?lg.filter(x=>x==='e').length:0;
-    o.el.innerHTML=`${away?'<p class="note">Welcome back. We started a bit easier.</p>':''}<div class="prog"><span>Try ${Math.min(guesses.length+1,MAX)} of ${MAX}<span class="sec"> · ${W} letters</span></span></div><p class="gq clue tr">${guesses.length>=3?`<b>${practice||playedToday?'Practice clue':'Clue'}:</b> ${esc(clue)}`:`<b>No clue yet.</b> Find the ${W}-letter word from the marks. A clue appears after your third try.`}</p><div class="trail" role="group" aria-label="Your guesses">${rows}</div><span class="sr" role="status">${lg?`Last guess: ${a} in the right place, ${e} in the word but in the wrong place.`:''}</span>
+    o.el.innerHTML=`${away?'<p class="note">Welcome back. We started a bit easier.</p>':''}<div class="prog"><span>Try ${Math.min(guesses.length+1,MAX)} of ${MAX}<span class="sec"> · ${W} letters</span></span></div><p class="gq clue tr trc" role="status">${guesses.length>=3?`<b>${practice||playedToday?'Practice clue':'Clue'}:</b> ${esc(clue)}`:`<b>No clue yet.</b> Find the ${W}-letter word from the marks. A clue appears after your third try.`}</p><div class="trail" role="group" aria-label="Your guesses">${rows}</div><span class="sr" role="status">${lg?`Last guess: ${a} in the right place, ${e} in the word but in the wrong place.`:''}</span>
     <form id="tf" autocomplete="off"><label for="tg" class="sr">Your guess, ${W} letters</label><div class="trow2"><input id="tg" maxlength="${W}" autocapitalize="none" spellcheck="false" inputmode="text" placeholder="Your guess" style="text-transform:uppercase"><button class="pri">Guess</button></div><p class="note" id="tm" role="status">${note||LEG}</p></form>`;
     note='';
     const f=$('#tf');$('#tg').focus({preventScroll:true});
