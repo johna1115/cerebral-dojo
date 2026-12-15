@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.8.1';
+const APP_VERSION='0.8.2';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'cerebral-dojo.suni-marine.workers.dev',   /* the one official web address */
@@ -266,12 +266,8 @@ const GAMES=[
   const opts=new Set([ans]);while(opts.size<4){const d=[-3,-2,-1,1,2,3,4][rnd(0,6)]*Math.max(1,Math.floor(step/2));const v=ans+d;if(v>0&&v!==ans)opts.add(v)}
   const o=shuffle([...opts]);
   el.innerHTML=`<div class="sym eq">${seq.join(', ')}, ?</div><p class="gq">What comes next?</p><div class="opts ans2">${o.map(v=>`<button data-v="${v}">${v}</button>`).join('')}</div>`;
-  el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const ok=+b.dataset.v===ans;el.querySelectorAll('[data-v]').forEach(x=>{x.disabled=true;if(+x.dataset.v===ans)x.classList.add('right')});if(!ok)b.classList.add('wrong');done(ok,12,'the answer was '+ans)})}},
-{id:'find',t:'Word Finding',area:'wordfind',icon:'W?',secs:60,d:'Pick the word that fits the clue.',how:'Read the clue. Tap the word that fits.',
- trial(el,lvl,S,done){const T=lvl<=3?FIND[0]:lvl<=7?FIND[1]:FIND[2],it=T[rnd(0,T.length-1)],pool=[...FIND[0],...FIND[1],...FIND[2]].map(x=>x[1]).filter(w=>w!==it[1]);
-  const o=shuffle([it[1],...shuffle(pool).slice(0,3)]);
-  el.innerHTML=`<p class="gq clue">${esc(it[0])}</p><div class="opts ans2">${o.map(w=>`<button data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
-  el.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const ok=b.dataset.w===it[1];el.querySelectorAll('[data-w]').forEach(x=>{x.disabled=true;if(x.dataset.w===it[1])x.classList.add('right')});if(!ok)b.classList.add('wrong');done(ok,12,'the answer was '+it[1])})}}];
+  el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const ok=+b.dataset.v===ans;el.querySelectorAll('[data-v]').forEach(x=>{x.disabled=true;if(+x.dataset.v===ans)x.classList.add('right')});if(!ok)b.classList.add('wrong');done(ok,12,'the answer was '+ans)})}}
+];
 function playGame(o,G){
   const hint=!me.soundHint;if(hint){me.soundHint=true;saveMe()}
   const gs=st.games[G.id]=st.games[G.id]||{lvl:1,best:0,hist:[]};const wasAway=awayAdjust(gs,dayKey());if(wasAway)save();
@@ -629,7 +625,7 @@ async function runCheck(){
 }
 
 /* ---------- starting point and monthly check-in (MG-19) ---------- */
-const CHECK_GAME={memory:'shop',shortmem:'snap',reasoning:'next',spatial:'turn',attention:'crowd',wordfind:'find',maths:'sums'};
+const CHECK_GAME={memory:'shop',shortmem:'snap',reasoning:'next',spatial:'turn',attention:'crowd',wordfind:'words',maths:'sums'};
 const SPEED_TRIAL={trial(el,lvl,S,done){const sh=['●','▲','■','◆'],t=rnd(0,3);el.innerHTML='<div class="sym">+</div>';
   setTimeout(()=>{el.innerHTML=`<div class="sym">${sh[t]}</div>`;setTimeout(()=>{el.innerHTML='<div class="sym">…</div>';setTimeout(()=>{
     el.innerHTML=`<p class="gq">Which shape did you see?</p><div class="opts ans2">${sh.map((x,i)=>`<button data-i="${i}" aria-label="${['circle','triangle','square','diamond'][i]}">${x}</button>`).join('')}</div>`;
@@ -665,7 +661,7 @@ function checkupView(){
     <p class="note">One answer either way is normal. “Steady” means within the normal ups and downs of any day. Results change with sleep, mood and health, and a short check can vary a lot. This is not a medical test. If you are ever worried about your memory, talk to your doctor.</p></section>`;
     const n=st.checks.length;if(n>=2&&lowerCheck(st.checks[n-1],done)&&lowerCheck(st.checks[n-2],done))h+=`<div class="banner"><h2>A gentle note</h2><p>Scores go up and down with sleep, mood and health. If you are ever worried about your memory, it is a good idea to talk to your doctor.</p></div>`}
   h+='</div>';$('#app').innerHTML=h;const b=$('#cu');if(b)b.onclick=()=>runCheckup(S.kind,false);const c2=$('#cs');if(c2)c2.onclick=()=>askDlg('Start again?',(pc===1?'Your finished section is saved on this phone. If you start again, it will be removed.':'Your '+pc+' finished sections are saved on this phone. If you start again, they will be removed.'),'Start again','Keep what I have',()=>runCheckup(S.kind,true))}
-const SECTION_LINE={speed:'A shape flashes in the middle. Pick the shape you saw.',memory:'Remember a short shopping list. Then say if an item was on it.',shortmem:'Shapes appear one at a time. Is each the same as the last?',reasoning:'Numbers follow a pattern. Pick the one that comes next.',spatial:'Is the right-hand one just turned round? Or is it a mirror image?',attention:'One character is different. Tap it.',wordfind:'Read the clue. Tap the word that fits.',maths:'Is the answer to each sum right? Tap Yes or No.'};
+const SECTION_LINE={speed:'A shape flashes in the middle. Pick the shape you saw.',memory:'Remember a short shopping list. Then say if an item was on it.',shortmem:'Shapes appear one at a time. Is each the same as the last?',reasoning:'Numbers follow a pattern. Pick the one that comes next.',spatial:'Is the right-hand one just turned round? Or is it a mirror image?',attention:'One character is different. Tap it.',wordfind:'Read the question. Tap the word that fits: the meaning, a word that means the same, or the opposite.',maths:'Is the answer to each sum right? Tap Yes or No.'};
 /* One question box: the question area on top and a feedback line that always keeps its place. */
 const mkHolder=()=>{const h=document.createElement('div');h.innerHTML='<div class="trialhost"></div><p class="fbline"></p>';return h};
 const fbDone=(holder,res,nextTxt)=>(v,pts,msg)=>{if(v==null){res(null);return}showFb(holder,v,msg,nextTxt);setTimeout(()=>res(v),v?FB_RIGHT:FB_WRONG)};
@@ -954,7 +950,7 @@ const SCIENCE=[
  ['reasoning','What Comes Next is practice at spotting patterns and working out the next step. In the ACTIVE trial, reasoning practice improved reasoning tasks, and that lasted 10 years. It is about those tasks, not a promise for daily life.',['active']],
  ['spatial','Turn Around practises picturing shapes from another side. Studies on spatial training found people improved on spatial tasks, including ones they had not practised. They do not show a change in daily life.',['uttal']],
  ['attention','Odd One Out and Rule Flip practise staying focused and switching rules. The evidence is mixed: one review found no clear effect on attention, though people do improve at the practised games.',['lampit','simons']],
- ['wordfind','Word Match (meanings, synonyms and opposites), Word Finding and Word Trail practise finding the right word. We did not find strong research on word games like these. We claim only that they are practice, and fun.',['simons']],
+ ['wordfind','Word Match (meanings, synonyms and opposites) and Word Trail practise finding the right word. We did not find strong research on word games like these. We claim only that they are practice, and fun.',['simons']],
  ['maths','Quick Sums practises working out sums in your head. We did not find strong research on this either. People get better at what they practise, and that is all we claim.',['simons']]];
 const srcLinks=ks=>ks.map(k=>`<a href="${SRC[k][1]}" target="_blank" rel="noopener noreferrer">${esc(SRC[k][0])}</a>`).join('; ');
 function scienceView(){
