@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.7.4';
+const APP_VERSION='0.8.0';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'cerebral-dojo.suni-marine.workers.dev',   /* the one official web address */
@@ -229,6 +229,28 @@ const GAMES=[
   const o=shuffle([ans,...ds.slice(0,3)]);
   el.innerHTML=`${q}<div class="opts ans2">${o.map(w=>`<button data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
   el.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const r=b.dataset.w===ans;el.querySelectorAll('[data-w]').forEach(x=>{x.disabled=true;if(x.dataset.w===ans)x.classList.add('right')});if(!r)b.classList.add('wrong');done(r,12+T,note)})}},
+{id:'order',t:'Word Order Recall',area:'shortmem',icon:'1·2·3',secs:90,d:'Remember the order of the words.',how:'Words appear one at a time. Then a quick question keeps you busy. Last, say which word came at a place you are asked about.',
+ trial(el,lvl,S,done){const pool=['river','lamp','cherry','ladder','window','pencil','garden','button','pillow','candle','basket','bridge','mirror','spoon','ticket','anchor','carpet','violin','kettle','meadow','ribbon','saddle','teapot','wallet','jacket','tulip','feather','magnet','harbour','lantern'];
+  const k=Math.min(6,3+Math.floor((lvl+1)/3)),L=shuffle(pool).slice(0,k),show=Math.max(800,1500-lvl*60),gap=Math.min(15,3+Math.round(lvl*1.2));
+  const ord=['1st','2nd','3rd','4th','5th','6th'];
+  const pos=lvl<=3?[0,k-1][rnd(0,1)]:lvl<=6?rnd(0,k-1):rnd(1,k-2);
+  const alive=()=>el.isConnected;let i=0;
+  el.innerHTML='<p class="gq">Remember the order</p><div class="sym wd" id="wo">&nbsp;</div>';
+  const step=()=>{if(!alive())return;if(i>=k){pause();return}const w=$('#wo');if(!w)return;w.textContent=L[i];i++;setTimeout(()=>{if(!alive())return;const w2=$('#wo');if(w2)w2.innerHTML='&nbsp;';setTimeout(step,250)},show)};
+  const quiz=()=>{const t=rnd(0,2);let q,ans,opts;
+    if(t===0){const n=rnd(11,98);q=`Is ${n} odd or even?`;ans=n%2?'Odd':'Even';opts=['Odd','Even']}
+    else if(t===1){const n=rnd(5,12);q=`Count back by 1 from ${n}. What comes next?`;ans=String(n-1);opts=shuffle([String(n-1),String(n+1),String(n-2)])}
+    else{const a1=rnd(2,9),b1=rnd(2,9);q=`${a1} + ${b1} = ?`;ans=String(a1+b1);opts=shuffle([String(a1+b1),String(a1+b1+1),String(a1+b1-1)])}
+    return{q,ans,opts}};
+  const pause=()=>{let over=false;setTimeout(()=>{over=true;ask2()},gap*1000);
+    const ask=()=>{if(!alive()||over)return;const z=quiz();
+      el.innerHTML=`<p class="gq">Keep busy for a moment</p><p class="gq clue">${z.q}</p><div class="opts ans2">${z.opts.map(o=>`<button data-q="${o}">${o}</button>`).join('')}</div><p class="gmeta" role="status" id="qf">&nbsp;</p>`;
+      el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{el.querySelectorAll('[data-q]').forEach(x=>x.disabled=true);const r=b.dataset.q===z.ans;$('#qf').textContent=r?'✓ Right':'✗ It was '+z.ans;setTimeout(ask,700)})};
+    ask()};
+  const ask2=()=>{if(!alive())return;const o=shuffle(L);
+    el.innerHTML=`<p class="gq">What was the <b>${ord[pos]}</b> word?</p><div class="opts ans2">${o.map(w=>`<button data-w="${w}">${w}</button>`).join('')}</div>`;
+    el.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const r=b.dataset.w===L[pos];el.querySelectorAll('[data-w]').forEach(x=>{x.disabled=true;if(x.dataset.w===L[pos])x.classList.add('right')});if(!r)b.classList.add('wrong');done(r,10+k,`the ${ord[pos]} word was “${L[pos]}”. The order was: ${L.join(', ')}`)})};
+  step()}},
 {id:'shop',t:'Shopping List',area:'memory',icon:'🛒',secs:75,d:'Was the item on the list?',how:'Remember the list. Then tap Yes or No if the next item was on it.',
  trial(el,lvl,S,done){const pool=['bread','milk','eggs','apples','soap','tea','rice','butter','stamps','batteries','candles','soup','cheese','coffee','carrots','towels','honey','flour','onions','pasta','fish','jam','oranges','salt'];
   const k=Math.min(8,2+Math.ceil(lvl*.7)),L=shuffle(pool).slice(0,k),rest=pool.filter(x=>!L.includes(x)),truth=Math.random()<.5,q=truth?L[rnd(0,k-1)]:rest[rnd(0,rest.length-1)];
