@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.7.0';
+const APP_VERSION='0.7.3';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'cerebral-dojo.suni-marine.workers.dev',   /* the one official web address */
@@ -18,7 +18,7 @@ let run=0;
 /* ---------- state ----------
    Two records: "me" (profile and settings, kept on reset) and "st" (progress). */
 const KEY_ME='cerebral-dojo:me',KEY_PROGRESS='cerebral-dojo:progress';
-const GOALS=[['brain','Keep my mind active','Brain games and a daily warm-up'],['lang','Learn a new language','Spanish, French, Tagalog or Korean, step by step'],['en','Polish my English','Advanced words, reading and clear writing'],['talk','Speak with more confidence','Small talk, telling stories and listening well']];
+const GOALS=[['brain','Keep my mind active','Brain games and a daily warm-up'],['lang','Learn a new language','Spanish, French, Tagalog or Korean, step by step'],['en','Polish my English','Advanced words, reading and clear writing']];
 const LEVEL_NAMES={A1:'Beginner',A2:'Elementary',B1:'Intermediate',B2:'Upper-intermediate'};
 const SCHEMA=1;
 const LANGS=['es','fr','tl','ko'];
@@ -225,7 +225,7 @@ const GAMES=[
   else if(kind==='s'){ans=it.s;q=`<p class="gq clue">Closest in meaning to <b>${esc(it.w)}</b></p>`;if(lvl>=4)extra=it.a;note=`“${it.w}” means about the same as “${it.s}”`}
   else{ans=it.a;q=`<p class="gq clue">The opposite of <b>${esc(it.w)}</b></p>`;if(lvl>=4)extra=it.s;note=`the opposite of “${it.w}” is “${it.a}”`}
   const used=new Set([ans,it.w]);const ds=[];if(extra&&extra!==ans)ds.push(extra);
-  for(const x of shuffle(ok.map(y=>kind==='m'?y.w:(rnd(0,1)?y.s:y.a)))){if(ds.length>=3)break;if(!used.has(x)&&!ds.includes(x)&&x!==it.w&&x!==it.s&&x!==it.a)ds.push(x)}
+  for(const x of shuffle(ok.map(y=>kind==='m'?y.w:(rnd(0,1)?y.s:y.a)))){if(ds.length>=3)break;if(!used.has(x)&&!ds.includes(x)&&x!==it.w&&x!==it.s&&x!==it.a&&!VCLUST.some(g=>g.includes(x)&&(g.includes(it.w)||g.includes(ans))))ds.push(x)}
   const o=shuffle([ans,...ds.slice(0,3)]);
   el.innerHTML=`${q}<div class="opts ans2">${o.map(w=>`<button data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
   el.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const r=b.dataset.w===ans;el.querySelectorAll('[data-w]').forEach(x=>{x.disabled=true;if(x.dataset.w===ans)x.classList.add('right')});if(!r)b.classList.add('wrong');done(r,12+T,note)})}},
@@ -334,7 +334,7 @@ const coachVisible=c=>c[5]==='all'||c[5]===P().work;
 const MODS={
 mind:{n:'Brain games',s:'Quick games that adapt to you: speed, memory, attention, flexibility, problem solving and language.',c:'c1',i:'Bg',acts:[
  {id:'workout',t:'Daily workout',d:'A few games, one after another. How many depends on your daily time.',run:workout},
- {id:'trail',t:'Word Trail',area:'wordfind',icon:'W',d:'Guess the word from the clue.',run:o=>wordTrail(o,false)},
+ {id:'trail',t:'Word Trail',area:'wordfind',icon:'W',d:'Guess the word from the marks.',run:o=>wordTrail(o,false)},
  {id:'speed',t:'Quick look',area:'speed',icon:'✦',d:'A shape and a star flash by.',run:speedDrill},
  ...GAMES.map(G=>({id:G.id,t:G.t,area:G.area,icon:G.icon,d:G.d,run:o=>playGame(o,G)}))]},
 es:{n:'Languages',s:'Learn a few words at a time, put them into short phrases, then read real sentences.',c:'c2',i:'Lg',acts:[
@@ -351,8 +351,8 @@ en:{n:'Advanced English',s:'Richer vocabulary, reading, and the precise word for
 coach:{n:'Speaking practice',s:'Small talk, storytelling, clear explanations and listening. Say your answer out loud (nobody hears it but you), then check yourself.',c:'c4',i:'Sp',acts:[
  ...COACH.map((c,k)=>({id:'coach'+k,work:c[5]!=='all',t:c[1],d:c[0]+' · '+c[4]+' seconds',show:()=>coachVisible(c),run:o=>coachDrill(o,c)})),
  ...LISTEN.map((l,k)=>({id:'listen'+k,t:'Listening: '+l[2],d:'Show '+l[3]+' you’ve understood what they said.',run:o=>listenDrill(o,l)}))]}};
-const ORDER=['mind','es','en','coach'];
-const GOAL_OF={mind:'brain',es:'lang',en:'en',coach:'talk'};
+const ORDER=['mind','es','en'];
+const GOAL_OF={mind:'brain',es:'lang',en:'en'};
 const myDesks=()=>{const d=ORDER.filter(m=>hasGoal(GOAL_OF[m])&&(m!=='es'||myLangs().length));return d.length?d:ORDER.filter(m=>m!=='es'||myLangs().length)};
 const shown=a=>!a.show||a.show();
 function esTitle(){const l=myLangs();return l.length===1?LG[l[0]].name:l.length===2?LG[l[0]].name+' & '+LG[l[1]].name:'Languages'}
@@ -701,19 +701,18 @@ function wordTrail(o,practice){
   const gs=st.games.trail=st.games.trail||{lvl:1,best:0,hist:[]};const away=awayAdjust(gs,dayKey());if(away)save();
   const today=dayKey(),playedToday=gs.hist.some(h=>h.d===today);
   const [word,clue]=trailWord(gs.lvl,practice||playedToday),W=word.length,MAX=6;
-  let guesses=[],hinted=false,over=false,note='';startPlay({m:'mind',id:'trail'});document.body.classList.add('trailing');
+  let guesses=[],over=false,note='';startPlay({m:'mind',id:'trail'});document.body.classList.add('trailing');
   const cells=(g,r)=>[...g].map((c,i)=>`<span class="tc t${r[i]}"><b>${c.toUpperCase()}</b><i aria-hidden="true">${r[i]==='r'?'✓':r[i]==='e'?'○':'✗'}</i><span class="sr">${c.toUpperCase()}: ${r[i]==='r'?'right place':r[i]==='e'?'in the word, wrong place':'not in the word'}. </span></span>`).join('');
-  const LEG=document.documentElement.dataset.compact?'✓ right place · ○ wrong place · ✗ not in the word':`Guess the word from the clue. You have ${MAX} tries. ✓ right place · ○ wrong place · ✗ not in the word`;
+  const LEG=document.documentElement.dataset.compact?'✓ right place · ○ wrong place · ✗ not in the word':`Guess the word. You have ${MAX} tries. ✓ right place · ○ wrong place · ✗ not in the word`;
   /* The six rows are always on screen, so the board and the typing box never move. */
   const draw=()=>{
     const rows=Array.from({length:MAX},(_,ri)=>{const g=guesses[ri];
       return g?`<div class="tl">${cells(g,trailFeedback(word,g))}</div>`:`<div class="tl" aria-hidden="true">${Array.from({length:W},()=>`<span class="tc tn${ri===guesses.length?' cur':''}"></span>`).join('')}</div>`}).join('');
     const lg=guesses.length?trailFeedback(word,guesses[guesses.length-1]):null,a=lg?lg.filter(x=>x==='r').length:0,e=lg?lg.filter(x=>x==='e').length:0;
-    o.el.innerHTML=`${away?'<p class="note">Welcome back. We started a bit easier.</p>':''}<div class="prog"><span>Try ${Math.min(guesses.length+1,MAX)} of ${MAX}<span class="sec"> · ${W} letters</span></span>${hinted?`<span class="hv">Starts with&nbsp;<b>${word[0].toUpperCase()}</b></span>`:'<button type="button" class="link" id="th">Hint</button>'}</div><p class="gq clue tr"><b>${practice||playedToday?'Practice clue':'Clue'}:</b> ${esc(clue)}</p><div class="trail" role="group" aria-label="Your guesses">${rows}</div><span class="sr" role="status">${lg?`Last guess: ${a} in the right place, ${e} in the word but in the wrong place.`:''}</span>
+    o.el.innerHTML=`${away?'<p class="note">Welcome back. We started a bit easier.</p>':''}<div class="prog"><span>Try ${Math.min(guesses.length+1,MAX)} of ${MAX}<span class="sec"> · ${W} letters</span></span></div><p class="gq clue tr">${guesses.length>=3?`<b>${practice||playedToday?'Practice clue':'Clue'}:</b> ${esc(clue)}`:`<b>No clue yet.</b> Find the ${W}-letter word from the marks. A clue appears after your third try.`}</p><div class="trail" role="group" aria-label="Your guesses">${rows}</div><span class="sr" role="status">${lg?`Last guess: ${a} in the right place, ${e} in the word but in the wrong place.`:''}</span>
     <form id="tf" autocomplete="off"><label for="tg" class="sr">Your guess, ${W} letters</label><div class="trow2"><input id="tg" maxlength="${W}" autocapitalize="none" spellcheck="false" inputmode="text" placeholder="Your guess" style="text-transform:uppercase"><button class="pri">Guess</button></div><p class="note" id="tm" role="status">${note||LEG}</p></form>`;
     note='';
     const f=$('#tf');$('#tg').focus({preventScroll:true});
-    const th=$('#th');if(th)th.onclick=()=>{hinted=true;draw()};
     f.onsubmit=e=>{e.preventDefault();const g=$('#tg').value.trim().toLowerCase();
       if(g.length!==W||!/^[a-z]+$/.test(g)){$('#tm').textContent=`Please type ${W} letters, a to z.`;return}
       guesses.push(g);const win=g===word;
@@ -862,10 +861,9 @@ function listenDrill(o,l){
 function learnView(){
   const ls=myLangs(),n=m=>st.log.filter(l=>l.mod===m).length;
   const card=(m,title,desc,extra)=>`<a class="cardlink" href="#${m}"><div class="card"><h2 style="font-size:var(--fs-h3)">${title}</h2><p>${desc}</p><span class="note">${extra||n(m)+' session'+(n(m)===1?'':'s')}</span></div></a>`;
-  $('#app').innerHTML=`<h1>Learn</h1><p class="sub">Languages, reading and speaking practice.</p>
+  $('#app').innerHTML=`<h1>Learn</h1><p class="sub">Languages and advanced English.</p>
   <div class="grid">${ls.length?card('es',esTitle(),'Core words, short phrases, then real sentences.',ls.map(l=>LG[l].name+': unit '+(st.units[l]+1)+' of '+UNITS[l].length).join(' · ')):card('es','Languages','You haven’t picked a language yet.','Choose one in Settings')}
-  ${card('en','Advanced English','Precise words, richer vocabulary and reading.')}
-  ${card('coach','Speaking practice','Small talk, stories, clear explanations and listening.')}</div>`}
+  ${card('en','Advanced English','Precise words, richer vocabulary and reading.')}</div>`}
 
 /* ---------- Me tab ---------- */
 function meView(){
@@ -1008,7 +1006,7 @@ function nudgeFor(){
   const t=dayKey();if(me.nudgeHide&&me.nudgeHide>t)return null;
   if(!me.firstUse||Math.round((new Date(t+'T00:00')-new Date(me.firstUse+'T00:00'))/864e5)<7)return null;
   const used=m=>[0,1,2,3,4,5,6].some(i=>(st.days[dayKey(i)]||{})[m]);
-  const order=['es','en','coach'];
+  const order=['es','en'];
   for(const m of order){if(used(m))continue;
     if(m==='es'){if(myLangs().length)return{key:'es',it:NUDGE_ITEMS[myLangs()[0]]};if(hasGoal('lang'))continue;return{key:'es',it:NUDGE_ITEMS.es}}
     return{key:m,it:NUDGE_ITEMS[m]}}
@@ -1098,7 +1096,7 @@ function downloadIcs(p){
 
 /* ---------- onboarding (MG-02) ---------- */
 let ob=null;
-function obSteps(d){const s=['name','goals'];if(d.goals.includes('lang'))s.push('lang');if(d.goals.includes('talk'))s.push('work');s.push('time','remind','tour');return s}
+function obSteps(d){const s=['name','goals'];if(d.goals.includes('lang'))s.push('lang');s.push('time','remind','tour');return s}
 function onboarding(){
   if(!ob){try{ob=JSON.parse(sessionStorage.getItem('cd-setup')||'null')}catch(e){}}
   if(!ob)ob={i:0,d:JSON.parse(JSON.stringify(me.profile))};if(!ob.d||typeof ob.d!=='object')ob={i:0,d:JSON.parse(JSON.stringify(me.profile))};ob.d.minutes=normMinutes(ob.d.minutes);
@@ -1106,7 +1104,7 @@ function onboarding(){
   const steps=obSteps(ob.d),k=steps[Math.min(ob.i,steps.length-1)],n=steps.indexOf(k)+1,last=k==='tour';
   document.title='Welcome · Cerebral Dojo';$('#tabs').innerHTML='';
   let body='';
-  if(k==='name')body=`<img class="logo" src="icons/icon-192.png" alt=""><h1>Welcome to Cerebral Dojo</h1><p class="sec">A few minutes a day of games, languages, reading and conversation practice, to keep your mind busy and curious.</p><p class="note">Free. No account. Your progress stays on this phone.</p>
+  if(k==='name')body=`<img class="logo" src="icons/icon-192.png" alt=""><h1>Welcome to Cerebral Dojo</h1><p class="sec">A few minutes a day of games, languages and reading, to keep your mind busy and curious.</p><p class="note">Free. No account. Your progress stays on this phone.</p>
     <div class="field"><label for="name">What should we call you?</label><span class="hint" id="nameh">Optional. Only shown to you.</span><input id="name" name="name" autocomplete="given-name" maxlength="40" value="${esc(ob.d.name)}" aria-describedby="nameh"></div>`;
   if(k==='goals')body=`<h1>Your goals</h1>${goalsField(ob.d,1)}`;
   if(k==='lang')body=`<h1>Your languages</h1>${langField(ob.d)}`;
@@ -1116,7 +1114,7 @@ function onboarding(){
   if(k==='tour')body=`<h1>Find your way around</h1><p class="sec">Four buttons at the bottom of the screen take you anywhere in one tap.</p><ul class="tour">
     <li>${ICONS.today}<div><b>Today</b><span class="sec"><br>Your plan for today, the daily warm-up and healthy habits.</span></div></li>
     <li>${ICONS.brain}<div><b>Brain</b><span class="sec"><br>Quick games that get easier or harder to suit you, and a picture of your progress.</span></div></li>
-    <li>${ICONS.learn}<div><b>Learn</b><span class="sec"><br>Language lessons, advanced English and speaking practice.</span></div></li>
+    <li>${ICONS.learn}<div><b>Learn</b><span class="sec"><br>Language lessons and advanced English.</span></div></li>
     <li>${ICONS.me}<div><b>Me</b><span class="sec"><br>Your progress, settings and the install guide.</span></div></li></ul>`;
   $('#app').innerHTML=`<form class="ob${k==='time'||k==='remind'||document.documentElement.dataset.compact?' compact':''}" id="obf" data-step="${k}" novalidate><p class="stepno">Step ${n} of ${steps.length}</p>${body}
     <div class="nav"><button type="submit" class="cta">${last?'Start training':'Next'}</button>${n>1?'<button type="button" id="obback">Back</button>':''}</div>
@@ -1140,7 +1138,7 @@ function settingsView(v){
    <div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="given-name" maxlength="40" value="${esc(p.name)}"></div>
    <fieldset id="textsize"><legend>Text size</legend>${[['m','Match my phone'],['l','Larger']].map(([k,t])=>choice('radio','text',k,t,s.text===k)).join('')}<p class="note">Match my phone follows the size set on your phone. Choose Larger if text is still small.</p></fieldset>
    <fieldset><legend>Appearance</legend>${[['auto','Match my phone'],['light','Light'],['dark','Dark']].map(([k,t])=>choice('radio','theme',k,t,s.theme===k)).join('')}</fieldset>
-   ${goalsField(p)}${langField(p)}${workField(p)}${timeFields(p)}${remindFields(p)}
+   ${goalsField(p)}${langField(p)}${timeFields(p)}${remindFields(p)}
   </form>
   <section><h2>Setup</h2><p>Go through the welcome steps again. Your progress is kept.</p><button id="rerun">Run setup again</button></section>
   <section class="danger"><h2>Reset progress</h2><p>Deletes your scores, levels, check-ins and history on this phone. Your name and settings stay.</p><button class="warn" id="reset">Reset my progress…</button></section>

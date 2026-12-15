@@ -1,7 +1,7 @@
 {
   "name": "Cerebral Dojo",
   "short_name": "Cerebral Dojo",
-  "description": "Short daily training for your mind: brain games, Spanish, French, Tagalog and Korean, advanced English and speaking practice.",
+  "description": "Short daily training for your mind: brain games, Spanish, French, Tagalog and Korean, advanced English.",
   "id": "./",
   "start_url": "./#today",
   "scope": "./",

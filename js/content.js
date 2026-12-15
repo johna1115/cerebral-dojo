@@ -231,7 +231,7 @@ const VOCAB=`1|brave|ready to face danger or pain|courageous|cowardly
 1|scarce|hard to find, not enough|rare|plentiful
 1|happy|feeling pleased and glad|cheerful|miserable
 1|ancient|very, very old|old|modern
-1|tiny|extremely small|minute|huge
+1|tiny|extremely small|miniature|huge
 1|silent|making no sound|quiet|noisy
 1|rapid|moving or happening very fast|quick|slow
 1|difficult|not easy to do or understand|hard|easy
@@ -259,7 +259,6 @@ const VOCAB=`1|brave|ready to face danger or pain|courageous|cowardly
 2|prosper|to do well and succeed|thrive|fail
 2|diligent|working carefully and steadily|hardworking|lazy
 2|tranquil|peaceful and still|serene|turbulent
-2|obscure|not well known, or hard to see|unclear|famous
 2|ample|enough, and more than enough|sufficient|inadequate
 2|brief|lasting only a short time|short|lengthy
 2|candid|open and honest in speech|frank|evasive
@@ -300,7 +299,9 @@ const VOCAB=`1|brave|ready to face danger or pain|courageous|cowardly
 3|capricious|changing mood or mind suddenly|fickle|steady
 3|austere|plain and strict, without comfort|severe|luxurious
 3|zealous|full of eager energy for a cause|ardent|apathetic
-3|elusive|hard to find, catch or remember|slippery|obvious
 3|lenient|not strict when punishing|merciful|harsh
 3|cautious|taking care to avoid danger|wary|rash
 3|jovial|cheerful and full of good humour|merry|gloomy`.split('\n').map(l=>{const[t,w,d,s,a]=l.split('|');return{t:+t,w,d,s,a}});
+
+/* Words that could be a fair answer to the same question. Word Match never offers two words from one group together, so there is only one right choice. */
+const VCLUST=['calm serene tranquil quiet silent peaceful noiseless still hushed agitated troubled turbulent noisy loud','honest candid sincere truthful frank forthright genuine open real false deceit dishonest secretive evasive','abundant ample plentiful sufficient enough adequate inadequate scarce rare lacking','diminish dwindle lessen reduce shrink decrease fade grow increase expand enlarge','aloof detached distant cold unfriendly friendly warm amiable genial hostile sociable gregarious solitary reserved outspoken','zealous ardent eager keen enthusiastic apathetic unwilling reluctant willing','cautious prudent wary careful wise reckless rash careless','vague unclear ambiguous confusing lucid clear precise definite transparent opaque','brief short lengthy fleeting ephemeral permanent lasting','hardworking diligent lazy persistent tenacious yielding stubborn obstinate flexible','modest humble boastful arrogant proud','merry jovial cheerful happy gloomy miserable','common ordinary mundane everyday usual unusual','hide conceal reveal','sluggish lethargic energetic'].map(s=>s.split(' '));
