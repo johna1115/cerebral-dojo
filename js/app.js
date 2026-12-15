@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.6.3';
+const APP_VERSION='0.7.0';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'cerebral-dojo.suni-marine.workers.dev',   /* the one official web address */
@@ -215,9 +215,20 @@ const GAMES=[
 {id:'turn',t:'Turn Around',area:'spatial',icon:'↻',secs:45,d:'Turned round, or a mirror image?',how:'Is the right-hand one just turned round? Tap Yes.<br>If it is a mirror image, tap No.',
  trial(el,lvl,S,done){const gl='FRGJPL47Qe2'[rnd(0,10)],step=lvl<=2?90:lvl<=5?45:30,ang=rnd(1,360/step-1)*step,mir=Math.random()<.5;
   yn(el,`<div class="turn"><span>${gl}</span><span style="transform:rotate(${ang}deg) scaleX(${mir?-1:1})">${gl}</span></div>`,!mir,done,'Same one, just turned round?')}},
-{id:'words',t:'Word Match',area:'wordfind',icon:'Aa',secs:45,d:'Does the word match its meaning?',how:'Does the word match its meaning? Tap Yes or No.',
- trial(el,lvl,S,done){const b=wordBank(),it=b[rnd(0,b.length-1)],tr=Math.random()<.5,same=b.filter(x=>x[2]===it[2]&&x[1]!==it[1]),m=tr||!same.length?it[1]:same[rnd(0,same.length-1)][1];
-  yn(el,`<div class="wpair"><small>${esc(it[2])}</small><b${it[3]?` lang="${it[3]}"`:''}>${esc(it[0])}</b><span>${esc(m)}</span></div>`,m===it[1],done,'Does it mean this?')}},
+{id:'words',t:'Word Match',area:'wordfind',icon:'Aa',secs:60,d:'Meanings, synonyms and opposites.',how:'Read the question. Tap the word that fits: the meaning, a word that means the same, or the opposite.',
+ trial(el,lvl,S,done){const tiers=lvl<=3?[1]:lvl<=7?[1,2,2]:[2,3,3],T=tiers[rnd(0,tiers.length-1)],pool=VOCAB.filter(x=>x.t===T),it=pool[rnd(0,pool.length-1)],
+  kind=lvl<=2?'m':['m','s','a'][rnd(0,2)];
+  const bad=x=>x.w===it.w||x.s===it.s||x.w===it.s||x.w===it.a||x.s===it.w||x.a===it.w||x.a===it.a;
+  const ok=VOCAB.filter(x=>!bad(x)&&x.t>=T-1&&x.t<=T);
+  let ans,q,extra=null,note;
+  if(kind==='m'){ans=it.w;q=`<p class="gq clue">${esc(it.d)}</p><p class="gmeta">Which word means this?</p>`;note=`it was “${it.w}”`}
+  else if(kind==='s'){ans=it.s;q=`<p class="gq clue">Closest in meaning to <b>${esc(it.w)}</b></p>`;if(lvl>=4)extra=it.a;note=`“${it.w}” means about the same as “${it.s}”`}
+  else{ans=it.a;q=`<p class="gq clue">The opposite of <b>${esc(it.w)}</b></p>`;if(lvl>=4)extra=it.s;note=`the opposite of “${it.w}” is “${it.a}”`}
+  const used=new Set([ans,it.w]);const ds=[];if(extra&&extra!==ans)ds.push(extra);
+  for(const x of shuffle(ok.map(y=>kind==='m'?y.w:(rnd(0,1)?y.s:y.a)))){if(ds.length>=3)break;if(!used.has(x)&&!ds.includes(x)&&x!==it.w&&x!==it.s&&x!==it.a)ds.push(x)}
+  const o=shuffle([ans,...ds.slice(0,3)]);
+  el.innerHTML=`${q}<div class="opts ans2">${o.map(w=>`<button data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
+  el.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const r=b.dataset.w===ans;el.querySelectorAll('[data-w]').forEach(x=>{x.disabled=true;if(x.dataset.w===ans)x.classList.add('right')});if(!r)b.classList.add('wrong');done(r,12+T,note)})}},
 {id:'shop',t:'Shopping List',area:'memory',icon:'🛒',secs:75,d:'Was the item on the list?',how:'Remember the list. Then tap Yes or No if the next item was on it.',
  trial(el,lvl,S,done){const pool=['bread','milk','eggs','apples','soap','tea','rice','butter','stamps','batteries','candles','soup','cheese','coffee','carrots','towels','honey','flour','onions','pasta','fish','jam','oranges','salt'];
   const k=Math.min(8,2+Math.ceil(lvl*.7)),L=shuffle(pool).slice(0,k),rest=pool.filter(x=>!L.includes(x)),truth=Math.random()<.5,q=truth?L[rnd(0,k-1)]:rest[rnd(0,rest.length-1)];
@@ -923,7 +934,7 @@ const SCIENCE=[
  ['reasoning','What Comes Next is practice at spotting patterns and working out the next step. In the ACTIVE trial, reasoning practice improved reasoning tasks, and that lasted 10 years. It is about those tasks, not a promise for daily life.',['active']],
  ['spatial','Turn Around practises picturing shapes from another side. Studies on spatial training found people improved on spatial tasks, including ones they had not practised. They do not show a change in daily life.',['uttal']],
  ['attention','Odd One Out and Rule Flip practise staying focused and switching rules. The evidence is mixed: one review found no clear effect on attention, though people do improve at the practised games.',['lampit','simons']],
- ['wordfind','Word Match, Word Finding and Word Trail practise finding the right word. We did not find strong research on word games like these. We claim only that they are practice, and fun.',['simons']],
+ ['wordfind','Word Match (meanings, synonyms and opposites), Word Finding and Word Trail practise finding the right word. We did not find strong research on word games like these. We claim only that they are practice, and fun.',['simons']],
  ['maths','Quick Sums practises working out sums in your head. We did not find strong research on this either. People get better at what they practise, and that is all we claim.',['simons']]];
 const srcLinks=ks=>ks.map(k=>`<a href="${SRC[k][1]}" target="_blank" rel="noopener noreferrer">${esc(SRC[k][0])}</a>`).join('; ');
 function scienceView(){

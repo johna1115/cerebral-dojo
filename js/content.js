@@ -225,3 +225,82 @@ const READS=[READ,
 {title:'Planning a small vegetable garden',text:'A good vegetable garden starts with sunlight. Most vegetables need about six hours of direct sun a day, so watch which parts of your garden stay bright before you dig. Next, think about the soil. Soil that crumbles in your hand and holds a little moisture is ideal; heavy clay can be improved by adding compost. Start small. A bed of about two metres by one metre is enough to grow salad leaves, beans and a few herbs, and it is easier to keep free of weeds. Water deeply but less often, in the morning, so the roots grow down rather than staying near the surface. Finally, write down what you planted and when. Next year, those notes will tell you what worked and what to change.',qs:[['How much direct sun do most vegetables need?',['About one hour','About six hours','Only morning light','None'],1],['What does the writer suggest for a first garden?',['A very large plot','A small bed','Only herbs in pots','Planting in the shade'],1],['Why does the writer suggest keeping notes?',['To sell the vegetables','To learn what worked for next year','To check the weather','To count the weeds'],1]]},
 {title:'A short history of the bicycle',text:'The first bicycle-like machine, built in Germany in 1817, had no pedals. Riders sat on a wooden frame and pushed themselves along with their feet. Pedals fixed to the front wheel appeared in the 1860s, and soon after came the high-wheeler, with an enormous front wheel that was fast but tricky to climb onto and dangerous to fall from. In the 1880s the safety bicycle changed everything. It had two wheels of equal size, a chain driving the back wheel, and a seat low enough to put your feet on the ground. Later, air-filled tyres made rides far more comfortable. Because bicycles were cheap and let people travel farther than they could walk, they gave many families, and especially women, new freedom to go places on their own.',qs:[['What was missing on the first bicycle-like machine?',['Wheels','A frame','Pedals','A seat'],2],['What made the safety bicycle different from the high-wheeler?',['A larger front wheel','Two wheels of equal size and a chain','A wooden frame','No seat'],1],['Why did bicycles give people more freedom, according to the passage?',['They were cheap and let people travel farther','They were faster than cars','They needed no rider effort','They could be used only in towns'],0]]},
 {title:'Why bridges use arches',text:'Look at an old stone bridge and you will almost always see arches. An arch works because of its curved shape. When a weight pushes down on the top, the curve turns that push into a force that travels sideways and down through the stones, pressing them tightly together. Stone is very strong when it is squeezed, though weak when it is stretched or bent, so an arch asks the stone to do the one thing it does best. The ends of the arch, called abutments, must be firmly anchored, or the sides would spread apart. Builders of long ago used wooden frames to hold the stones in place until the final stone at the top, the keystone, locked everything together. Many Roman arches are still standing after two thousand years.',qs:[['Why is stone good for an arch?',['It stretches easily','It is very strong when squeezed','It is light','It bends without breaking'],1],['What is the keystone?',['The first stone laid','The final stone at the top','A stone at the base','A wooden frame'],1],['What must the ends of an arch be?',['Painted','Firmly anchored','Made of wood','Left loose'],1]]}];
+
+/* Word Match (MG-33): original short definitions, a synonym and an antonym for each word. tier 1 = everyday, 2 = less common, 3 = uncommon. */
+const VOCAB=`1|brave|ready to face danger or pain|courageous|cowardly
+1|scarce|hard to find, not enough|rare|plentiful
+1|happy|feeling pleased and glad|cheerful|miserable
+1|ancient|very, very old|old|modern
+1|tiny|extremely small|minute|huge
+1|silent|making no sound|quiet|noisy
+1|rapid|moving or happening very fast|quick|slow
+1|difficult|not easy to do or understand|hard|easy
+1|begin|to make a start|start|finish
+1|empty|with nothing inside|vacant|full
+1|honest|telling the truth, not cheating|truthful|dishonest
+1|generous|happy to give more than is needed|giving|selfish
+1|calm|quiet and peaceful, not upset|serene|agitated
+1|weak|without much strength|feeble|strong
+1|permit|to let someone do something|allow|forbid
+1|attractive|pleasing to look at|pretty|ugly
+1|ordinary|usual, nothing special|common|unusual
+1|pause|a short stop before going on|rest|continue
+1|clever|quick to learn and understand|smart|foolish
+1|damp|slightly wet|moist|dry
+2|reluctant|not willing, holding back|unwilling|eager
+2|transparent|easy to see through|clear|opaque
+2|frugal|careful not to spend or waste much|thrifty|wasteful
+2|abundant|more than enough|plentiful|scarce
+2|vague|not clear or exact|unclear|precise
+2|humble|not proud, not showing off|modest|arrogant
+2|hasty|done too quickly, without thought|rushed|careful
+2|sincere|meaning what you say|genuine|false
+2|conceal|to hide something from view|hide|reveal
+2|prosper|to do well and succeed|thrive|fail
+2|diligent|working carefully and steadily|hardworking|lazy
+2|tranquil|peaceful and still|serene|turbulent
+2|obscure|not well known, or hard to see|unclear|famous
+2|ample|enough, and more than enough|sufficient|inadequate
+2|brief|lasting only a short time|short|lengthy
+2|candid|open and honest in speech|frank|evasive
+2|fragile|easily broken or damaged|delicate|sturdy
+2|reduce|to make smaller or less|lessen|increase
+2|hostile|unfriendly, like an enemy|unfriendly|friendly
+2|ponder|to think about something carefully|consider|ignore
+2|tedious|long and boring|dull|exciting
+2|assist|to help someone|help|hinder
+2|modest|not boastful about yourself|humble|boastful
+2|vivid|bright, clear and full of life|bright|dull
+2|stubborn|not willing to change your mind|obstinate|flexible
+2|inevitable|certain to happen, cannot be avoided|unavoidable|avoidable
+3|benevolent|kind and wanting to do good|kindly|malicious
+3|meticulous|very careful about every detail|thorough|careless
+3|ephemeral|lasting only a very short time|fleeting|permanent
+3|lucid|clear and easy to understand|clear|confusing
+3|pragmatic|practical, dealing with things sensibly|practical|idealistic
+3|ambiguous|having more than one possible meaning|unclear|definite
+3|prudent|careful and sensible about the future|wise|reckless
+3|candour|being open and honest|frankness|deceit
+3|scrutinise|to examine very closely|inspect|glance at
+3|eloquent|able to speak clearly and well|articulate|inarticulate
+3|tenacious|holding on firmly, not giving up|persistent|yielding
+3|superfluous|more than is needed|unnecessary|essential
+3|aloof|distant and not friendly|detached|warm
+3|mundane|ordinary and dull|everyday|exciting
+3|resilient|able to recover quickly after trouble|tough|vulnerable
+3|verbose|using more words than are needed|wordy|concise
+3|serene|calm and untroubled|tranquil|troubled
+3|diminish|to become or make smaller|dwindle|grow
+3|lethargic|without energy, slow and sleepy|sluggish|energetic
+3|gregarious|enjoying the company of others|sociable|solitary
+3|amiable|friendly and pleasant|genial|hostile
+3|obsolete|no longer used, out of date|outdated|current
+3|innate|born with you, not learned|inborn|acquired
+3|reticent|slow to speak or share feelings|reserved|outspoken
+3|capricious|changing mood or mind suddenly|fickle|steady
+3|austere|plain and strict, without comfort|severe|luxurious
+3|zealous|full of eager energy for a cause|ardent|apathetic
+3|elusive|hard to find, catch or remember|slippery|obvious
+3|lenient|not strict when punishing|merciful|harsh
+3|cautious|taking care to avoid danger|wary|rash
+3|jovial|cheerful and full of good humour|merry|gloomy`.split('\n').map(l=>{const[t,w,d,s,a]=l.split('|');return{t:+t,w,d,s,a}});
