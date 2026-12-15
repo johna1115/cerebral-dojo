@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.8.2';
+const APP_VERSION='0.8.3';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'cerebral-dojo.suni-marine.workers.dev',   /* the one official web address */
@@ -934,7 +934,7 @@ function privacyView(){
   <section aria-labelledby="pv4"><h2 id="pv4">Good to know</h2>
    <p>If you lose your phone or clear your browser data, your progress goes too, unless you made a backup. Anyone who can open your phone can open the app.</p>
    <p>If you send us feedback, it goes through your own email app, and only when you press send there.</p></section>
-  <ul class="list"><li><a href="#science">About the science</a></li><li><a href="#feedback">Send feedback</a></li></ul>`}
+  <ul class="list"><li><a href="privacy.html">Full privacy policy</a></li><li><a href="#science">About the science</a></li><li><a href="#feedback">Send feedback</a></li></ul>`}
 
 /* ---------- About the science (MG-21) ---------- */
 const SRC={
@@ -1088,6 +1088,7 @@ function backupView(){
   const undo=load(UNDO_KEY);
   $('#app').innerHTML=`<a class="crumb" href="#me">‹ Me</a><h1>Keep my progress safe</h1>
   <p class="sub">Your progress lives on this phone only. A backup is a small file you can keep, or send to yourself, so you can get everything back if you change phone or clear your browser’s data.</p>
+  <p class="note"><b>Keep it private.</b> A backup file is not locked. Anyone who has it can read your name and scores. Keep it somewhere only you can open, and don’t share it.</p>
   <p class="note" id="lastb">${me.lastBackup?'Last backup: '+daysAgo(me.lastBackup)+'.':'You have not made a backup yet.'}</p>
   <div class="acts"><button class="pri" id="bk">Back up now</button><button id="rs">Restore from a backup</button></div>
   <input type="file" id="rf" accept="application/json,.json" hidden>
