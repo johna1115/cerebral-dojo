@@ -7,10 +7,10 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.6.2';
+const APP_VERSION='0.6.3';
 /* One place for values that change at launch. */
 const CONFIG={
-  officialAddress:'cerebraldojo.pages.dev',   /* the one official web address */
+  officialAddress:'cerebral-dojo.suni-marine.workers.dev',   /* the one official web address */
   feedbackEmail:'cerebraldojo.feedback@gmail.com' /* the ONE place the feedback address lives (MG-17) */
 };
 let run=0;
