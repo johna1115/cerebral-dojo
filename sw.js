@@ -1,6 +1,6 @@
 /* Cerebral Dojo service worker: keeps the whole app on the phone so it works offline (MG-06).
    Bump VERSION on every release so phones fetch the new files. */
-const VERSION='cd-v0.8.3'; /* keep in step with APP_VERSION in js/app.js */
+const VERSION='cd-v0.8.4'; /* keep in step with APP_VERSION in js/app.js */
 const FILES=['./','index.html','manifest.webmanifest','css/app.css','js/content.js','js/app.js',
   'fonts/atkinson-400.woff2','fonts/atkinson-700.woff2',
   'icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-icon.png','icons/favicon-32.png'];
