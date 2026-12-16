@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.8.3';
+const APP_VERSION='0.8.5';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'cerebral-dojo.cerebraldojo.workers.dev',   /* the one official web address */
@@ -162,11 +162,11 @@ const WHY={
  mind:'Games that adjust to you give steady practice, and a mix of games practises a mix of skills. You can expect to get better at the games themselves. We do not promise more than that.',
  check:'A few quick activities to get you going. Sleep, stress and time of day change any one day, so look at the pattern, not one result.',
  es:'Learning a language uses listening, memory and quick thinking together. It is a good way to keep your mind busy, and it is fun to learn.',
- en:'Looking for the exact word and reading closely give your vocabulary regular use. Cards that come back over several days are a well-known way to help words stick.',
+ en:'Looking for the exact word and reading closely give your vocabulary regular use. Cards that come back over several days are one way many people find words stick.',
  coach:'Saying your thoughts out loud, in order, is practice for real conversations.',
  speed:'Quick look practises how fast you notice things. Short, regular practice usually helps with the game you practise. Whether it changes daily life is less clear.',
- habits:'Research links regular movement, meals rich in vegetables, beans, fish and nuts, good sleep and time with other people with better thinking in later life. These are everyday habits, not a treatment or a promise. This is general information, not medical advice. Ask your doctor about your own health.'};
-const why=k=>`<details class="why"><summary>Why this helps</summary><p>${WHY[k]} <a href="#science">About the science</a></p></details>`;
+ habits:'Research links regular movement, meals rich in vegetables, beans, fish and nuts, good sleep and time with other people with better thinking in later life, though research cannot say they will protect any one person. These are everyday habits, not a treatment or a promise. This is general information, not medical advice. Ask your doctor about your own health.'};
+const why=k=>`<details class="why"><summary>About this game</summary><p>${WHY[k]} <a href="#science">About the science</a></p></details>`;
 
 /* ---------- brain games ---------- */
 const AREAS=[['speed','Speed of seeing','var(--g-speed)'],['memory','Everyday memory','var(--g-memory)'],['shortmem','Short-term memory','var(--g-memory)'],['reasoning','Reasoning','var(--g-problem)'],['spatial','Spatial thinking','var(--g-flex)'],['attention','Attention and focus','var(--g-attention)'],['wordfind','Word finding','var(--g-language)'],['maths','Mental maths','var(--g-problem)']];
@@ -215,23 +215,23 @@ const GAMES=[
 {id:'turn',t:'Turn Around',area:'spatial',icon:'↻',secs:45,d:'Turned round, or a mirror image?',how:'Is the right-hand one just turned round? Tap Yes.<br>If it is a mirror image, tap No.',
  trial(el,lvl,S,done){const gl='FRGJPL47Qe2'[rnd(0,10)],step=lvl<=2?90:lvl<=5?45:30,ang=rnd(1,360/step-1)*step,mir=Math.random()<.5;
   yn(el,`<div class="turn"><span>${gl}</span><span style="transform:rotate(${ang}deg) scaleX(${mir?-1:1})">${gl}</span></div>`,!mir,done,'Same one, just turned round?')}},
-{id:'words',t:'Word Match',area:'wordfind',icon:'Aa',secs:60,d:'Meanings, synonyms and opposites.',how:'Read the question. Tap the word that fits: the meaning, a word that means the same, or the opposite.',
+{id:'words',t:'Word Match',area:'wordfind',icon:'Aa',secs:60,d:'Meanings, synonyms and opposites.',how:'Read the question. Tap the word that matches: the meaning, a word that means the same, or a word that means the opposite.',
  trial(el,lvl,S,done){const tiers=lvl<=3?[1]:lvl<=7?[1,2,2]:[2,3,3],T=tiers[rnd(0,tiers.length-1)],pool=VOCAB.filter(x=>x.t===T),it=pool[rnd(0,pool.length-1)],
   kind=lvl<=2?'m':['m','s','a'][rnd(0,2)];
   const bad=x=>x.w===it.w||x.s===it.s||x.w===it.s||x.w===it.a||x.s===it.w||x.a===it.w||x.a===it.a;
   const ok=VOCAB.filter(x=>!bad(x)&&x.t>=T-1&&x.t<=T);
   let ans,q,extra=null,note;
   if(kind==='m'){ans=it.w;q=`<p class="gq clue">${esc(it.d)}</p><p class="gmeta">Which word means this?</p>`;note=`it was “${it.w}”`}
-  else if(kind==='s'){ans=it.s;q=`<p class="gq clue">Closest in meaning to <b>${esc(it.w)}</b></p>`;if(lvl>=4)extra=it.a;note=`“${it.w}” means about the same as “${it.s}”`}
-  else{ans=it.a;q=`<p class="gq clue">The opposite of <b>${esc(it.w)}</b></p>`;if(lvl>=4)extra=it.s;note=`the opposite of “${it.w}” is “${it.a}”`}
+  else if(kind==='s'){ans=it.s;q=`<p class="gq clue">Which word means almost the same as <b>${esc(it.w)}</b>?</p>`;if(lvl>=4)extra=it.a;note=`“${it.w}” means about the same as “${it.s}”`}
+  else{ans=it.a;q=`<p class="gq clue">Which word means the opposite of <b>${esc(it.w)}</b>?</p>`;if(lvl>=4)extra=it.s;note=`the opposite of “${it.w}” is “${it.a}”`}
   const used=new Set([ans,it.w]);const ds=[];if(extra&&extra!==ans)ds.push(extra);
   for(const x of shuffle(ok.map(y=>kind==='m'?y.w:(rnd(0,1)?y.s:y.a)))){if(ds.length>=3)break;if(!used.has(x)&&!ds.includes(x)&&x!==it.w&&x!==it.s&&x!==it.a&&!VCLUST.some(g=>g.includes(x)&&(g.includes(it.w)||g.includes(ans))))ds.push(x)}
   const o=shuffle([ans,...ds.slice(0,3)]);
   el.innerHTML=`${q}<div class="opts ans2">${o.map(w=>`<button data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
   el.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const r=b.dataset.w===ans;el.querySelectorAll('[data-w]').forEach(x=>{x.disabled=true;if(x.dataset.w===ans)x.classList.add('right')});if(!r)b.classList.add('wrong');done(r,12+T,note)})}},
-{id:'order',t:'Word Order Recall',area:'shortmem',icon:'1·2·3',secs:90,minN:3,d:'Remember the order of the words.',how:'Words appear one at a time. Then a quick question keeps you busy. Last, say which word came at a place you are asked about.',
+{id:'order',t:'Word Order Recall',area:'shortmem',icon:'1·2·3',secs:90,minN:3,d:'Remember the order of the words.',how:'Words appear one at a time. Then a quick question keeps you busy. Last, you are asked which word came 1st, 2nd or 3rd.',
  trial(el,lvl,S,done){const pool=['river','lamp','cherry','ladder','window','pencil','garden','button','pillow','candle','basket','bridge','mirror','spoon','ticket','anchor','carpet','violin','kettle','meadow','ribbon','saddle','teapot','wallet','jacket','tulip','feather','magnet','harbour','lantern'];
-  const k=Math.min(6,3+Math.floor((lvl+1)/3)),L=shuffle(pool).slice(0,k),show=Math.max(1100,1500-lvl*40),gap=Math.min(15,3+Math.round(lvl*1.2));
+  const k=Math.min(6,3+Math.floor((lvl+1)/3)),L=shuffle(pool).slice(0,k),show=Math.max(1100,1500-lvl*40),gap=lvl<=7?Math.min(8,3+Math.round(lvl*.7)):Math.min(12,8+(lvl-7));
   const ord=['1st','2nd','3rd','4th','5th','6th'];
   const pos=lvl<=3?[0,k-1][rnd(0,1)]:lvl<=6?rnd(0,k-1):rnd(1,k-2);
   const alive=()=>el.isConnected;let i=0;const wait=(ms,fn)=>{let left=ms;const h=setInterval(()=>{if(!alive()){clearInterval(h);return}if(clockPausedAt)return;left-=100;if(left<=0){clearInterval(h);fn()}},100)};
@@ -239,13 +239,13 @@ const GAMES=[
   const step=()=>{if(!alive())return;if(i>=k){pause();return}const w=$('#wo');if(!w)return;w.textContent=L[i];i++;wait(show,()=>{const w2=$('#wo');if(w2)w2.innerHTML='&nbsp;';wait(250,step)})};
   const quiz=()=>{const t=rnd(0,2);let q,ans,opts;
     if(t===0){const n=rnd(11,98);q=`Is ${n} odd or even?`;ans=n%2?'Odd':'Even';opts=['Odd','Even']}
-    else if(t===1){const n=rnd(5,12);q=`Count back by 1 from ${n}. What comes next?`;ans=String(n-1);opts=shuffle([String(n-1),String(n+1),String(n-2)])}
+    else if(t===1){const n=rnd(5,12);q=`What is one less than ${n}?`;ans=String(n-1);opts=shuffle([String(n-1),String(n+1),String(n-2)])}
     else{const a1=rnd(2,9),b1=rnd(2,9);q=`${a1} + ${b1} = ?`;ans=String(a1+b1);opts=shuffle([String(a1+b1),String(a1+b1+1),String(a1+b1-1)])}
     return{q,ans,opts}};
-  const pause=()=>{let over=false;wait(gap*1000,()=>{over=true;ask2()});
-    const ask=()=>{if(!alive()||over)return;const z=quiz();
+  const pause=()=>{let over=false,busy=false;wait(gap*1000,()=>{over=true;if(!busy)ask2()});
+    const ask=()=>{if(!alive()||over)return;const z=quiz();busy=true;
       el.innerHTML=`<p class="gq">Keep busy for a moment <span class="sec">(this question does not count)</span></p><p class="gq clue">${z.q}</p><div class="opts ans2">${z.opts.map(o=>`<button data-q="${o}">${o}</button>`).join('')}</div><p class="gmeta" role="status" aria-live="polite" id="qf">&nbsp;</p>`;
-      el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{el.querySelectorAll('[data-q]').forEach(x=>x.disabled=true);const r=b.dataset.q===z.ans;$('#qf').textContent=r?'✓ Right':'✗ It was '+z.ans;wait(700,ask)})};
+      el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{el.querySelectorAll('[data-q]').forEach(x=>x.disabled=true);busy=false;const r=b.dataset.q===z.ans;$('#qf').textContent=r?'✓ Right':'✗ It was '+z.ans;wait(700,over?ask2:ask)})};
     ask()};
   const ask2=()=>{if(!alive())return;const o=shuffle(L);
     el.innerHTML=`<p class="gq">What was the <b>${ord[pos]}</b> word?</p><div class="opts ans2">${o.map(w=>`<button data-w="${w}">${w}</button>`).join('')}</div>`;
@@ -323,7 +323,7 @@ function workoutIds(){const d=dayKey();if(st.wk&&st.wk.d===d)return st.wk.ids;
   const ids=[],q=lastPlayed('speed');if(!q||q<dayKey(2))ids.push('speed');
   const order=AREAS.map(a=>a[0]).filter(a=>!(a==='speed'&&ids.length)).sort((a,b)=>(areaIdx(a)??-1)-(areaIdx(b)??-1)||Math.random()-.5);
   const n=wkCount();
-  for(const a of order){if(ids.length>=n)break;const g=MODS.mind.acts.filter(x=>x.area===a&&!ids.includes(x.id)).sort((x,y)=>lastPlayed(x.id).localeCompare(lastPlayed(y.id)))[0];if(g)ids.push(g.id)}
+  for(const a of order){if(ids.length>=n)break;const g=MODS.mind.acts.filter(x=>x.area===a&&!ids.includes(x.id)).sort((x,y)=>lastPlayed(x.id).localeCompare(lastPlayed(y.id))||Math.random()-.5)[0];if(g)ids.push(g.id)}
   st.wk={d,ids,done:[]};save();return ids}
 const wkText=n=>plural(n,'game');
 const wkState=()=>{const w=st.wk&&st.wk.d===dayKey()?st.wk:null,N=w?w.ids.length:wkCount(),dn=w?w.done.length:0;return{N,dn,all:!!w&&dn>=N}};
@@ -352,7 +352,7 @@ const coachVisible=c=>c[5]==='all'||c[5]===P().work;
 const MODS={
 mind:{n:'Brain games',s:'Quick games that adapt to you: speed, memory, attention, flexibility, problem solving and language.',c:'c1',i:'Bg',acts:[
  {id:'workout',t:'Daily workout',d:'A few games, one after another. How many depends on your daily time.',run:workout},
- {id:'trail',t:'Word Trail',area:'wordfind',icon:'W',d:'Guess the word from the marks.',run:o=>wordTrail(o,false)},
+ {id:'trail',t:'Word Trail',area:'wordfind',icon:'W',d:'Guess the word. Symbols show which letters are right.',run:o=>wordTrail(o,false)},
  {id:'speed',t:'Quick look',area:'speed',icon:'✦',d:'A shape and a star flash by.',run:speedDrill},
  ...GAMES.map(G=>({id:G.id,t:G.t,area:G.area,icon:G.icon,d:G.d,run:o=>playGame(o,G)}))]},
 es:{n:'Languages',s:'Learn a few words at a time, put them into short phrases, then read real sentences.',c:'c2',i:'Lg',acts:[
@@ -480,7 +480,7 @@ function home(){
     b.setAttribute('aria-pressed',String(i<0));b.querySelector('.note').textContent=weekCount(k)+' of 7 days';$('#habwk').innerHTML=habWeek()});
 }
 const LEGACY={span:'Digit span',stroop:'Colour clash',seq:'Number patterns',switch:'Rule switch'};
-function actName(m,id){if(id==='check')return'Daily warm-up';if(LEGACY[id])return LEGACY[id];const a=MODS[m]&&MODS[m].acts.find(x=>x.id===id);return a?a.t:id}
+function actName(m,id){if(id==='check')return'Daily warm-up';if(id==='find')return'Word Finding (retired)';if(LEGACY[id])return LEGACY[id];const a=MODS[m]&&MODS[m].acts.find(x=>x.id===id);return a?a.t:id}
 function modView(m){
   setIngame(false);$('#app').classList.remove('acting');
   const M=MODS[m],title=m==='es'?esTitle():M.n;
@@ -661,7 +661,7 @@ function checkupView(){
     <p class="note">One answer either way is normal. “Steady” means within the normal ups and downs of any day. Results change with sleep, mood and health, and a short check can vary a lot. This is not a medical test. If you are ever worried about your memory, talk to your doctor.</p></section>`;
     const n=st.checks.length;if(n>=2&&lowerCheck(st.checks[n-1],done)&&lowerCheck(st.checks[n-2],done))h+=`<div class="banner"><h2>A gentle note</h2><p>Scores go up and down with sleep, mood and health. If you are ever worried about your memory, it is a good idea to talk to your doctor.</p></div>`}
   h+='</div>';$('#app').innerHTML=h;const b=$('#cu');if(b)b.onclick=()=>runCheckup(S.kind,false);const c2=$('#cs');if(c2)c2.onclick=()=>askDlg('Start again?',(pc===1?'Your finished section is saved on this phone. If you start again, it will be removed.':'Your '+pc+' finished sections are saved on this phone. If you start again, they will be removed.'),'Start again','Keep what I have',()=>runCheckup(S.kind,true))}
-const SECTION_LINE={speed:'A shape flashes in the middle. Pick the shape you saw.',memory:'Remember a short shopping list. Then say if an item was on it.',shortmem:'Shapes appear one at a time. Is each the same as the last?',reasoning:'Numbers follow a pattern. Pick the one that comes next.',spatial:'Is the right-hand one just turned round? Or is it a mirror image?',attention:'One character is different. Tap it.',wordfind:'Read the question. Tap the word that fits: the meaning, a word that means the same, or the opposite.',maths:'Is the answer to each sum right? Tap Yes or No.'};
+const SECTION_LINE={speed:'A shape flashes in the middle. Pick the shape you saw.',memory:'Remember a short shopping list. Then say if an item was on it.',shortmem:'Shapes appear one at a time. Is each the same as the last?',reasoning:'Numbers follow a pattern. Pick the one that comes next.',spatial:'Is the right-hand one just turned round? Or is it a mirror image?',attention:'One character is different. Tap it.',wordfind:'Read the question. Tap the word that matches: the meaning, a word that means the same, or a word that means the opposite.',maths:'Is the answer to each sum right? Tap Yes or No.'};
 /* One question box: the question area on top and a feedback line that always keeps its place. */
 const mkHolder=()=>{const h=document.createElement('div');h.innerHTML='<div class="trialhost"></div><p class="fbline"></p>';return h};
 const fbDone=(holder,res,nextTxt)=>(v,pts,msg)=>{if(v==null){res(null);return}showFb(holder,v,msg,nextTxt);setTimeout(()=>res(v),v?FB_RIGHT:FB_WRONG)};
@@ -946,11 +946,11 @@ const SRC={
 const SCIENCE=[
  ['speed','Quick look is practice at noticing things fast. In a large trial of older adults, speed practice improved speed tasks, and that was still true 10 years later. That is about the trained tasks, so we do not claim it changes daily life.',['active','lampit']],
  ['memory','Shopping List is practice at remembering everyday things. A review found small memory gains soon after computer training. In the large ACTIVE trial, the memory training gains had faded by 10 years. So play it for practice, not as a promise.',['lampit','active']],
- ['shortmem','Snap Match, Tile Recall and Word Order Recall practise holding a few things in mind for a moment. A review found small gains on working memory tests, but no firm proof that this kind of training works on its own. You do get better at the games you practise.',['lampit','simons']],
+ ['shortmem','Snap Match, Tile Recall and Word Order Recall practise holding a few things in mind for a moment. A review found small gains on working memory tests. Gains on the practised games may not carry over to everyday life. You do get better at the games you practise.',['lampit','simons']],
  ['reasoning','What Comes Next is practice at spotting patterns and working out the next step. In the ACTIVE trial, reasoning practice improved reasoning tasks, and that lasted 10 years. It is about those tasks, not a promise for daily life.',['active']],
  ['spatial','Turn Around practises picturing shapes from another side. Studies on spatial training found people improved on spatial tasks, including ones they had not practised. They do not show a change in daily life.',['uttal']],
  ['attention','Odd One Out and Rule Flip practise staying focused and switching rules. The evidence is mixed: one review found no clear effect on attention, though people do improve at the practised games.',['lampit','simons']],
- ['wordfind','Word Match (meanings, synonyms and opposites) and Word Trail practise finding the right word. We did not find strong research on word games like these. We claim only that they are practice, and fun.',['simons']],
+ ['wordfind','Word Match (meanings, synonyms and opposites) and Word Trail practise word knowledge and spelling. We did not find strong research on word games like these. We claim only that they are practice, and fun.',['simons']],
  ['maths','Quick Sums practises working out sums in your head. We did not find strong research on this either. People get better at what they practise, and that is all we claim.',['simons']]];
 const srcLinks=ks=>ks.map(k=>`<a href="${SRC[k][1]}" target="_blank" rel="noopener noreferrer">${esc(SRC[k][0])}</a>`).join('; ');
 function scienceView(){
@@ -962,7 +962,7 @@ function scienceView(){
    <li>Results change from day to day with sleep, mood and health.</li>
    <li>This is not a medical test. If you are worried about your memory, talk to your doctor.</li>
    <li><b>No doctor or medical expert has reviewed this app.</b> The notes below come from published research that we read, and we may have got something wrong.</li></ul></section>
-  <section aria-labelledby="sc2"><h2 id="sc2">Habits that matter</h2><p>A big 2024 review of dementia risk lists 14 things that can be changed, such as hearing, vision, cholesterol, being active and seeing people. Brain games are not on that list. Please talk to your doctor about your health checks.</p><p class="note">${srcLinks(['lancet'])}</p></section>
+  <section aria-labelledby="sc2"><h2 id="sc2">Habits that matter</h2><p>A big 2024 review of dementia risk lists 14 things that can be changed, such as hearing, vision, cholesterol, being active and seeing people. Brain games are not on that list, and this app does not claim to lower anyone’s risk. Please talk to your doctor about your health checks.</p><p class="note">${srcLinks(['lancet'])}</p></section>
   <section aria-labelledby="sc3"><h2 id="sc3">The 8 skills</h2>
   ${SCIENCE.map(([k,t,src])=>`<div style="border-top:1px solid var(--line);padding:.5rem 0"><h3 style="margin:.2rem 0">${esc(AREAN[k])}</h3><p style="margin:.2rem 0">${esc(t)}</p><p class="note" style="margin:.2rem 0">Sources: ${srcLinks(src)}</p></div>`).join('')}</section>
   <p class="note">The source links open in your browser and need an internet connection.</p>`}

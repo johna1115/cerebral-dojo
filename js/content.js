@@ -229,67 +229,63 @@ const READS=[READ,
 /* Word Match (MG-35): original short definitions, a synonym and an antonym for each word. tier 1 = everyday, 2 = less common, 3 = uncommon. */
 const VOCAB=`1|brave|ready to face danger or pain|courageous|cowardly
 1|scarce|hard to find, not enough|rare|plentiful
-1|happy|feeling pleased and glad|cheerful|miserable
+1|happy|feeling pleased and glad|cheerful|sad
 1|ancient|very, very old|old|modern
-1|tiny|extremely small|miniature|huge
+1|tiny|extremely small|little|huge
 1|silent|making no sound|quiet|noisy
 1|rapid|moving or happening very fast|quick|slow
 1|difficult|not easy to do or understand|hard|easy
 1|begin|to make a start|start|finish
 1|empty|with nothing inside|vacant|full
 1|honest|telling the truth, not cheating|truthful|dishonest
-1|generous|happy to give more than is needed|giving|selfish
-1|calm|quiet and peaceful, not upset|serene|agitated
+1|generous|happy to give more than is needed|charitable|stingy
+1|calm|quiet and peaceful, not upset|peaceful|worried
 1|weak|without much strength|feeble|strong
 1|permit|to let someone do something|allow|forbid
 1|attractive|pleasing to look at|pretty|ugly
-1|ordinary|usual, nothing special|common|unusual
-1|pause|a short stop before going on|rest|continue
+1|ordinary|usual, nothing special|normal|unusual
+1|pause|a short stop before going on|break|continue
 1|clever|quick to learn and understand|smart|foolish
 1|damp|slightly wet|moist|dry
 2|reluctant|not willing, holding back|unwilling|eager
 2|transparent|easy to see through|clear|opaque
 2|frugal|careful not to spend or waste much|thrifty|wasteful
-2|abundant|more than enough|plentiful|scarce
-2|vague|not clear or exact|unclear|precise
+2|abundant|present in very large amounts|plentiful|scarce
+2|vague|not clear or exact|hazy|precise
 2|humble|not proud, not showing off|modest|arrogant
 2|hasty|done too quickly, without thought|rushed|careful
-2|sincere|meaning what you say|genuine|false
+2|sincere|meaning what you say|genuine|insincere
 2|conceal|to hide something from view|hide|reveal
-2|prosper|to do well and succeed|thrive|fail
+2|prosper|to do well and succeed|thrive|struggle
 2|diligent|working carefully and steadily|hardworking|lazy
 2|tranquil|peaceful and still|serene|turbulent
-2|ample|enough, and more than enough|sufficient|inadequate
+2|ample|quite enough, with some to spare|sufficient|inadequate
 2|brief|lasting only a short time|short|lengthy
 2|candid|open and honest in speech|frank|evasive
 2|fragile|easily broken or damaged|delicate|sturdy
 2|reduce|to make smaller or less|lessen|increase
-2|hostile|unfriendly, like an enemy|unfriendly|friendly
-2|ponder|to think about something carefully|consider|ignore
-2|tedious|long and boring|dull|exciting
+2|hostile|showing anger or dislike towards someone|unfriendly|friendly
+2|tedious|long and uninteresting|boring|exciting
 2|assist|to help someone|help|hinder
-2|modest|not boastful about yourself|humble|boastful
 2|vivid|bright, clear and full of life|bright|dull
 2|stubborn|not willing to change your mind|obstinate|flexible
-2|inevitable|certain to happen, cannot be avoided|unavoidable|avoidable
+2|inevitable|bound to happen|unavoidable|avoidable
 3|benevolent|kind and wanting to do good|kindly|malicious
 3|meticulous|very careful about every detail|thorough|careless
 3|ephemeral|lasting only a very short time|fleeting|permanent
 3|lucid|clear and easy to understand|clear|confusing
 3|pragmatic|practical, dealing with things sensibly|practical|idealistic
 3|ambiguous|having more than one possible meaning|unclear|definite
-3|prudent|careful and sensible about the future|wise|reckless
-3|candour|being open and honest|frankness|deceit
-3|scrutinise|to examine very closely|inspect|glance at
+3|prudent|careful and sensible about the future|sensible|reckless
+3|scrutinise|to examine very closely|inspect|skim
 3|eloquent|able to speak clearly and well|articulate|inarticulate
 3|tenacious|holding on firmly, not giving up|persistent|yielding
 3|superfluous|more than is needed|unnecessary|essential
 3|aloof|distant and not friendly|detached|warm
 3|mundane|ordinary and dull|everyday|exciting
-3|resilient|able to recover quickly after trouble|tough|vulnerable
+3|resilient|able to recover quickly after trouble|hardy|fragile
 3|verbose|using more words than are needed|wordy|concise
 3|serene|calm and untroubled|tranquil|troubled
-3|diminish|to become or make smaller|dwindle|grow
 3|lethargic|without energy, slow and sleepy|sluggish|energetic
 3|gregarious|enjoying the company of others|sociable|solitary
 3|amiable|friendly and pleasant|genial|hostile
@@ -297,11 +293,25 @@ const VOCAB=`1|brave|ready to face danger or pain|courageous|cowardly
 3|innate|born with you, not learned|inborn|acquired
 3|reticent|slow to speak or share feelings|reserved|outspoken
 3|capricious|changing mood or mind suddenly|fickle|steady
-3|austere|plain and strict, without comfort|severe|luxurious
+3|austere|very plain, with no comforts|spartan|luxurious
 3|zealous|full of eager energy for a cause|ardent|apathetic
-3|lenient|not strict when punishing|merciful|harsh
-3|cautious|taking care to avoid danger|wary|rash
-3|jovial|cheerful and full of good humour|merry|gloomy`.split('\n').map(l=>{const[t,w,d,s,a]=l.split('|');return{t:+t,w,d,s,a}});
+3|lenient|not strict when punishing|tolerant|harsh
+3|cautious|taking care to avoid danger|careful|rash
+3|jovial|cheerful and full of good humour|merry|gloomy1|big|large in size|large|small
+1|rich|having a lot of money|wealthy|poor
+1|simple|easy to understand or do|easy|complicated
+1|angry|feeling very cross|furious|calm
+1|danger|a chance of being hurt|risk|safety
+1|wide|large from side to side|broad|narrow
+1|buy|to get something by paying for it|purchase|sell
+2|enormous|extremely large|huge|tiny
+2|rigid|stiff, does not bend|stiff|flexible
+2|anxious|worried and uneasy|nervous|relaxed
+2|trivial|of very little importance|minor|significant
+2|reveal|to let something be seen or known|disclose|conceal
+3|opulent|very rich and grand|lavish|austere
+3|extravagant|spending far more than is needed|wasteful|thrifty
+`.split('\n').map(l=>{const[t,w,d,s,a]=l.split('|');return{t:+t,w,d,s,a}});
 
 /* Words that could be a fair answer to the same question. Word Match never offers two words from one group together, so there is only one right choice. */
-const VCLUST=['calm serene tranquil quiet silent peaceful noiseless still hushed agitated troubled turbulent noisy loud','honest candid sincere truthful frank forthright genuine open real false deceit dishonest secretive evasive','abundant ample plentiful sufficient enough adequate inadequate scarce rare lacking','diminish dwindle lessen reduce shrink decrease fade grow increase expand enlarge','aloof detached distant cold unfriendly friendly warm amiable genial hostile sociable gregarious solitary reserved outspoken','zealous ardent eager keen enthusiastic apathetic unwilling reluctant willing','cautious prudent wary careful wise reckless rash careless','vague unclear ambiguous confusing lucid clear precise definite transparent opaque','brief short lengthy fleeting ephemeral permanent lasting','hardworking diligent lazy persistent tenacious yielding stubborn obstinate flexible','modest humble boastful arrogant proud','merry jovial cheerful happy gloomy miserable','common ordinary mundane everyday usual unusual rare uncommon','hide conceal reveal','sluggish lethargic energetic','hasty hurried rushed rapid quick fast swift slow careful','clever smart bright foolish stupid slow','superfluous unnecessary needless essential abundant ample plentiful excess','verbose wordy concise short brief lengthy'].map(s=>s.split(' '));
+const VCLUST=['calm serene tranquil quiet silent peaceful noiseless still hushed agitated troubled turbulent noisy loud','honest candid sincere truthful frank forthright genuine open real false deceit dishonest secretive evasive','abundant ample plentiful sufficient enough adequate inadequate scarce rare lacking','diminish dwindle lessen reduce shrink decrease fade grow increase expand enlarge','aloof detached distant cold unfriendly friendly warm amiable genial hostile sociable gregarious solitary reserved outspoken','zealous ardent eager keen enthusiastic apathetic unwilling reluctant willing','cautious prudent wary careful wise reckless rash careless','vague unclear ambiguous confusing lucid clear precise definite transparent opaque','brief short lengthy fleeting ephemeral permanent lasting','hardworking diligent lazy persistent tenacious yielding stubborn obstinate flexible','modest humble boastful arrogant proud','merry jovial cheerful happy glad sad gloomy miserable','common ordinary mundane everyday usual unusual rare uncommon','hide conceal reveal','sluggish lethargic energetic slow','hasty hurried rushed rapid quick fast swift slow careful','clever smart bright foolish stupid slow','superfluous unnecessary needless essential abundant ample plentiful excess','verbose wordy concise short brief lengthy','clever smart bright wise sensible foolish stupid prudent','weak feeble fragile delicate frail strong sturdy tough hardy resilient','ancient old antique modern outdated obsolete current','lenient tolerant merciful harsh severe strict austere spartan lavish luxurious opulent','tiny little small miniature huge enormous big large','big large wide broad narrow','rich wealthy poor','angry furious cross calm peaceful worried relaxed anxious nervous','danger risk safety safe','buy purchase sell','trivial minor significant important','stiff rigid flexible','plain simple easy complicated fancy','extravagant wasteful thrifty frugal economical lavish'].map(s=>s.split(' '));
