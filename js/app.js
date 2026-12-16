@@ -10,7 +10,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const APP_VERSION='0.8.3';
 /* One place for values that change at launch. */
 const CONFIG={
-  officialAddress:'cerebral-dojo.suni-marine.workers.dev',   /* the one official web address */
+  officialAddress:'cerebral-dojo.cerebraldojo.workers.dev',   /* the one official web address */
   feedbackEmail:'cerebraldojo.feedback@gmail.com' /* the ONE place the feedback address lives (MG-17) */
 };
 let run=0;
