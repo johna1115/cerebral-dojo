@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.8.7';
+const APP_VERSION='0.8.8';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'cerebral-dojo.cerebraldojo.workers.dev',   /* the one official web address */
@@ -77,7 +77,7 @@ function cleanProgress(q,b){
   out.lang=LANGS.includes(q.lang)?q.lang:'es';out.esLevel=typeof q.esLevel==='string'?q.esLevel.slice(0,2):'';out.frLevel=typeof q.frLevel==='string'?q.frLevel.slice(0,2):'';
   out.review=null;if(isO(q.review)){const r=q.review,plan={};if(isO(r.plan))['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d=>{if(Array.isArray(r.plan[d]))plan[d]=r.plan[d].filter(idOK).slice(0,12)});
     out.review={summary:str(r.summary,400),focus:str(r.focus,400),habits:str(r.habits,400),at:typeof r.at==='string'&&DATE_RE.test(r.at)?r.at:'',auto:!!r.auto,plan}}
-  out.wk=null;if(isO(q.wk)&&typeof q.wk.d==='string'&&DATE_RE.test(q.wk.d)&&Array.isArray(q.wk.ids)&&Array.isArray(q.wk.done)){const ok=GAMES.map(g=>g.id).concat('speed','trail'),ids=q.wk.ids.filter(x=>ok.includes(x)).filter((x,i,a)=>a.indexOf(x)===i).slice(0,8);
+  out.wk=null;if(isO(q.wk)&&typeof q.wk.d==='string'&&DATE_RE.test(q.wk.d)&&Array.isArray(q.wk.ids)&&Array.isArray(q.wk.done)){const ok=GAMES.filter(g=>!g.hide).map(g=>g.id).concat('speed','trail'),ids=q.wk.ids.filter(x=>ok.includes(x)).filter((x,i,a)=>a.indexOf(x)===i).slice(0,8);
     if(ids.length&&(ids.length===wkCount()||ids.length===3))out.wk={d:q.wk.d,ids,done:q.wk.done.filter(x=>ids.includes(x)),rec:q.wk.rec?1:0}}
   out.readIdx=Number.isInteger(q.readIdx)?q.readIdx:undefined;
   return out}
@@ -218,7 +218,7 @@ const GAMES=[
 {id:'turn',t:'Turn Around',area:'spatial',icon:'↻',secs:45,d:'Turned round, or a mirror image?',how:'Is the right-hand one just turned round? Tap Yes.<br>If it is a mirror image, tap No.',
  trial(el,lvl,S,done){const gl='FRGJPL47Qe2'[rnd(0,10)],step=lvl<=2?90:lvl<=5?45:30,ang=rnd(1,360/step-1)*step,mir=Math.random()<.5;
   yn(el,`<div class="turn"><span>${gl}</span><span style="transform:rotate(${ang}deg) scaleX(${mir?-1:1})">${gl}</span></div>`,!mir,done,'Same one, just turned round?')}},
-{id:'words',t:'Word Match',area:'wordfind',icon:'Aa',secs:60,d:'Meanings, synonyms and opposites.',how:'Read the question. Tap the word that matches: the meaning, a word that means the same, or a word that means the opposite.',
+{id:'words',hide:1,t:'Word Match',area:'wordfind',icon:'Aa',secs:60,d:'Meanings, synonyms and opposites.',how:'Read the question. Tap the word that matches: the meaning, a word that means the same, or a word that means the opposite.',
  trial(el,lvl,S,done){const tiers=lvl<=3?[1]:lvl<=7?[1,2,2]:[2,3,3],T=tiers[rnd(0,tiers.length-1)],pool=VOCAB.filter(x=>x.t===T),it=pool[rnd(0,pool.length-1)],
   kind=lvl<=2?'m':['m','s','a'][rnd(0,2)];
   const bad=x=>x.w===it.w||x.s===it.s||x.w===it.s||x.w===it.a||x.s===it.w||x.a===it.w||x.a===it.a;
@@ -232,12 +232,11 @@ const GAMES=[
   const o=shuffle([ans,...ds.slice(0,3)]);
   el.innerHTML=`${q}<div class="opts ans2">${o.map(w=>`<button data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
   el.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const r=b.dataset.w===ans;el.querySelectorAll('[data-w]').forEach(x=>{x.disabled=true;if(x.dataset.w===ans)x.classList.add('right')});if(!r)b.classList.add('wrong');done(r,12+T,note)})}},
-{id:'order',t:'Word Order Recall',area:'shortmem',icon:'1·2·3',secs:90,minN:3,d:'Remember the order of the words.',how:'Words appear one at a time. Then a quick question keeps you busy. Last, you are asked which word came 1st, 2nd or 3rd.',
+{id:'order',t:'Word Order Recall',area:'shortmem',icon:'1·2·3',secs:90,minN:3,d:'Remember the order of the words.',how:'Words appear one at a time. Then a quick question keeps you busy. Last, tap the words in the order you saw them.',
  trial(el,lvl,S,done){const pool=['river','lamp','cherry','ladder','window','pencil','garden','button','pillow','candle','basket','bridge','mirror','spoon','ticket','anchor','carpet','violin','kettle','meadow','ribbon','saddle','teapot','wallet','jacket','tulip','feather','magnet','harbour','lantern'];
   const k=Math.min(6,3+Math.floor((lvl+1)/3)),L=shuffle(pool).slice(0,k),show=Math.max(1100,1500-lvl*40),gap=lvl<=7?Math.min(8,3+Math.round(lvl*.7)):Math.min(12,8+(lvl-7));
-  const ord=['1st','2nd','3rd','4th','5th','6th'];
-  const pos=lvl<=3?[0,k-1][rnd(0,1)]:lvl<=6?rnd(0,k-1):rnd(1,k-2);
-  const alive=()=>el.isConnected;let i=0;const wait=(ms,fn)=>{let left=ms;const h=setInterval(()=>{if(!alive()){clearInterval(h);return}if(clockPausedAt)return;left-=100;if(left<=0){clearInterval(h);fn()}},100)};
+  
+    const alive=()=>el.isConnected;let i=0;const wait=(ms,fn)=>{let left=ms;const h=setInterval(()=>{if(!alive()){clearInterval(h);return}if(clockPausedAt)return;left-=100;if(left<=0){clearInterval(h);fn()}},100)};
   el.innerHTML='<p class="gq">Remember the order</p><div class="sym wd" id="wo" aria-live="polite">&nbsp;</div>';
   const step=()=>{if(!alive())return;if(i>=k){pause();return}const w=$('#wo');if(!w)return;w.textContent=L[i];i++;wait(show,()=>{const w2=$('#wo');if(w2)w2.innerHTML='&nbsp;';wait(250,step)})};
   const quiz=()=>{const t=rnd(0,2);let q,ans,opts;
@@ -250,15 +249,28 @@ const GAMES=[
       el.innerHTML=`<p class="gq">Keep busy for a moment <span class="sec">(this question does not count)</span></p><p class="gq clue">${z.q}</p><div class="opts ans2">${z.opts.map(o=>`<button data-q="${o}">${o}</button>`).join('')}</div><p class="gmeta" role="status" aria-live="polite" id="qf">&nbsp;</p>`;
       el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{el.querySelectorAll('[data-q]').forEach(x=>x.disabled=true);busy=false;const r=b.dataset.q===z.ans;$('#qf').textContent=r?'✓ Right':'✗ It was '+z.ans;wait(700,over?ask2:ask)})};
     ask()};
-  const ask2=()=>{if(!alive())return;const o=shuffle(L);
-    el.innerHTML=`<p class="gq">What was the <b>${ord[pos]}</b> word?</p><div class="opts ans2">${o.map(w=>`<button data-w="${w}">${w}</button>`).join('')}</div>`;
-    el.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const r=b.dataset.w===L[pos];el.querySelectorAll('[data-w]').forEach(x=>{x.disabled=true;if(x.dataset.w===L[pos])x.classList.add('right')});if(!r)b.classList.add('wrong');done(r,10+k,`the ${ord[pos]} word was “${L[pos]}”. The order was: ${L.join(', ')}`)})};
+  const ask2=()=>{if(!alive())return;const o=shuffle(L);let got=[],bad=false;
+    const draw=()=>{el.innerHTML=`<p class="gq">Tap the words in the order you saw them</p><div class="seq" aria-live="polite">${L.map((_,x)=>`<span class="slot${got[x]?' on':''}">${got[x]?esc(got[x]):(x+1)}</span>`).join('')}</div><div class="opts ans2">${o.map(w=>`<button data-w="${w}"${got.includes(w)?' disabled':''}>${w}</button>`).join('')}</div>`;
+      el.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const w=b.dataset.w;if(w!==L[got.length])bad=true;got.push(w);
+        if(got.length<k){draw();return}
+        el.querySelectorAll('[data-w]').forEach(x=>x.disabled=true);
+        el.innerHTML=`<p class="gq">${bad?'Not quite':'Right'}</p><div class="seq">${L.map((w,x)=>`<span class="slot on ${got[x]===w?'ok':'no'}">${got[x]===w?'✓ ':'✗ '}${esc(got[x])}</span>`).join('')}</div>`;
+        done(!bad,10+k,`the order was: ${L.join(', ')}`)})};
+    draw()};
   step()}},
 {id:'shop',t:'Shopping List',area:'memory',icon:'🛒',secs:75,d:'Was the item on the list?',how:'Remember the list. Then tap Yes or No if the next item was on it.',
- trial(el,lvl,S,done){const pool=['bread','milk','eggs','apples','soap','tea','rice','butter','stamps','batteries','candles','soup','cheese','coffee','carrots','towels','honey','flour','onions','pasta','fish','jam','oranges','salt'];
-  const k=Math.min(8,2+Math.ceil(lvl*.7)),L=shuffle(pool).slice(0,k),rest=pool.filter(x=>!L.includes(x)),truth=Math.random()<.5,q=truth?L[rnd(0,k-1)]:rest[rnd(0,rest.length-1)];
+ trial(el,lvl,S,done){const SETS=[['bread','milk','eggs','apples','butter','cheese','tea','coffee','rice','pasta','honey','jam','flour','soup','carrots','onions'],
+  ['hammer','nails','screws','tape','paint','brush','ladder','torch','glue','sandpaper','pliers','saw','drill','bucket','gloves','rope'],
+  ['spade','seeds','compost','hose','gloves','pots','rake','shears','bulbs','twine','trowel','fence','shed','mower','soil','canes'],
+  ['towels','soap','shampoo','toothpaste','razor','sponge','mirror','comb','tissues','mat','flannel','cotton','lotion','brush','plug','bath'],
+  ['pencil','stapler','paper','envelopes','stamps','folder','ruler','scissors','notebook','tape','clips','pens','labels','diary','eraser','glue'],
+  ['scarf','socks','jumper','gloves','shirt','belt','hat','coat','shoes','boots','tie','slippers','dress','trousers','vest','cap'],
+  ['sandwiches','flask','blanket','napkins','apples','crisps','cake','cups','plates','juice','basket','sunhat','cheese','biscuits','grapes','rug'],
+  ['plasters','aspirin','bandage','thermometer','cream','tablets','tissues','drops','syrup','gauze','tweezers','sunscreen','lozenges','spray','pads','gel']];
+  const pool=SETS[rnd(0,SETS.length-1)];
+  const k=Math.min(9,4+Math.floor((lvl-1)/2)),L=shuffle(pool).slice(0,k),rest=pool.filter(x=>!L.includes(x)),truth=Math.random()<.5,q=truth?L[rnd(0,k-1)]:rest[rnd(0,rest.length-1)];
   el.innerHTML=`<p class="gq">Remember this list</p><ul class="shop">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`;
-  setTimeout(()=>{el.innerHTML='<p class="gq">Wait a moment…</p>';setTimeout(()=>{yn(el,`<div class="sym wd">${q}</div>`,truth,done,'Was it on the list?')},1500)},Math.max(2200,k*750))}},
+  setTimeout(()=>{el.innerHTML='<p class="gq">Wait a moment…</p>';setTimeout(()=>{yn(el,`<div class="sym wd">${q}</div>`,truth,done,'Was it on the list?')},1500)},Math.max(2800,k*800))}},
 {id:'next',t:'What Comes Next',area:'reasoning',icon:'…?',secs:60,d:'Find the pattern.',how:'Find the pattern. Tap the number that comes next.',
  trial(el,lvl,S,done){let a=rnd(1,9),seq=[],ans;const step=rnd(2,4+Math.floor(lvl/2));
   if(lvl<=2){seq=[0,1,2,3].map(i=>a+i*step);ans=a+4*step}
@@ -357,7 +369,7 @@ mind:{n:'Brain games',s:'Quick games that adapt to you: speed, memory, attention
  {id:'workout',t:'Daily workout',d:'A few games, one after another. How many depends on your daily time.',run:workout},
  {id:'trail',t:'Word Trail',area:'wordfind',icon:'W',d:'Guess the word. Symbols show which letters are right.',run:o=>wordTrail(o,false)},
  {id:'speed',t:'Quick look',area:'speed',icon:'✦',d:'A shape and a star flash by.',run:speedDrill},
- ...GAMES.map(G=>({id:G.id,t:G.t,area:G.area,icon:G.icon,d:G.d,run:o=>playGame(o,G)}))]},
+ ...GAMES.filter(G=>!G.hide).map(G=>({id:G.id,t:G.t,area:G.area,icon:G.icon,d:G.d,run:o=>playGame(o,G)}))]},
 es:{n:'Languages',s:'Learn a few words at a time, put them into short phrases, then read real sentences.',c:'c2',i:'Lg',acts:[
  {id:'words',t:'Word builder',d:'Learn this unit’s eight core words, then practise them as cards.',run:o=>wordBuilder(o)},
  {id:'phrases',t:'Phrase builder',d:'Build short phrases from word tiles. Get 3 of 4 right to open the next unit.',run:o=>phraseBuilder(o)},

@@ -695,3 +695,8 @@ button,a.btn{overflow-wrap:anywhere;max-width:100%}
 /* Word Trail: the clue line keeps the same height before and after it appears, so the board does not jump */
 .stage .gq.clue.tr.trc{min-height:3.8em}
 :root[data-compact] .stage .gq.clue.tr.trc{min-height:3.3em;display:block}
+/* Word Order Recall: the row of slots that fills as you tap the words in order */
+.seq{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center;margin:.3rem 0}
+.slot{min-width:2.4rem;padding:.2rem .5rem;border:2px dashed var(--edge);border-radius:.6rem;text-align:center;font-weight:700;color:var(--mute)}
+.slot.on{border-style:solid;color:var(--ink)}.slot.ok{border-color:var(--ok)}.slot.no{border-color:var(--bad)}
+:root[data-compact] .slot{padding:.1rem .35rem;font-size:.85rem}
