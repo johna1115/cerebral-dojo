@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.8.6';
+const APP_VERSION='0.8.7';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'cerebral-dojo.cerebraldojo.workers.dev',   /* the one official web address */
@@ -127,7 +127,10 @@ function fadeIn(el){el.classList.remove('fadein');void el.offsetWidth;el.classLi
 /* The phone's own text size or zoom shrinks the room we have, measured in our own rem. fitUI turns that into data-compact (1 = tight, 2 = very tight, 3 = extremely tight)
    so CSS can hide secondary text and tighten spacing. It runs again whenever the window or visual viewport changes. */
 function fitUI(){const r=document.documentElement,fs=parseFloat(getComputedStyle(r).fontSize)||18,vv=window.visualViewport,
-  w=(vv&&vv.width||innerWidth)/fs,h=(vv&&vv.height||innerHeight)/fs,c=(h<=24||w<=10.5)?'3':(h<=27||w<=14)?'2':(h<=40||w<=19)?'1':'';
+  px=vv&&vv.height||innerHeight,wp=vv&&vv.width||innerWidth;
+  /* Phone browsers grow and shrink their toolbars while you scroll, which changes the height by about 10 to 15 percent. Ignore changes that small so the layout does not flip between tight and roomy as you scroll. */
+  if(!fitUI.hs||fitUI.ws!==wp||Math.abs(px-fitUI.hs)>fitUI.hs*.2||fitUI.fs!==fs){fitUI.hs=px;fitUI.ws=wp;fitUI.fs=fs}else fitUI.hs=Math.min(fitUI.hs,px);
+  const w=wp/fs,h=fitUI.hs/fs,c=(h<=24||w<=10.5)?'3':(h<=27||w<=14)?'2':(h<=40||w<=19)?'1':'';
   if(c)r.dataset.compact=c;else delete r.dataset.compact;
   const f=document.getElementById('obf');if(f)f.classList.toggle('compact',!!c||f.dataset.step==='time'||f.dataset.step==='remind')}
 /* Long sums and number patterns shrink to fit the line instead of scrolling the page sideways (large zoom). */
