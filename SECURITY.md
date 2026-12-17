@@ -6,7 +6,7 @@ Cerebral Dojo is a static web app with no server, no accounts and no third-party
 Please email cerebraldojo.feedback@gmail.com with "Security" in the subject. Don't post details publicly first. We aim to reply within 7 days.
 
 ## Rules for contributors
-- No secrets, keys or personal details in the repo (it is public). Feedback address lives only in `CONFIG.feedbackEmail`.
+- No secrets, keys or personal details in the repo (it is public). The app's feedback mailto address lives only in `CONFIG.feedbackEmail` (the same business address also appears in this file and privacy.html). Never use a personal address.
 - No third-party scripts, fonts, analytics or network calls. CSP (`index.html` and `_headers`) must stay `default-src 'self'`.
 - Escape every user-controlled string with `esc()` before it goes into `innerHTML`. Clean every restored backup field through `cleanMe` / `cleanProgress`.
 - Bump `VERSION` in `sw.js` with `APP_VERSION` on every release.
