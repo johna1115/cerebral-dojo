@@ -31,3 +31,7 @@ Soft game sounds (made in the app with Web Audio, no sound files) and a short bu
 ## Accessibility
 
 Target: WCAG 2.2 AA. Colours are colour-blind safe, and right or wrong is always shown with a mark and words, never colour alone.
+
+## Security and privacy
+
+See [SECURITY.md](SECURITY.md) for how to report a problem and the contributor rules, and [privacy.html](privacy.html) for the privacy policy.
