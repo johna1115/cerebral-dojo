@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.8.8';
+const APP_VERSION='0.8.9';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'cerebral-dojo.cerebraldojo.workers.dev',   /* the one official web address */
@@ -232,7 +232,7 @@ const GAMES=[
   const o=shuffle([ans,...ds.slice(0,3)]);
   el.innerHTML=`${q}<div class="opts ans2">${o.map(w=>`<button data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
   el.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const r=b.dataset.w===ans;el.querySelectorAll('[data-w]').forEach(x=>{x.disabled=true;if(x.dataset.w===ans)x.classList.add('right')});if(!r)b.classList.add('wrong');done(r,12+T,note)})}},
-{id:'order',t:'Word Order Recall',area:'shortmem',icon:'1·2·3',secs:90,minN:3,d:'Remember the order of the words.',how:'Words appear one at a time. Then a quick question keeps you busy. Last, tap the words in the order you saw them.',
+{id:'order',t:'Word Order Recall',area:'shortmem',icon:'1·2·3',secs:90,minN:2,d:'Remember the order of the words.',how:'Words appear one at a time. Then a quick question keeps you busy. Last, tap the words in the order you saw them.',
  trial(el,lvl,S,done){const pool=['river','lamp','cherry','ladder','window','pencil','garden','button','pillow','candle','basket','bridge','mirror','spoon','ticket','anchor','carpet','violin','kettle','meadow','ribbon','saddle','teapot','wallet','jacket','tulip','feather','magnet','harbour','lantern'];
   const k=Math.min(6,3+Math.floor((lvl+1)/3)),L=shuffle(pool).slice(0,k),show=Math.max(1100,1500-lvl*40),gap=lvl<=7?Math.min(8,3+Math.round(lvl*.7)):Math.min(12,8+(lvl-7));
   
@@ -250,7 +250,7 @@ const GAMES=[
       el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{el.querySelectorAll('[data-q]').forEach(x=>x.disabled=true);busy=false;const r=b.dataset.q===z.ans;$('#qf').textContent=r?'✓ Right':'✗ It was '+z.ans;wait(700,over?ask2:ask)})};
     ask()};
   const ask2=()=>{if(!alive())return;const o=shuffle(L);let got=[],bad=false;
-    const draw=()=>{el.innerHTML=`<p class="gq">Tap the words in the order you saw them</p><div class="seq" aria-live="polite">${L.map((_,x)=>`<span class="slot${got[x]?' on':''}">${got[x]?esc(got[x]):(x+1)}</span>`).join('')}</div><div class="opts ans2">${o.map(w=>`<button data-w="${w}"${got.includes(w)?' disabled':''}>${w}</button>`).join('')}</div>`;
+    const draw=()=>{el.innerHTML=`<p class="gq">Tap the words in the order you saw them</p><div class="seq" aria-live="polite">${L.map((_,x)=>`<span class="slot${got[x]?' on':''}">${got[x]?esc(got[x]):(x+1)}</span>`).join('')}</div><div class="opts ans2">${o.map(w=>`<button data-w="${w}"${got.includes(w)?' disabled class="tapped"':''}>${w}</button>`).join('')}</div>`;
       el.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const w=b.dataset.w;if(w!==L[got.length])bad=true;got.push(w);
         if(got.length<k){draw();return}
         el.querySelectorAll('[data-w]').forEach(x=>x.disabled=true);
@@ -267,10 +267,10 @@ const GAMES=[
   ['scarf','socks','jumper','gloves','shirt','belt','hat','coat','shoes','boots','tie','slippers','dress','trousers','vest','cap'],
   ['sandwiches','flask','blanket','napkins','apples','crisps','cake','cups','plates','juice','basket','sunhat','cheese','biscuits','grapes','rug'],
   ['plasters','aspirin','bandage','thermometer','cream','tablets','tissues','drops','syrup','gauze','tweezers','sunscreen','lozenges','spray','pads','gel']];
-  const pool=SETS[rnd(0,SETS.length-1)];
+  let ti=rnd(0,SETS.length-1);if(ti===S.lastSet)ti=(ti+1)%SETS.length;S.lastSet=ti;const pool=SETS[ti];
   const k=Math.min(9,4+Math.floor((lvl-1)/2)),L=shuffle(pool).slice(0,k),rest=pool.filter(x=>!L.includes(x)),truth=Math.random()<.5,q=truth?L[rnd(0,k-1)]:rest[rnd(0,rest.length-1)];
   el.innerHTML=`<p class="gq">Remember this list</p><ul class="shop">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`;
-  setTimeout(()=>{el.innerHTML='<p class="gq">Wait a moment…</p>';setTimeout(()=>{yn(el,`<div class="sym wd">${q}</div>`,truth,done,'Was it on the list?')},1500)},Math.max(2800,k*800))}},
+  setTimeout(()=>{el.innerHTML='<p class="gq">Wait a moment…</p>';setTimeout(()=>{yn(el,`<div class="sym wd">${q}</div>`,truth,done,'Was it on the list?')},1500)},Math.max(4000,k*1100))}},
 {id:'next',t:'What Comes Next',area:'reasoning',icon:'…?',secs:60,d:'Find the pattern.',how:'Find the pattern. Tap the number that comes next.',
  trial(el,lvl,S,done){let a=rnd(1,9),seq=[],ans;const step=rnd(2,4+Math.floor(lvl/2));
   if(lvl<=2){seq=[0,1,2,3].map(i=>a+i*step);ans=a+4*step}
@@ -966,7 +966,7 @@ const SCIENCE=[
  ['reasoning','What Comes Next is practice at spotting patterns and working out the next step. In the ACTIVE trial, reasoning practice improved reasoning tasks, and that lasted 10 years. It is about those tasks, not a promise for daily life.',['active']],
  ['spatial','Turn Around practises picturing shapes from another side. Studies on spatial training found people improved on spatial tasks, including ones they had not practised. They do not show a change in daily life.',['uttal']],
  ['attention','Odd One Out and Rule Flip practise staying focused and switching rules. The evidence is mixed: one review found no clear effect on attention, though people do improve at the practised games.',['lampit','simons']],
- ['wordfind','Word Match (meanings, synonyms and opposites) and Word Trail practise word knowledge and spelling. We did not find strong research on word games like these. We claim only that they are practice, and fun.',['simons']],
+ ['wordfind','Word Trail practises word knowledge and spelling. We did not find strong research on word games like these. We claim only that they are practice, and fun.',['simons']],
  ['maths','Quick Sums practises working out sums in your head. We did not find strong research on this either. People get better at what they practise, and that is all we claim.',['simons']]];
 const srcLinks=ks=>ks.map(k=>`<a href="${SRC[k][1]}" target="_blank" rel="noopener noreferrer">${esc(SRC[k][0])}</a>`).join('; ');
 function scienceView(){

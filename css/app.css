@@ -700,3 +700,4 @@ button,a.btn{overflow-wrap:anywhere;max-width:100%}
 .slot{min-width:2.4rem;padding:.2rem .5rem;border:2px dashed var(--edge);border-radius:.6rem;text-align:center;font-weight:700;color:var(--mute)}
 .slot.on{border-style:solid;color:var(--ink)}.slot.ok{border-color:var(--ok)}.slot.no{border-color:var(--bad)}
 :root[data-compact] .slot{padding:.1rem .35rem;font-size:.85rem}
+.opts button.tapped{opacity:.45;text-decoration:line-through}
