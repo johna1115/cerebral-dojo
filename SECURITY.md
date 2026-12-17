@@ -23,5 +23,5 @@ Please email cerebraldojo.feedback@gmail.com with "Security" in the subject. Don
 7. Repo hygiene: no secrets, no personal emails, 2FA on GitHub and Cloudflare.
 
 ## Hosting notes
-- Cloudflare Workers build: leave the Build command empty (the app has no build step). Deploy command `npx wrangler deploy`; preview command `npx wrangler versions upload`.
+- Cloudflare Workers build: set the Build command to `echo ok` (the app has no build step; an empty box kept an old value). Deploy command `npx wrangler deploy`; preview command `npx wrangler versions upload`.
 - Official address is set in `CONFIG.officialAddress` in `js/app.js`.
