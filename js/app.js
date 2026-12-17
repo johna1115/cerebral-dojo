@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.8.5';
+const APP_VERSION='0.8.6';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'cerebral-dojo.cerebraldojo.workers.dev',   /* the one official web address */
@@ -739,7 +739,8 @@ function wordTrail(o,practice){
     const n=guesses.length,acc=win?Math.max(.65,1-(n-1)*.07):.4,dl=applyLevel(gs,acc,10,dayKey());
     gs.hist.push({d:dayKey(),score:win?(MAX+1-n)*10:0,acc:+acc.toFixed(2),lvl:gs.lvl-dl});gs.hist=gs.hist.slice(-20);gs.best=Math.max(gs.best||0,win?(MAX+1-n)*10:0);
     /* Result: the finished word (right letters marked), a short line, then the buttons. */
-    o.el.innerHTML=`<div class="trail"><div class="tl">${cells(word,Array(W).fill('r'))}</div></div><div class="tip" role="status"><b>${win?'You found it in '+n+' '+(n===1?'try':'tries')+'. Well done.':'The word was '+word.toUpperCase()+'. Nicely tried.'}</b><span class="sec"><br>${levelNote(gs,dl)}</span></div>`;
+    const prev=guesses.map(g=>`<div class="tl">${cells(g,trailFeedback(word,g))}</div>`).join('');
+    o.el.innerHTML=`<div class="trail" role="group" aria-label="Your guesses">${prev}${win?'':`<div class="tl">${cells(word,Array(W).fill('r'))}</div>`}</div><div class="tip" role="status"><b>${win?'You found it in '+n+' '+(n===1?'try':'tries')+'. Well done.':'The word was '+word.toUpperCase()+'. Nicely tried.'}</b><span class="sec"><br>${levelNote(gs,dl)}</span></div>`;
     finish(o,win?(MAX+1-n)*10:0,10+Math.round(acc*15),win?'Word found.':'Good effort.');
     const ag=o.el.querySelector('.again');if(ag){ag.textContent='One more word';ag.onclick=()=>{wordTrail(o,true)}}};
   draw()}
