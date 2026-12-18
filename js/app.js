@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.8.9';
+const APP_VERSION='0.9.1';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'cerebral-dojo.cerebraldojo.workers.dev',   /* the one official web address */
@@ -239,10 +239,13 @@ const GAMES=[
     const alive=()=>el.isConnected;let i=0;const wait=(ms,fn)=>{let left=ms;const h=setInterval(()=>{if(!alive()){clearInterval(h);return}if(clockPausedAt)return;left-=100;if(left<=0){clearInterval(h);fn()}},100)};
   el.innerHTML='<p class="gq">Remember the order</p><div class="sym wd" id="wo" aria-live="polite">&nbsp;</div>';
   const step=()=>{if(!alive())return;if(i>=k){pause();return}const w=$('#wo');if(!w)return;w.textContent=L[i];i++;wait(show,()=>{const w2=$('#wo');if(w2)w2.innerHTML='&nbsp;';wait(250,step)})};
-  const quiz=()=>{const t=rnd(0,2);let q,ans,opts;
+  const LONG=['telephone','umbrella','calendar','elephant','mountain','chocolate','notebook','umbrella','birthday','potatoes','hospital','dinosaur','strawberry','newspaper','butterfly','orchestra','computer','algorithm','vegetable','lighthouse','envelope','alphabet'];
+  const quiz=()=>{const hard=lvl>=4?rnd(0,2)>0:false,t=hard?rnd(3,4):rnd(0,2);let q,ans,opts;
     if(t===0){const n=rnd(11,98);q=`Is ${n} odd or even?`;ans=n%2?'Odd':'Even';opts=['Odd','Even']}
     else if(t===1){const n=rnd(5,12);q=`What is one less than ${n}?`;ans=String(n-1);opts=shuffle([String(n-1),String(n+1),String(n-2)])}
-    else{const a1=rnd(2,9),b1=rnd(2,9);q=`${a1} + ${b1} = ?`;ans=String(a1+b1);opts=shuffle([String(a1+b1),String(a1+b1+1),String(a1+b1-1)])}
+    else if(t===2){const a1=rnd(2,9),b1=rnd(2,9);q=`${a1} + ${b1} = ?`;ans=String(a1+b1);opts=shuffle([String(a1+b1),String(a1+b1+1),String(a1+b1-1)])}
+    else if(t===3){const a1=rnd(2,9),b1=rnd(2,9),c1=rnd(3,15),sub=Math.random()<.4&&a1*b1>c1,v=sub?a1*b1-c1:a1*b1+c1;q=`${a1} × ${b1} ${sub?'−':'+'} ${c1} = ?`;ans=String(v);opts=shuffle([...new Set([v,v+rnd(1,3),v-rnd(1,3),v+10].map(String))].slice(0,4));if(!opts.includes(ans))opts[0]=ans}
+    else{const w=LONG[rnd(0,LONG.length-1)],L3=w[2];q=`What is the 3rd letter of “${w}”?`;ans=L3.toUpperCase();const o=new Set([ans]);for(const c of shuffle('AEIOUBCDLMNPRST'.split('')))if(o.size<4)o.add(c);opts=shuffle([...o])}
     return{q,ans,opts}};
   const pause=()=>{let over=false,busy=false;wait(gap*1000,()=>{over=true;if(!busy)ask2()});
     const ask=()=>{if(!alive()||over)return;const z=quiz();busy=true;
@@ -268,9 +271,17 @@ const GAMES=[
   ['sandwiches','flask','blanket','napkins','apples','crisps','cake','cups','plates','juice','basket','sunhat','cheese','biscuits','grapes','rug'],
   ['plasters','aspirin','bandage','thermometer','cream','tablets','tissues','drops','syrup','gauze','tweezers','sunscreen','lozenges','spray','pads','gel']];
   let ti=rnd(0,SETS.length-1);if(ti===S.lastSet)ti=(ti+1)%SETS.length;S.lastSet=ti;const pool=SETS[ti];
-  const k=Math.min(9,4+Math.floor((lvl-1)/2)),L=shuffle(pool).slice(0,k),rest=pool.filter(x=>!L.includes(x)),truth=Math.random()<.5,q=truth?L[rnd(0,k-1)]:rest[rnd(0,rest.length-1)];
-  el.innerHTML=`<p class="gq">Remember this list</p><ul class="shop">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`;
-  setTimeout(()=>{el.innerHTML='<p class="gq">Wait a moment…</p>';setTimeout(()=>{yn(el,`<div class="sym wd">${q}</div>`,truth,done,'Was it on the list?')},1500)},Math.max(4000,k*1100))}},
+  const k=Math.min(10,3+lvl),L=shuffle(pool).slice(0,Math.min(k,pool.length)),rest=pool.filter(x=>!L.includes(x));
+  const NEAR={apples:'pears',butter:'margarine',milk:'cream',tea:'coffee',coffee:'cocoa',rice:'pasta',pasta:'noodles',honey:'syrup',jam:'marmalade',flour:'sugar',carrots:'parsnips',onions:'leeks',cheese:'yoghurt',eggs:'ham',bread:'rolls',soup:'stew',hammer:'mallet',nails:'screws',screws:'bolts',tape:'string',paint:'varnish',brush:'roller',ladder:'steps',torch:'lamp',glue:'putty',saw:'hacksaw',drill:'screwdriver',bucket:'bowl',gloves:'mittens',rope:'cord',spade:'fork',seeds:'bulbs',hose:'sprinkler',pots:'trays',rake:'hoe',shears:'secateurs',soil:'sand',canes:'sticks',towels:'flannels',soap:'shampoo',shampoo:'conditioner',toothpaste:'mouthwash',razor:'shaver',sponge:'cloth',mirror:'glass',comb:'brush',tissues:'napkins',pencil:'pen',pens:'markers',paper:'card',envelopes:'stamps',stapler:'punch',folder:'binder',ruler:'tape',scissors:'knife',notebook:'diary',scarf:'shawl',socks:'tights',jumper:'cardigan',shirt:'blouse',hat:'cap',coat:'jacket',shoes:'boots',slippers:'sandals',dress:'skirt',trousers:'shorts',sandwiches:'rolls',flask:'bottle',blanket:'rug',napkins:'serviettes',crisps:'nuts',cake:'pie',cups:'mugs',plates:'bowls',juice:'squash',basket:'hamper',plasters:'dressings',aspirin:'paracetamol',bandage:'plaster',cream:'ointment',tablets:'capsules',syrup:'linctus',gauze:'lint'};
+  const near=lvl>=3?L.map(x=>NEAR[x]).filter(x=>x&&!L.includes(x)):[];
+  const truth=Math.random()<.5,q=truth?L[rnd(0,L.length-1)]:(near.length&&Math.random()<.7?near[rnd(0,near.length-1)]:rest[rnd(0,rest.length-1)]);
+  const sq=()=>{const t=rnd(0,2),a1=rnd(2,9),b1=rnd(2,9);if(t===0){const n=rnd(11,98);return{q:`Is ${n} odd or even?`,ans:n%2?'Odd':'Even',o:['Odd','Even']}}
+    if(t===1)return{q:`${a1} + ${b1} = ?`,ans:String(a1+b1),o:shuffle([a1+b1,a1+b1+1,a1+b1-1].map(String))};
+    return{q:`${a1+b1} − ${a1} = ?`,ans:String(b1),o:shuffle([b1,b1+1,b1+2].map(String))}};
+  el.innerHTML=`<p class="gq">Remember this list</p><ul class="shop">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  setTimeout(()=>{const z=sq();el.innerHTML=`<p class="gq">Keep busy for a moment <span class="sec">(this question does not count)</span></p><p class="gq clue">${z.q}</p><div class="opts ans2">${z.o.map(o=>`<button data-q="${o}">${o}</button>`).join('')}</div><p class="gmeta" role="status" aria-live="polite" id="qf">&nbsp;</p>`;
+    el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{el.querySelectorAll('[data-q]').forEach(x=>x.disabled=true);$('#qf').textContent=b.dataset.q===z.ans?'✓ Right':'✗ It was '+z.ans;
+      setTimeout(()=>{if(el.isConnected)yn(el,`<div class="sym wd">${esc(q)}</div>`,truth,done,'Was it on the list?')},700)})},Math.max(3000,L.length*Math.max(500,1100-lvl*60)))}},
 {id:'next',t:'What Comes Next',area:'reasoning',icon:'…?',secs:60,d:'Find the pattern.',how:'Find the pattern. Tap the number that comes next.',
  trial(el,lvl,S,done){let a=rnd(1,9),seq=[],ans;const step=rnd(2,4+Math.floor(lvl/2));
   if(lvl<=2){seq=[0,1,2,3].map(i=>a+i*step);ans=a+4*step}
