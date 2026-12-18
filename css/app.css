@@ -702,3 +702,18 @@ button,a.btn{overflow-wrap:anywhere;max-width:100%}
 :root[data-compact] .slot{padding:.1rem .35rem;font-size:.85rem}
 .opts button.tapped{opacity:.45;text-decoration:line-through}
 .dnc{display:block;font-size:.85rem;font-weight:400;color:var(--mute)}
+/* Shopping List recall: pick every item you saw from a list twice as long */
+.opts.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;width:100%;max-width:26rem;margin:.3rem auto}
+.opts.pick button,.opts.pick .res{min-height:2.7rem;padding:.2rem .2rem;font-size:.92rem;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:.6rem;overflow-wrap:anywhere;line-height:1.15}
+.opts.pick button.sel{background:var(--panel);border:2px solid var(--accent);font-weight:700}
+.opts.pick .res{border:2px solid var(--line);color:var(--mute)}.opts.pick .res.ok{border-color:var(--ok);color:var(--ink)}.opts.pick .res.no{border-color:var(--bad);color:var(--ink);font-weight:700}
+:root[data-compact] .opts.pick button,:root[data-compact] .opts.pick .res{min-height:2.2rem;font-size:.82rem}
+:root[data-compact="3"] .opts.pick{gap:.2rem}
+.opts.pick.many{gap:.2rem}.opts.pick.many button,.opts.pick.many .res{min-height:2.3rem;font-size:.82rem}
+:root[data-compact] .opts.pick.many button,:root[data-compact] .opts.pick.many .res{min-height:1.95rem;font-size:.78rem;padding:0 .1rem}
+:root[data-compact] .stage.playing .opts.pick+.acts{margin-top:.3rem}
+:root[data-compact] .opts.pick.many button,:root[data-compact] .opts.pick.many .res{min-height:1.8rem}
+:root[data-compact] .stage.playing .opts.pick.many{margin:.1rem auto}
+:root[data-compact] .opts.pick.many{grid-template-columns:repeat(4,minmax(0,1fr))}
+:root[data-compact] .opts.pick.many button,:root[data-compact] .opts.pick.many .res{font-size:.74rem;line-height:1.1}
+:root[data-compact] .opts.pick.many button,:root[data-compact] .opts.pick.many .res{font-size:.66rem;overflow-wrap:normal;word-break:normal}

@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.9.5';
+const APP_VERSION='0.9.6';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'cerebral-dojo.cerebraldojo.workers.dev',   /* the one official web address */
@@ -264,7 +264,7 @@ const GAMES=[
         done(!bad,10+k,`the order was: ${L.join(', ')}`)})};
     draw()};
   step()}},
-{id:'shop',t:'Shopping List',area:'memory',icon:'🛒',secs:75,d:'Was the item on the list?',how:'Remember the list. Then tap Yes or No if the next item was on it.',
+{id:'shop',t:'Shopping List',area:'memory',icon:'🛒',secs:120,d:'Which items were on the list?',how:'Remember the list. After a quick question, tap every item that was on it.',
  trial(el,lvl,S,done){const SETS=[['bread','milk','eggs','apples','butter','cheese','tea','coffee','rice','pasta','honey','jam','flour','soup','carrots','onions'],
   ['hammer','nails','screws','tape','paint','brush','ladder','torch','glue','sandpaper','pliers','saw','drill','bucket','gloves','rope'],
   ['spade','seeds','compost','hose','gloves','pots','rake','shears','bulbs','twine','trowel','fence','shed','mower','soil','canes'],
@@ -276,15 +276,23 @@ const GAMES=[
   let ti=rnd(0,SETS.length-1);if(ti===S.lastSet)ti=(ti+1)%SETS.length;S.lastSet=ti;const pool=SETS[ti];
   const k=Math.min(10,3+lvl),L=shuffle(pool).slice(0,Math.min(k,pool.length)),rest=pool.filter(x=>!L.includes(x));
   const NEAR={apples:'pears',butter:'margarine',milk:'cream',tea:'coffee',coffee:'cocoa',rice:'pasta',pasta:'noodles',honey:'syrup',jam:'marmalade',flour:'sugar',carrots:'parsnips',onions:'leeks',cheese:'yoghurt',eggs:'ham',bread:'rolls',soup:'stew',hammer:'mallet',nails:'screws',screws:'bolts',tape:'string',paint:'varnish',brush:'roller',ladder:'steps',torch:'lamp',glue:'putty',saw:'hacksaw',drill:'screwdriver',bucket:'bowl',gloves:'mittens',rope:'cord',spade:'fork',seeds:'bulbs',hose:'sprinkler',pots:'trays',rake:'hoe',shears:'secateurs',soil:'sand',canes:'sticks',towels:'flannels',soap:'shampoo',shampoo:'conditioner',toothpaste:'mouthwash',razor:'shaver',sponge:'cloth',mirror:'glass',comb:'brush',tissues:'napkins',pencil:'pen',pens:'markers',paper:'card',envelopes:'stamps',stapler:'punch',folder:'binder',ruler:'tape',scissors:'knife',notebook:'diary',scarf:'shawl',socks:'tights',jumper:'cardigan',shirt:'blouse',hat:'cap',coat:'jacket',shoes:'boots',slippers:'sandals',dress:'skirt',trousers:'shorts',sandwiches:'rolls',flask:'bottle',blanket:'rug',napkins:'serviettes',crisps:'nuts',cake:'pie',cups:'mugs',plates:'bowls',juice:'squash',basket:'hamper',plasters:'dressings',aspirin:'paracetamol',bandage:'plaster',cream:'ointment',tablets:'capsules',syrup:'linctus',gauze:'lint'};
-  const near=lvl>=3?L.map(x=>NEAR[x]).filter(x=>x&&!L.includes(x)):[];
-  const truth=Math.random()<.5,q=truth?L[rnd(0,L.length-1)]:(near.length&&Math.random()<.7?near[rnd(0,near.length-1)]:rest[rnd(0,rest.length-1)]);
+  const near=L.map(x=>NEAR[x]).filter(x=>x&&!L.includes(x));
+  const other=shuffle(SETS.flat().filter((x,ix,ar)=>ar.indexOf(x)===ix&&!L.includes(x)&&!pool.includes(x)));
+  const decoys=[...new Set([...shuffle(near).slice(0,Math.ceil(L.length/2)),...shuffle(rest),...other])].filter(x=>!L.includes(x)).slice(0,L.length);
+  const choices=shuffle([...L,...decoys]);
   const sq=()=>{const t=rnd(0,2),a1=rnd(2,9),b1=rnd(2,9);if(t===0){const n=rnd(11,98);return{q:`Is ${n} odd or even?`,ans:n%2?'Odd':'Even',o:['Odd','Even']}}
     if(t===1)return{q:`${a1} + ${b1} = ?`,ans:String(a1+b1),o:shuffle([a1+b1,a1+b1+1,a1+b1-1].map(String))};
     return{q:`${a1+b1} − ${a1} = ?`,ans:String(b1),o:shuffle([b1,b1+1,b1+2].map(String))}};
   el.innerHTML=`<p class="gq">Remember this list</p><ul class="shop">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
   setTimeout(()=>{const z=sq();el.innerHTML=`<p class="gq">Keep busy for a moment <span class="dnc">(this question does not count)</span></p><p class="gq clue">${z.q}</p><div class="opts ans2">${z.o.map(o=>`<button data-q="${o}">${o}</button>`).join('')}</div><p class="gmeta" role="status" aria-live="polite" id="qf">&nbsp;</p>`;
     el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{el.querySelectorAll('[data-q]').forEach(x=>x.disabled=true);$('#qf').textContent=b.dataset.q===z.ans?'✓ Right':'✗ It was '+z.ans;
-      setTimeout(()=>{if(el.isConnected)yn(el,`<div class="sym wd">${esc(q)}</div>`,truth,done,'Was it on the list?')},700)})},Math.max(3500,L.length*Math.max(1000,1400-lvl*40)))}},
+      setTimeout(()=>{if(!el.isConnected)return;const sel=new Set();
+        const draw=()=>{el.innerHTML=`<p class="gq">Tap every item that was on the list</p><div class="opts pick${choices.length>=16?' many':''}" role="group" aria-label="Items">${choices.map(c=>`<button type="button" data-p="${esc(c)}" aria-pressed="${sel.has(c)}" class="${sel.has(c)?'sel':''}">${sel.has(c)?'✓ ':''}${esc(c)}</button>`).join('')}</div><div class="acts"><button type="button" class="gbtn solid" id="pd">Done (${sel.size} picked of ${L.length})</button></div>`;
+          el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const c=b.dataset.p;sel.has(c)?sel.delete(c):sel.add(c);draw()});
+          $('#pd').onclick=()=>{const miss=L.filter(x=>!sel.has(x)),wrong=[...sel].filter(x=>!L.includes(x)),err=miss.length+wrong.length,tol=L.length>=7?1:0;
+            el.innerHTML=`<p class="gq">${err===0?'Perfect':err<=tol?'Very close':'Not quite'}</p><div class="opts pick${choices.length>=16?' many':''}">${choices.map(c=>{const on=L.includes(c),pk=sel.has(c);return`<span class="res ${on?(pk?'ok':'no'):(pk?'no':'')}">${on?(pk?'✓ ':'✗ missed '):(pk?'✗ not on list ':'')}${esc(c)}</span>`}).join('')}</div>`;
+            done(err<=tol,Math.max(4,10+L.length-err*2),err?`${miss.length} missed, ${wrong.length} not on the list`:'all of them')}};
+        draw()},700)})},Math.max(3500,L.length*Math.max(1000,1400-lvl*40)))}},
 {id:'next',t:'What Comes Next',area:'reasoning',icon:'…?',secs:60,d:'Find the pattern.',how:'Find the pattern. Tap the number that comes next.',
  trial(el,lvl,S,done){let a=rnd(1,9),seq=[],ans;const step=rnd(2,4+Math.floor(lvl/2));
   if(lvl<=2){seq=[0,1,2,3].map(i=>a+i*step);ans=a+4*step}
@@ -690,7 +698,7 @@ function checkupView(){
     <p class="note">One answer either way is normal. “Steady” means within the normal ups and downs of any day. Results change with sleep, mood and health, and a short check can vary a lot. This is not a medical test. If you are ever worried about your memory, talk to your doctor.</p></section>`;
     const n=st.checks.length;if(n>=2&&lowerCheck(st.checks[n-1],done)&&lowerCheck(st.checks[n-2],done))h+=`<div class="banner"><h2>A gentle note</h2><p>Scores go up and down with sleep, mood and health. If you are ever worried about your memory, it is a good idea to talk to your doctor.</p></div>`}
   h+='</div>';$('#app').innerHTML=h;const b=$('#cu');if(b)b.onclick=()=>runCheckup(S.kind,false);const c2=$('#cs');if(c2)c2.onclick=()=>askDlg('Start again?',(pc===1?'Your finished section is saved on this phone. If you start again, it will be removed.':'Your '+pc+' finished sections are saved on this phone. If you start again, they will be removed.'),'Start again','Keep what I have',()=>runCheckup(S.kind,true))}
-const SECTION_LINE={speed:'A shape flashes in the middle. Pick the shape you saw.',memory:'Remember a short shopping list. Then say if an item was on it.',shortmem:'Shapes appear one at a time. Is each the same as the last?',reasoning:'Numbers follow a pattern. Pick the one that comes next.',spatial:'Is the right-hand one just turned round? Or is it a mirror image?',attention:'One character is different. Tap it.',wordfind:'Read the question. Tap the word that matches: the meaning, a word that means the same, or a word that means the opposite.',maths:'Is the answer to each sum right? Tap Yes or No.'};
+const SECTION_LINE={speed:'A shape flashes in the middle. Pick the shape you saw.',memory:'Remember a shopping list. Then tap every item that was on it.',shortmem:'Shapes appear one at a time. Is each the same as the last?',reasoning:'Numbers follow a pattern. Pick the one that comes next.',spatial:'Is the right-hand one just turned round? Or is it a mirror image?',attention:'One character is different. Tap it.',wordfind:'Read the question. Tap the word that matches: the meaning, a word that means the same, or a word that means the opposite.',maths:'Is the answer to each sum right? Tap Yes or No.'};
 /* One question box: the question area on top and a feedback line that always keeps its place. */
 const mkHolder=()=>{const h=document.createElement('div');h.innerHTML='<div class="trialhost"></div><p class="fbline"></p>';return h};
 const fbDone=(holder,res,nextTxt)=>(v,pts,msg)=>{if(v==null){res(null);return}showFb(holder,v,msg,nextTxt);setTimeout(()=>res(v),v?FB_RIGHT:FB_WRONG)};
