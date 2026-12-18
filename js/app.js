@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.9.3';
+const APP_VERSION='0.9.4';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'cerebral-dojo.cerebraldojo.workers.dev',   /* the one official web address */
@@ -940,7 +940,9 @@ function aboutView(){
   <p>Cerebral Dojo has no account and no server. Everything stays on this phone, and only you can see it.</p>
   <p>The games and check-ins are for practice and for following your own progress over time. They are not a medical test and not medical advice, and no doctor or medical expert has reviewed the app. If you are ever worried about your memory, talk to your doctor.</p>
   <ul class="list"><li><a href="#privacy">Privacy and safety</a></li><li><a href="#science">About the science</a></li><li><a href="#feedback">Send feedback</a></li></ul>
-  <p class="note">Version ${APP_VERSION}.</p>`}
+  <p class="note">Version ${APP_VERSION}.</p>
+  <p><button type="button" class="link" id="getlatest">Get the latest version</button></p><p class="note" id="glmsg" role="status">Your progress stays on this phone.</p>`;
+  const gl=$('#getlatest');if(gl)gl.onclick=async()=>{const m=$('#glmsg');m.textContent='Checking…';try{if('serviceWorker' in navigator){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}m.textContent='Done. Reloading…';setTimeout(()=>location.reload(),600)}catch(e){m.textContent='Could not do that here. Close the page and open it again.'}}}
 
 /* ---------- Privacy and safety (MG-15) ---------- */
 function privacyView(){
