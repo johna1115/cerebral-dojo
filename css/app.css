@@ -701,3 +701,4 @@ button,a.btn{overflow-wrap:anywhere;max-width:100%}
 .slot.on{border-style:solid;color:var(--ink)}.slot.ok{border-color:var(--ok)}.slot.no{border-color:var(--bad)}
 :root[data-compact] .slot{padding:.1rem .35rem;font-size:.85rem}
 .opts button.tapped{opacity:.45;text-decoration:line-through}
+.dnc{display:block;font-size:.85rem;font-weight:400;color:var(--mute)}

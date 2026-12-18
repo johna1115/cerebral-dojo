@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.9.1';
+const APP_VERSION='0.9.3';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'cerebral-dojo.cerebraldojo.workers.dev',   /* the one official web address */
@@ -130,7 +130,9 @@ function fitUI(){const r=document.documentElement,fs=parseFloat(getComputedStyle
   px=vv&&vv.height||innerHeight,wp=vv&&vv.width||innerWidth;
   /* Phone browsers grow and shrink their toolbars while you scroll, which changes the height by about 10 to 15 percent. Ignore changes that small so the layout does not flip between tight and roomy as you scroll. */
   if(!fitUI.hs||fitUI.ws!==wp||Math.abs(px-fitUI.hs)>fitUI.hs*.2||fitUI.fs!==fs){fitUI.hs=px;fitUI.ws=wp;fitUI.fs=fs}else fitUI.hs=Math.min(fitUI.hs,px);
-  const w=wp/fs,h=fitUI.hs/fs,c=(h<=24||w<=10.5)?'3':(h<=27||w<=14)?'2':(h<=40||w<=19)?'1':'';
+  /* On iPhone and iPad the toolbars can come and go while you scroll, and some pages first load with them hidden. Size the layout for the case where they are showing, from the fixed screen size, so it never flips. */
+  let eff=fitUI.hs;if(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){const sc=Math.max(screen.width,screen.height),sw=Math.min(screen.width,screen.height),sh=wp>=px?sw:sc;eff=Math.min(eff,sh*.78)}
+  const w=wp/fs,h=eff/fs,c=(h<=24||w<=10.5)?'3':(h<=27||w<=14)?'2':(h<=40||w<=19)?'1':'';
   if(c)r.dataset.compact=c;else delete r.dataset.compact;
   const f=document.getElementById('obf');if(f)f.classList.toggle('compact',!!c||f.dataset.step==='time'||f.dataset.step==='remind')}
 /* Long sums and number patterns shrink to fit the line instead of scrolling the page sideways (large zoom). */
@@ -239,17 +241,17 @@ const GAMES=[
     const alive=()=>el.isConnected;let i=0;const wait=(ms,fn)=>{let left=ms;const h=setInterval(()=>{if(!alive()){clearInterval(h);return}if(clockPausedAt)return;left-=100;if(left<=0){clearInterval(h);fn()}},100)};
   el.innerHTML='<p class="gq">Remember the order</p><div class="sym wd" id="wo" aria-live="polite">&nbsp;</div>';
   const step=()=>{if(!alive())return;if(i>=k){pause();return}const w=$('#wo');if(!w)return;w.textContent=L[i];i++;wait(show,()=>{const w2=$('#wo');if(w2)w2.innerHTML='&nbsp;';wait(250,step)})};
-  const LONG=['telephone','umbrella','calendar','elephant','mountain','chocolate','notebook','umbrella','birthday','potatoes','hospital','dinosaur','strawberry','newspaper','butterfly','orchestra','computer','algorithm','vegetable','lighthouse','envelope','alphabet'];
+  const LONG=['telephone','umbrella','calendar','elephant','mountain','chocolate','notebook','birthday','potatoes','hospital','dinosaur','strawberry','newspaper','butterfly','orchestra','computer','algorithm','vegetable','lighthouse','envelope','alphabet'];
   const quiz=()=>{const hard=lvl>=4?rnd(0,2)>0:false,t=hard?rnd(3,4):rnd(0,2);let q,ans,opts;
     if(t===0){const n=rnd(11,98);q=`Is ${n} odd or even?`;ans=n%2?'Odd':'Even';opts=['Odd','Even']}
     else if(t===1){const n=rnd(5,12);q=`What is one less than ${n}?`;ans=String(n-1);opts=shuffle([String(n-1),String(n+1),String(n-2)])}
     else if(t===2){const a1=rnd(2,9),b1=rnd(2,9);q=`${a1} + ${b1} = ?`;ans=String(a1+b1);opts=shuffle([String(a1+b1),String(a1+b1+1),String(a1+b1-1)])}
-    else if(t===3){const a1=rnd(2,9),b1=rnd(2,9),c1=rnd(3,15),sub=Math.random()<.4&&a1*b1>c1,v=sub?a1*b1-c1:a1*b1+c1;q=`${a1} × ${b1} ${sub?'−':'+'} ${c1} = ?`;ans=String(v);opts=shuffle([...new Set([v,v+rnd(1,3),v-rnd(1,3),v+10].map(String))].slice(0,4));if(!opts.includes(ans))opts[0]=ans}
+    else if(t===3){const a1=rnd(2,9),b1=rnd(2,9),c1=rnd(3,15),sub=Math.random()<.4&&a1*b1>c1,v=sub?a1*b1-c1:a1*b1+c1;q=`${a1} × ${b1} ${sub?'−':'+'} ${c1} = ?`;ans=String(v);{const s=new Set([v]);for(const d of shuffle([1,2,3,-1,-2,-3,10]))if(s.size<4&&v+d>0)s.add(v+d);opts=shuffle([...s].map(String))}}
     else{const w=LONG[rnd(0,LONG.length-1)],L3=w[2];q=`What is the 3rd letter of “${w}”?`;ans=L3.toUpperCase();const o=new Set([ans]);for(const c of shuffle('AEIOUBCDLMNPRST'.split('')))if(o.size<4)o.add(c);opts=shuffle([...o])}
     return{q,ans,opts}};
   const pause=()=>{let over=false,busy=false;wait(gap*1000,()=>{over=true;if(!busy)ask2()});
     const ask=()=>{if(!alive()||over)return;const z=quiz();busy=true;
-      el.innerHTML=`<p class="gq">Keep busy for a moment <span class="sec">(this question does not count)</span></p><p class="gq clue">${z.q}</p><div class="opts ans2">${z.opts.map(o=>`<button data-q="${o}">${o}</button>`).join('')}</div><p class="gmeta" role="status" aria-live="polite" id="qf">&nbsp;</p>`;
+      el.innerHTML=`<p class="gq">Keep busy for a moment <span class="dnc">(this question does not count)</span></p><p class="gq clue">${z.q}</p><div class="opts ans2">${z.opts.map(o=>`<button data-q="${o}">${o}</button>`).join('')}</div><p class="gmeta" role="status" aria-live="polite" id="qf">&nbsp;</p>`;
       el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{el.querySelectorAll('[data-q]').forEach(x=>x.disabled=true);busy=false;const r=b.dataset.q===z.ans;$('#qf').textContent=r?'✓ Right':'✗ It was '+z.ans;wait(700,over?ask2:ask)})};
     ask()};
   const ask2=()=>{if(!alive())return;const o=shuffle(L);let got=[],bad=false;
@@ -279,9 +281,9 @@ const GAMES=[
     if(t===1)return{q:`${a1} + ${b1} = ?`,ans:String(a1+b1),o:shuffle([a1+b1,a1+b1+1,a1+b1-1].map(String))};
     return{q:`${a1+b1} − ${a1} = ?`,ans:String(b1),o:shuffle([b1,b1+1,b1+2].map(String))}};
   el.innerHTML=`<p class="gq">Remember this list</p><ul class="shop">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
-  setTimeout(()=>{const z=sq();el.innerHTML=`<p class="gq">Keep busy for a moment <span class="sec">(this question does not count)</span></p><p class="gq clue">${z.q}</p><div class="opts ans2">${z.o.map(o=>`<button data-q="${o}">${o}</button>`).join('')}</div><p class="gmeta" role="status" aria-live="polite" id="qf">&nbsp;</p>`;
+  setTimeout(()=>{const z=sq();el.innerHTML=`<p class="gq">Keep busy for a moment <span class="dnc">(this question does not count)</span></p><p class="gq clue">${z.q}</p><div class="opts ans2">${z.o.map(o=>`<button data-q="${o}">${o}</button>`).join('')}</div><p class="gmeta" role="status" aria-live="polite" id="qf">&nbsp;</p>`;
     el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{el.querySelectorAll('[data-q]').forEach(x=>x.disabled=true);$('#qf').textContent=b.dataset.q===z.ans?'✓ Right':'✗ It was '+z.ans;
-      setTimeout(()=>{if(el.isConnected)yn(el,`<div class="sym wd">${esc(q)}</div>`,truth,done,'Was it on the list?')},700)})},Math.max(3000,L.length*Math.max(500,1100-lvl*60)))}},
+      setTimeout(()=>{if(el.isConnected)yn(el,`<div class="sym wd">${esc(q)}</div>`,truth,done,'Was it on the list?')},700)})},Math.max(3500,L.length*Math.max(1000,1400-lvl*40)))}},
 {id:'next',t:'What Comes Next',area:'reasoning',icon:'…?',secs:60,d:'Find the pattern.',how:'Find the pattern. Tap the number that comes next.',
  trial(el,lvl,S,done){let a=rnd(1,9),seq=[],ans;const step=rnd(2,4+Math.floor(lvl/2));
   if(lvl<=2){seq=[0,1,2,3].map(i=>a+i*step);ans=a+4*step}
