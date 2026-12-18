@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.9.4';
+const APP_VERSION='0.9.5';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'cerebral-dojo.cerebraldojo.workers.dev',   /* the one official web address */
@@ -242,11 +242,12 @@ const GAMES=[
   el.innerHTML='<p class="gq">Remember the order</p><div class="sym wd" id="wo" aria-live="polite">&nbsp;</div>';
   const step=()=>{if(!alive())return;if(i>=k){pause();return}const w=$('#wo');if(!w)return;w.textContent=L[i];i++;wait(show,()=>{const w2=$('#wo');if(w2)w2.innerHTML='&nbsp;';wait(250,step)})};
   const LONG=['telephone','umbrella','calendar','elephant','mountain','chocolate','notebook','birthday','potatoes','hospital','dinosaur','strawberry','newspaper','butterfly','orchestra','computer','algorithm','vegetable','lighthouse','envelope','alphabet'];
-  const quiz=()=>{const hard=lvl>=4?rnd(0,2)>0:false,t=hard?rnd(3,4):rnd(0,2);let q,ans,opts;
-    if(t===0){const n=rnd(11,98);q=`Is ${n} odd or even?`;ans=n%2?'Odd':'Even';opts=['Odd','Even']}
-    else if(t===1){const n=rnd(5,12);q=`What is one less than ${n}?`;ans=String(n-1);opts=shuffle([String(n-1),String(n+1),String(n-2)])}
-    else if(t===2){const a1=rnd(2,9),b1=rnd(2,9);q=`${a1} + ${b1} = ?`;ans=String(a1+b1);opts=shuffle([String(a1+b1),String(a1+b1+1),String(a1+b1-1)])}
-    else if(t===3){const a1=rnd(2,9),b1=rnd(2,9),c1=rnd(3,15),sub=Math.random()<.4&&a1*b1>c1,v=sub?a1*b1-c1:a1*b1+c1;q=`${a1} × ${b1} ${sub?'−':'+'} ${c1} = ?`;ans=String(v);{const s=new Set([v]);for(const d of shuffle([1,2,3,-1,-2,-3,10]))if(s.size<4&&v+d>0)s.add(v+d);opts=shuffle([...s].map(String))}}
+  const quiz=()=>{const t=lvl===1?2:rnd(3,4);let q,ans,opts;
+    const spread=v=>{const s=new Set([v]);for(const d of shuffle([1,2,3,-1,-2,-3,10]))if(s.size<4&&v+d>0)s.add(v+d);return shuffle([...s].map(String))};
+    if(t===2){const a1=rnd(2,9),b1=rnd(2,9),c1=rnd(2,9);q=`${a1} + ${b1} + ${c1} = ?`;ans=String(a1+b1+c1);opts=spread(a1+b1+c1)}
+    else if(t===3){let v;if(lvl>=6){const a1=rnd(2,9),b1=rnd(2,9),c1=rnd(2,9),d1=rnd(2,9);v=a1*b1+c1*d1;q=`${a1} × ${b1} + ${c1} × ${d1} = ?`}
+      else{const a1=rnd(2,9),b1=rnd(2,9),c1=rnd(3,15),sub=Math.random()<.4&&a1*b1>c1;v=sub?a1*b1-c1:a1*b1+c1;q=`${a1} × ${b1} ${sub?'−':'+'} ${c1} = ?`}
+      ans=String(v);opts=spread(v)}
     else{const w=LONG[rnd(0,LONG.length-1)],L3=w[2];q=`What is the 3rd letter of “${w}”?`;ans=L3.toUpperCase();const o=new Set([ans]);for(const c of shuffle('AEIOUBCDLMNPRST'.split('')))if(o.size<4)o.add(c);opts=shuffle([...o])}
     return{q,ans,opts}};
   const pause=()=>{let over=false,busy=false;wait(gap*1000,()=>{over=true;if(!busy)ask2()});
