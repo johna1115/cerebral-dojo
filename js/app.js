@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.9.7';
+const APP_VERSION='0.9.8';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'cerebral-dojo.cerebraldojo.workers.dev',   /* the one official web address */
@@ -761,23 +761,26 @@ function wordTrail(o,practice){
   const gs=st.games.trail=st.games.trail||{lvl:1,best:0,hist:[]};const away=awayAdjust(gs,dayKey());if(away)save();
   const today=dayKey(),playedToday=gs.hist.some(h=>h.d===today);
   const [word,clue]=trailWord(gs.lvl,practice||playedToday),W=word.length,MAX=6;
-  let guesses=[],over=false,note='';startPlay({m:'mind',id:'trail'});document.body.classList.add('trailing');
+  let guesses=[],cur='',over=false,note='';startPlay({m:'mind',id:'trail'});document.body.classList.add('trailing');
   const cells=(g,r)=>[...g].map((c,i)=>`<span class="tc t${r[i]}"><b>${c.toUpperCase()}</b><i aria-hidden="true">${r[i]==='r'?'✓':r[i]==='e'?'○':'✗'}</i><span class="sr">${c.toUpperCase()}: ${r[i]==='r'?'right place':r[i]==='e'?'in the word, wrong place':'not in the word'}. </span></span>`).join('');
   const LEG=document.documentElement.dataset.compact?'✓ right place · ○ wrong place · ✗ not in the word':`Guess the word. You have ${MAX} tries. ✓ right place · ○ wrong place · ✗ not in the word`;
   /* The six rows are always on screen, so the board and the typing box never move. */
   const draw=()=>{
     const rows=Array.from({length:MAX},(_,ri)=>{const g=guesses[ri];
-      return g?`<div class="tl">${cells(g,trailFeedback(word,g))}</div>`:`<div class="tl" aria-hidden="true">${Array.from({length:W},()=>`<span class="tc tn${ri===guesses.length?' cur':''}"></span>`).join('')}</div>`}).join('');
+      return g?`<div class="tl">${cells(g,trailFeedback(word,g))}</div>`:`<div class="tl" aria-hidden="true">${Array.from({length:W},(_,ci)=>`<span class="tc tn${ri===guesses.length?' cur':''}${ri===guesses.length&&cur[ci]?' typed':''}">${ri===guesses.length&&cur[ci]?'<b>'+cur[ci].toUpperCase()+'</b>':''}</span>`).join('')}</div>`}).join('');
     const lg=guesses.length?trailFeedback(word,guesses[guesses.length-1]):null,a=lg?lg.filter(x=>x==='r').length:0,e=lg?lg.filter(x=>x==='e').length:0;
     o.el.innerHTML=`${away?'<p class="note">Welcome back. We started a bit easier.</p>':''}<div class="prog"><span>Try ${Math.min(guesses.length+1,MAX)} of ${MAX}<span class="sec"> · ${W} letters</span></span></div><p class="gq clue tr trc" role="status">${guesses.length>=3?`<b>${practice||playedToday?'Practice clue':'Clue'}:</b> ${esc(clue)}`:`<b>No clue yet.</b> Find the ${W}-letter word from the marks. A clue appears after your third try.`}</p><div class="trail" role="group" aria-label="Your guesses">${rows}</div><span class="sr" role="status">${lg?`Last guess: ${a} in the right place, ${e} in the word but in the wrong place.`:''}</span>
-    <form id="tf" autocomplete="off"><label for="tg" class="sr">Your guess, ${W} letters</label><div class="trow2"><input id="tg" maxlength="${W}" autocapitalize="none" spellcheck="false" inputmode="text" placeholder="Your guess" style="text-transform:uppercase"><button class="pri">Guess</button></div><p class="note" id="tm" role="status">${note||LEG}</p></form>`;
+    <div class="kb" role="group" aria-label="Letter keys">${['qwertyuiop','asdfghjkl'].map(r=>`<div class="kr">${[...r].map(c=>`<button type="button" data-k="${c}">${c.toUpperCase()}</button>`).join('')}</div>`).join('')}<div class="kr"><button type="button" class="kw" data-k="enter"${cur.length===W?'':' disabled'}>Guess</button>${[...'zxcvbnm'].map(c=>`<button type="button" data-k="${c}">${c.toUpperCase()}</button>`).join('')}<button type="button" class="kw" data-k="del" aria-label="Delete last letter">⌫</button></div></div><p class="note" id="tm" role="status">${note||LEG}</p>`;
     note='';
-    const f=$('#tf');$('#tg').focus({preventScroll:true});
-    f.onsubmit=e=>{e.preventDefault();const g=$('#tg').value.trim().toLowerCase();
-      if(g.length!==W||!/^[a-z]+$/.test(g)){$('#tm').textContent=`Please type ${W} letters, a to z.`;return}
-      guesses.push(g);const win=g===word;
-      if(win||guesses.length>=MAX)return fin(win);draw()}};
-  const fin=win=>{if(over)return;over=true;endPlay();
+    o.el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>press(b.dataset.k))};
+  const press=k=>{if(over||!o.el.isConnected)return;
+    if(k==='del'){cur=cur.slice(0,-1);draw();return}
+    if(k==='enter'){if(cur.length!==W)return;const g=cur;cur='';guesses.push(g);const win=g===word;
+      if(win||guesses.length>=MAX)return fin(win);draw();return}
+    if(/^[a-z]$/.test(k)&&cur.length<W){cur+=k;draw()}};
+  const onKey=e=>{if(over||!o.el.isConnected){document.removeEventListener('keydown',onKey);return}if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key==='Backspace'?'del':e.key==='Enter'?'enter':e.key.toLowerCase();if(k==='del'||k==='enter'||/^[a-z]$/.test(k)){e.preventDefault();press(k)}};
+  document.addEventListener('keydown',onKey);
+  const fin=win=>{if(over)return;over=true;document.removeEventListener('keydown',onKey);endPlay();
     const n=guesses.length,acc=win?Math.max(.65,1-(n-1)*.07):.4,dl=applyLevel(gs,acc,10,dayKey());
     gs.hist.push({d:dayKey(),score:win?(MAX+1-n)*10:0,acc:+acc.toFixed(2),lvl:gs.lvl-dl});gs.hist=gs.hist.slice(-20);gs.best=Math.max(gs.best||0,win?(MAX+1-n)*10:0);
     /* Result: the finished word (right letters marked), a short line, then the buttons. */

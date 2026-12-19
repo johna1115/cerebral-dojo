@@ -722,3 +722,13 @@ button,a.btn{overflow-wrap:anywhere;max-width:100%}
 .opts.pick .tk{display:inline-block;width:1em;flex:none;font-weight:700}
 .opts.pick .res{padding-left:.5rem}
 :root[data-compact] .opts.pick button,:root[data-compact] .opts.pick .res{padding:0 .2rem}
+/* Word Trail: on-screen letters (no phone keyboard, so no autofill bar and the board is never covered) */
+.kb{display:grid;gap:.3rem;width:100%;max-width:28rem;margin:.5rem auto 0}
+.kr{display:flex;gap:.22rem;justify-content:center}
+.kr button{flex:1 1 0;min-width:0;min-height:2.7rem;padding:0;border-radius:.5rem;font-weight:700;font-size:1rem;display:flex;align-items:center;justify-content:center}
+.kr button.kw{flex:1.6 1 0;font-size:.85rem}
+.kr button:disabled{opacity:.45}
+.tc.tn.typed{border-color:var(--ink)}.tc.tn.typed b{color:var(--ink)}
+:root[data-compact] .kr button{min-height:2.3rem;font-size:.9rem}
+:root[data-compact="3"] .kr button{min-height:2.05rem;font-size:.82rem}
+:root[data-compact] .kb{margin-top:.25rem;gap:.2rem}
