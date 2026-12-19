@@ -717,3 +717,8 @@ button,a.btn{overflow-wrap:anywhere;max-width:100%}
 :root[data-compact] .opts.pick.many{grid-template-columns:repeat(4,minmax(0,1fr))}
 :root[data-compact] .opts.pick.many button,:root[data-compact] .opts.pick.many .res{font-size:.74rem;line-height:1.1}
 :root[data-compact] .opts.pick.many button,:root[data-compact] .opts.pick.many .res{font-size:.66rem;overflow-wrap:normal;word-break:normal}
+/* Shopping List recall: words line up on the left, the tick has its own fixed space so words never move */
+.opts.pick button,.opts.pick .res{justify-content:flex-start;text-align:left;padding:.2rem .35rem;gap:.2rem;overflow-wrap:normal;word-break:normal;hyphens:none}
+.opts.pick .tk{display:inline-block;width:1em;flex:none;font-weight:700}
+.opts.pick .res{padding-left:.5rem}
+:root[data-compact] .opts.pick button,:root[data-compact] .opts.pick .res{padding:0 .2rem}

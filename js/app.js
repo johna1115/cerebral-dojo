@@ -7,7 +7,7 @@ const dayKey=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const APP_VERSION='0.9.6';
+const APP_VERSION='0.9.7';
 /* One place for values that change at launch. */
 const CONFIG={
   officialAddress:'cerebral-dojo.cerebraldojo.workers.dev',   /* the one official web address */
@@ -278,16 +278,21 @@ const GAMES=[
   const NEAR={apples:'pears',butter:'margarine',milk:'cream',tea:'coffee',coffee:'cocoa',rice:'pasta',pasta:'noodles',honey:'syrup',jam:'marmalade',flour:'sugar',carrots:'parsnips',onions:'leeks',cheese:'yoghurt',eggs:'ham',bread:'rolls',soup:'stew',hammer:'mallet',nails:'screws',screws:'bolts',tape:'string',paint:'varnish',brush:'roller',ladder:'steps',torch:'lamp',glue:'putty',saw:'hacksaw',drill:'screwdriver',bucket:'bowl',gloves:'mittens',rope:'cord',spade:'fork',seeds:'bulbs',hose:'sprinkler',pots:'trays',rake:'hoe',shears:'secateurs',soil:'sand',canes:'sticks',towels:'flannels',soap:'shampoo',shampoo:'conditioner',toothpaste:'mouthwash',razor:'shaver',sponge:'cloth',mirror:'glass',comb:'brush',tissues:'napkins',pencil:'pen',pens:'markers',paper:'card',envelopes:'stamps',stapler:'punch',folder:'binder',ruler:'tape',scissors:'knife',notebook:'diary',scarf:'shawl',socks:'tights',jumper:'cardigan',shirt:'blouse',hat:'cap',coat:'jacket',shoes:'boots',slippers:'sandals',dress:'skirt',trousers:'shorts',sandwiches:'rolls',flask:'bottle',blanket:'rug',napkins:'serviettes',crisps:'nuts',cake:'pie',cups:'mugs',plates:'bowls',juice:'squash',basket:'hamper',plasters:'dressings',aspirin:'paracetamol',bandage:'plaster',cream:'ointment',tablets:'capsules',syrup:'linctus',gauze:'lint'};
   const near=L.map(x=>NEAR[x]).filter(x=>x&&!L.includes(x));
   const other=shuffle(SETS.flat().filter((x,ix,ar)=>ar.indexOf(x)===ix&&!L.includes(x)&&!pool.includes(x)));
-  const decoys=[...new Set([...shuffle(near).slice(0,Math.ceil(L.length/2)),...shuffle(rest),...other])].filter(x=>!L.includes(x)).slice(0,L.length);
+  const inits=new Set(L.map(x=>x[0])),allItems=[...new Set(SETS.flat())].filter(x=>!L.includes(x)),
+    same=shuffle(allItems.filter(x=>inits.has(x[0])&&!near.includes(x)));
+  const decoys=[...new Set([...shuffle(near).slice(0,Math.ceil(L.length/3)),...same.slice(0,Math.ceil(L.length/2)),...shuffle(rest),...other])].filter(x=>!L.includes(x)).slice(0,L.length);
   const choices=shuffle([...L,...decoys]);
-  const sq=()=>{const t=rnd(0,2),a1=rnd(2,9),b1=rnd(2,9);if(t===0){const n=rnd(11,98);return{q:`Is ${n} odd or even?`,ans:n%2?'Odd':'Even',o:['Odd','Even']}}
-    if(t===1)return{q:`${a1} + ${b1} = ?`,ans:String(a1+b1),o:shuffle([a1+b1,a1+b1+1,a1+b1-1].map(String))};
-    return{q:`${a1+b1} − ${a1} = ?`,ans:String(b1),o:shuffle([b1,b1+1,b1+2].map(String))}};
+  const CONT=[['Tanzania','Africa'],['Peru','South America'],['Japan','Asia'],['Norway','Europe'],['Canada','North America'],['Kenya','Africa'],['Brazil','South America'],['India','Asia'],['Poland','Europe'],['Mexico','North America'],['Egypt','Africa'],['Vietnam','Asia'],['Argentina','South America'],['Portugal','Europe'],['the Philippines','Asia'],['Ghana','Africa'],['Chile','South America'],['Australia','Oceania'],['New Zealand','Oceania'],['Cuba','North America']];
+  const CAPS=[['France','Paris'],['Italy','Rome'],['Spain','Madrid'],['Japan','Tokyo'],['Kenya','Nairobi'],['Canada','Ottawa'],['Australia','Canberra'],['Egypt','Cairo'],['Germany','Berlin'],['Greece','Athens'],['Peru','Lima'],['the Philippines','Manila'],['South Korea','Seoul'],['Turkey','Ankara'],['Portugal','Lisbon'],['Norway','Oslo'],['Ireland','Dublin'],['Austria','Vienna']];
+  const sq=()=>{const t=rnd(0,2);
+    if(t===0){const b1=rnd(3,9),c1=rnd(4,12+lvl),a1=b1*c1;return{q:`${a1} ÷ ${b1} = ?`,ans:String(c1),o:(()=>{const s=new Set([c1]);for(const d of shuffle([1,2,3,-1,-2,-3]))if(s.size<4&&c1+d>0)s.add(c1+d);return shuffle([...s].map(String))})()}}
+    if(t===1){const [c,ct]=CONT[rnd(0,CONT.length-1)];return{q:`Which continent is ${c} in?`,ans:ct,o:shuffle(['Africa','Asia','Europe','South America','North America','Oceania'].filter(x=>x!==ct)).slice(0,3).concat(ct).sort(()=>Math.random()-.5)}}
+    const [c,cp]=CAPS[rnd(0,CAPS.length-1)];return{q:`What is the capital of ${c}?`,ans:cp,o:shuffle(CAPS.map(x=>x[1]).filter(x=>x!==cp)).slice(0,3).concat(cp).sort(()=>Math.random()-.5)}};
   el.innerHTML=`<p class="gq">Remember this list</p><ul class="shop">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
   setTimeout(()=>{const z=sq();el.innerHTML=`<p class="gq">Keep busy for a moment <span class="dnc">(this question does not count)</span></p><p class="gq clue">${z.q}</p><div class="opts ans2">${z.o.map(o=>`<button data-q="${o}">${o}</button>`).join('')}</div><p class="gmeta" role="status" aria-live="polite" id="qf">&nbsp;</p>`;
     el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{el.querySelectorAll('[data-q]').forEach(x=>x.disabled=true);$('#qf').textContent=b.dataset.q===z.ans?'✓ Right':'✗ It was '+z.ans;
       setTimeout(()=>{if(!el.isConnected)return;const sel=new Set();
-        const draw=()=>{el.innerHTML=`<p class="gq">Tap every item that was on the list</p><div class="opts pick${choices.length>=16?' many':''}" role="group" aria-label="Items">${choices.map(c=>`<button type="button" data-p="${esc(c)}" aria-pressed="${sel.has(c)}" class="${sel.has(c)?'sel':''}">${sel.has(c)?'✓ ':''}${esc(c)}</button>`).join('')}</div><div class="acts"><button type="button" class="gbtn solid" id="pd">Done (${sel.size} picked of ${L.length})</button></div>`;
+        const draw=()=>{el.innerHTML=`<p class="gq">Tap every item that was on the list</p><div class="opts pick${choices.length>=16?' many':''}" role="group" aria-label="Items">${choices.map(c=>`<button type="button" data-p="${esc(c)}" aria-pressed="${sel.has(c)}" class="${sel.has(c)?'sel':''}"><span class="tk" aria-hidden="true">${sel.has(c)?'✓':''}</span>${esc(c)}</button>`).join('')}</div><div class="acts"><button type="button" class="gbtn solid" id="pd">Done (${sel.size} picked of ${L.length})</button></div>`;
           el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const c=b.dataset.p;sel.has(c)?sel.delete(c):sel.add(c);draw()});
           $('#pd').onclick=()=>{const miss=L.filter(x=>!sel.has(x)),wrong=[...sel].filter(x=>!L.includes(x)),err=miss.length+wrong.length,tol=L.length>=7?1:0;
             el.innerHTML=`<p class="gq">${err===0?'Perfect':err<=tol?'Very close':'Not quite'}</p><div class="opts pick${choices.length>=16?' many':''}">${choices.map(c=>{const on=L.includes(c),pk=sel.has(c);return`<span class="res ${on?(pk?'ok':'no'):(pk?'no':'')}">${on?(pk?'✓ ':'✗ missed '):(pk?'✗ not on list ':'')}${esc(c)}</span>`}).join('')}</div>`;
